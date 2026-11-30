@@ -650,6 +650,7 @@
 
             <div class="flex items-center justify-between pt-2 border-t border-[#334155]">
               <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openStaffReportViewModal('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 cursor-pointer" title="View full report details">👁️ View</button>
                 <button type="button" onclick="loadSavedReportIntoForm('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0f172a] hover:bg-slate-800 text-slate-200 border border-[#334155] cursor-pointer">
                   ✏️ Edit
                 </button>
@@ -1148,4 +1149,158 @@
         el.value = val;
         renderPreview();
       }
+    }
+
+
+    // =========================================================================
+    // PETTY CASH MANAGEMENT ENGINE (ACCOUNTS STAFF & ADMIN)
+    // =========================================================================
+    const PC_EXPENSE_CATS = ["Courier / Shipping", "Tea / Refreshments", "Local Transport / Fuel", "Office Supplies / Stationery", "Spares / Consumables", "Utilities / Internet / EB", "Staff Advance", "Misc / Other"];
+    const PC_LOAD_CATS = ["Cash Float Top-Up (Admin)", "Main Counter Transfer", "Bank ATM Withdrawal", "Opening Balance", "Other Cash In"];
+
+    function setPettyCashMode(mode) {
+      const isLoad = mode === "LOAD";
+      const typeEl = document.getElementById("pcEntryTypeInput");
+      const btnExp = document.getElementById("pcModeBtn_EXPENSE");
+      const btnLoad = document.getElementById("pcModeBtn_LOAD");
+      const catLbl = document.getElementById("pcCategoryLabel");
+      const catSel = document.getElementById("pcCategoryInput");
+      const descLbl = document.getElementById("pcDescLabel");
+      const descInp = document.getElementById("pcDescInput");
+      const subBtn = document.getElementById("pcSubmitBtn");
+      if (typeEl) typeEl.value = isLoad ? "LOAD" : "EXPENSE";
+      if (btnExp) btnExp.className = !isLoad ? "py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow cursor-pointer transition" : "py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition";
+      if (btnLoad) btnLoad.className = isLoad ? "py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow cursor-pointer transition" : "py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition";
+      if (catLbl) catLbl.textContent = isLoad ? "Cash Source" : "Expense Category";
+      if (catSel) catSel.innerHTML = (isLoad ? PC_LOAD_CATS : PC_EXPENSE_CATS).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if (descLbl) descLbl.textContent = isLoad ? "Received From / Note *" : "Paid To / Description *";
+      if (descInp) descInp.placeholder = isLoad ? "e.g., Petty cash loaded by Ashwin" : "e.g., DTDC courier for ASUS RMA board";
+      if (subBtn) {
+        subBtn.textContent = isLoad ? "➕ Load Petty Cash" : "➖ Record Expense";
+        subBtn.className = isLoad ? "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer" : "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer";
+      }
+    }
+
+    function savePettyCashEntry() {
+      const type = document.getElementById("pcEntryTypeInput")?.value || "EXPENSE";
+      const dateIso = document.getElementById("pcDateInput")?.value || getTodayIsoLocal();
+      const branch = document.getElementById("pcBranchInput")?.value || "Calicut";
+      const amount = Math.round(parseFloat(document.getElementById("pcAmountInput")?.value) || 0);
+      const category = document.getElementById("pcCategoryInput")?.value || "Misc / Other";
+      const description = (document.getElementById("pcDescInput")?.value || "").trim();
+      const voucher = (document.getElementById("pcVoucherInput")?.value || "").trim();
+      if (amount <= 0) { showToast("Enter a valid amount (₹)!", "amber"); return; }
+      if (!description) { showToast("Enter a short description or paid-to name!", "amber"); return; }
+      const nowTs = Date.now();
+      const entry = {
+        id: "pc_" + nowTs + "_" + Math.random().toString(36).slice(2, 6),
+        type, dateIso, branch, amount, category, description, voucher,
+        enteredBy: currentUser ? currentUser.displayName : "Accounts",
+        createdAt: nowTs,
+        updatedAt: nowTs
+      };
+      if (!Array.isArray(state.pettyCash)) state.pettyCash = [];
+      state.pettyCash.unshift(entry);
+      document.getElementById("pcAmountInput").value = "";
+      document.getElementById("pcDescInput").value = "";
+      document.getElementById("pcVoucherInput").value = "";
+      persistDatabaseToStorage();
+      renderPettyCashLedger();
+      showToast(type === "LOAD" ? `➕ Loaded ₹${formatINR(amount)} into Petty Cash!` : `➖ Recorded ₹${formatINR(amount)} expense!`, "emerald");
+    }
+
+    function deletePettyCashEntry(entryId) {
+      if (!isAdminUser() && currentUser?.reportScope !== "ACCOUNTS") {
+        showToast("Only Accounts or Admin can delete petty cash entries.", "amber");
+        return;
+      }
+      recordDeletedId(entryId);
+      state.pettyCash = (state.pettyCash || []).filter(x => x.id !== entryId);
+      persistDatabaseToStorage();
+      renderPettyCashLedger();
+      showToast("Petty cash entry removed.", "amber");
+    }
+
+    function getFilteredPettyCashWithRunningBalance() {
+      const branchFilter = document.getElementById("pcFilterBranch")?.value || "ALL";
+      const typeFilter = document.getElementById("pcFilterType")?.value || "ALL";
+      const monthFilter = document.getElementById("pcFilterMonth")?.value || "";
+      const allBranchEntries = (state.pettyCash || [])
+        .filter(e => branchFilter === "ALL" || e.branch === branchFilter)
+        .slice()
+        .sort((a, b) => (a.dateIso || "").localeCompare(b.dateIso || "") || Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      let runningBal = 0;
+      const withBal = allBranchEntries.map(e => {
+        runningBal += (e.type === "LOAD" ? (Number(e.amount) || 0) : -(Number(e.amount) || 0));
+        return { ...e, runningBalance: runningBal };
+      });
+      const filtered = withBal.filter(e => {
+        if (typeFilter !== "ALL" && e.type !== typeFilter) return false;
+        if (monthFilter && String(e.dateIso || "").slice(0, 7) !== monthFilter) return false;
+        return true;
+      });
+      const totalLoaded = filtered.filter(e => e.type === "LOAD").reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const totalSpent = filtered.filter(e => e.type === "EXPENSE").reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      return { entries: filtered.reverse(), currentBalance: runningBal, totalLoaded, totalSpent };
+    }
+
+    function renderPettyCashLedger() {
+      const tbody = document.getElementById("pettyCashTableBody");
+      if (!tbody) return;
+      const pcDate = document.getElementById("pcDateInput");
+      if (pcDate && !pcDate.value) pcDate.value = getTodayIsoLocal();
+      const { entries, currentBalance, totalLoaded, totalSpent } = getFilteredPettyCashWithRunningBalance();
+      const balEl = document.getElementById("pcKpiBalance");
+      if (balEl) {
+        balEl.textContent = `₹${formatINR(currentBalance)}`;
+        balEl.className = currentBalance < 0 ? "text-xl sm:text-2xl font-extrabold font-mono text-red-400 mt-1" : "text-xl sm:text-2xl font-extrabold font-mono text-emerald-300 mt-1";
+      }
+      const loadEl = document.getElementById("pcKpiLoaded");
+      if (loadEl) loadEl.textContent = `₹${formatINR(totalLoaded)}`;
+      const spentEl = document.getElementById("pcKpiSpent");
+      if (spentEl) spentEl.textContent = `₹${formatINR(totalSpent)}`;
+      if (entries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No petty cash transactions yet. Load cash or record an expense on the left.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = entries.map(e => {
+        const isLoad = e.type === "LOAD";
+        return `<tr class="hover:bg-slate-800/40">
+          <td class="py-2 px-2 font-mono text-[11px] text-slate-300 whitespace-nowrap">${escapeHtml(formatSheetDate(e.dateIso))}</td>
+          <td class="py-2 px-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${isLoad ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-rose-500/20 text-rose-300 border border-rose-500/40"}">${isLoad ? "+ LOAD" : "- EXP"}</span> <span class="text-slate-200 ml-1">${escapeHtml(e.category)}</span></td>
+          <td class="py-2 px-2 text-slate-200">${escapeHtml(e.description)}${e.voucher ? ` <span class="text-[10px] font-mono text-amber-300">[#${escapeHtml(e.voucher)}]</span>` : ""} <div class="text-[10px] text-slate-500">${escapeHtml(e.branch)} • By ${escapeHtml(e.enteredBy || "Staff")}</div></td>
+          <td class="py-2 px-2 text-right font-mono font-bold whitespace-nowrap ${isLoad ? "text-emerald-300" : "text-rose-300"}">${isLoad ? "+" : "-"}₹${formatINR(e.amount)}</td>
+          <td class="py-2 px-2 text-right font-mono text-slate-200 whitespace-nowrap">₹${formatINR(e.runningBalance)}</td>
+          <td class="py-2 px-2 text-right"><button type="button" onclick="deletePettyCashEntry('${e.id}')" class="p-1 rounded text-slate-500 hover:text-red-400 cursor-pointer" title="Delete Entry">✕</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function copyPettyCashWhatsApp() {
+      const { entries, currentBalance, totalLoaded, totalSpent } = getFilteredPettyCashWithRunningBalance();
+      const branch = document.getElementById("pcFilterBranch")?.value || "ALL";
+      const lines = [
+        `*Media Faktory — Petty Cash Summary (${branch === "ALL" ? "All Branches" : branch})*`,
+        `• *Current Cash in Hand:* ₹${formatINR(currentBalance)}/-`,
+        `• *Cash Loaded:* +₹${formatINR(totalLoaded)} | *Expenses:* -₹${formatINR(totalSpent)}`,
+        ``,
+        ...entries.slice(0, 12).map(e => `${e.type === "LOAD" ? "➕" : "➖"} ${formatSheetDate(e.dateIso)}: *${e.category}* — ${e.description} (*${e.type === "LOAD" ? "+" : "-"}₹${formatINR(e.amount)}*)`)
+      ];
+      copyTextToClipboard(lines.join("\n"), "Petty Cash summary copied for WhatsApp!");
+    }
+
+    function exportPettyCashCSV() {
+      const { entries } = getFilteredPettyCashWithRunningBalance();
+      const headers = ["Date", "Branch", "Type", "Category", "Description", "Voucher #", "Entered By", "Amount (INR)", "Running Balance (INR)"];
+      const rows = entries.map(e => [e.dateIso, e.branch, e.type, e.category, e.description, e.voucher || "", e.enteredBy || "", e.type === "LOAD" ? e.amount : -e.amount, e.runningBalance]);
+      downloadCSVFile(`Media_Faktory_Petty_Cash_${getTodayIsoLocal()}.csv`, headers, rows);
+    }
+
+    function exportPettyCashPDF() {
+      const { entries, currentBalance, totalLoaded, totalSpent } = getFilteredPettyCashWithRunningBalance();
+      const branch = document.getElementById("pcFilterBranch")?.value || "ALL";
+      const rowsHtml = entries.map(e => `<tr><td>${escapeHtml(formatSheetDate(e.dateIso))}</td><td>${escapeHtml(e.branch)}</td><td style="font-weight:700;color:${e.type === "LOAD" ? "#047857" : "#be123c"};">${e.type === "LOAD" ? "+ CASH IN" : "- EXPENSE"}</td><td>${escapeHtml(e.category)}</td><td style="text-align:left;">${escapeHtml(e.description)}${e.voucher ? " [#" + escapeHtml(e.voucher) + "]" : ""}</td><td style="font-family:monospace;font-weight:700;color:${e.type === "LOAD" ? "#047857" : "#be123c"};">${e.type === "LOAD" ? "+" : "-"}₹${formatINR(e.amount)}</td><td style="font-family:monospace;font-weight:700;">₹${formatINR(e.runningBalance)}</td></tr>`).join("");
+      const htmlDoc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Media_Faktory_Petty_Cash_${getTodayIsoLocal()}</title><style>*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}body{font-family:Inter,sans-serif;color:#0f172a;padding:24px;margin:0;background:#fff;}.no-print{display:flex;justify-content:flex-end;margin-bottom:14px;}.print-btn{background:#0284c7;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-weight:700;cursor:pointer;}.hdr{display:flex;justify-content:space-between;border-bottom:3px solid #f59e0b;padding-bottom:12px;margin-bottom:16px;}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}.kpi{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 14px;}.kpi span{display:block;font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700;}.kpi strong{font-size:16px;font-family:monospace;}table{width:100%;border-collapse:collapse;font-size:11.5px;}th,td{border:1px solid #cbd5e1;padding:7px 8px;text-align:center;}th{background:#f1f5f9;}@media print{.no-print{display:none!important;}body{padding:8px;}}</style></head><body><div class="no-print"><button class="print-btn" onclick="window.print()">🖨️ Print / Save as PDF</button></div><div class="hdr"><div><h2 style="margin:0;">Media Faktory — Petty Cash Register</h2><p style="margin:4px 0 0;font-size:12px;color:#475569;">Branch: ${escapeHtml(branch === "ALL" ? "Calicut & Kochi" : branch)} • Generated: ${escapeHtml(new Date().toLocaleString("en-IN"))}</p></div><div style="text-align:right;font-size:12px;"><strong>GSTIN: 32CWPPA4910C1Z3</strong></div></div><div class="kpis"><div class="kpi"><span>Current Cash in Hand</span><strong style="color:#047857;">₹${formatINR(currentBalance)}/-</strong></div><div class="kpi"><span>Total Cash Loaded</span><strong style="color:#0369a1;">+₹${formatINR(totalLoaded)}</strong></div><div class="kpi"><span>Total Expenses Spent</span><strong style="color:#be123c;">-₹${formatINR(totalSpent)}</strong></div></div><table><thead><tr><th>Date</th><th>Branch</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th><th>Balance</th></tr></thead><tbody>${rowsHtml || "<tr><td colspan=7>No entries</td></tr>"}</tbody></table></body></html>`;
+      if (typeof printHtmlDocumentSafely === "function") printHtmlDocumentSafely(htmlDoc);
+      else { const w = window.open("", "_blank"); if (w) { w.document.write(htmlDoc); w.document.close(); setTimeout(() => w.print(), 300); } }
     }

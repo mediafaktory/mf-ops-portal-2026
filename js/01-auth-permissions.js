@@ -122,9 +122,9 @@
     function getActiveUsersList() {
       return Object.values(getAllTeamUsersMap());
     }
-
         const FIXED_STAFF_QUOTE_SERIES = {
       shaheer: 1000,
+      "shaheer ali": 1000,
       adith: 2000,
       ashwin: 3000,
       athulya: 4000,
@@ -132,20 +132,26 @@
       rijil: 6000
     };
 
+    function getActiveUserSafe() {
+      if (currentUser && currentUser.username) return currentUser;
+      try {
+        const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return null;
+    }
+
     function getStaffQuoteSeriesBase(userObj) {
-      const u = userObj || currentUser;
+      const u = userObj || getActiveUserSafe();
       const uname = String(u?.username || "").trim().toLowerCase();
-      if (uname && FIXED_STAFF_QUOTE_SERIES[uname]) {
-        return FIXED_STAFF_QUOTE_SERIES[uname];
-      }
-      if (u && Number(u.quoteSeriesBase) >= 1000) {
-        return Number(u.quoteSeriesBase);
-      }
+      const dname = String(u?.displayName || "").trim().toLowerCase();
+      if (uname && FIXED_STAFF_QUOTE_SERIES[uname]) return FIXED_STAFF_QUOTE_SERIES[uname];
+      if (dname && FIXED_STAFF_QUOTE_SERIES[dname]) return FIXED_STAFF_QUOTE_SERIES[dname];
+      if (u && Number(u.quoteSeriesBase) >= 1000) return Number(u.quoteSeriesBase);
       const allMap = getAllTeamUsersMap();
       if (uname && allMap[uname] && Number(allMap[uname].quoteSeriesBase) >= 1000) {
         return Number(allMap[uname].quoteSeriesBase);
       }
-      // Deterministic fallback for any custom user without explicit quoteSeriesBase
       const extraUsers = Object.keys(allMap).filter(k => !FIXED_STAFF_QUOTE_SERIES[k]).sort();
       const idx = extraUsers.indexOf(uname);
       if (idx >= 0) return 7000 + (idx * 1000);
@@ -155,10 +161,35 @@
     function getNextAvailableQuoteSeriesBase() {
       let maxBase = 6000;
       Object.values(getAllTeamUsersMap()).forEach(u => {
-        const b = Number(u?.quoteSeriesBase || FIXED_STAFF_QUOTE_SERIES[u?.username] || 0);
+        const b = Number(u?.quoteSeriesBase || FIXED_STAFF_QUOTE_SERIES[String(u?.username || "").toLowerCase()] || 0);
         if (b > maxBase) maxBase = b;
       });
       return maxBase + 1000;
+    }
+
+    function enforceActiveUserQuoteSeriesOnInput() {
+      try {
+        const refEl = document.getElementById("refCodeInput");
+        if (!refEl || state.editingQuoteBaseCode) return;
+        const seriesBase = getStaffQuoteSeriesBase(getActiveUserSafe());
+        const minNum = seriesBase + 1;
+        const maxNum = seriesBase + 999;
+        const curVal = String(refEl.value || "").trim();
+        const m = curVal.match(/^MF-\d{4}-(\d+)/i);
+        const curNum = m ? parseInt(m[1], 10) : 0;
+        if (!curNum || curNum < minNum || curNum > maxNum) {
+          const qDate = document.getElementById("quoteDateInput")?.value || (typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "");
+          if (typeof generateNextRefCode === "function") {
+            refEl.value = generateNextRefCode(qDate);
+          }
+        }
+        const tag = document.getElementById("quoteModeTag");
+        if (tag && !state.editingQuoteBaseCode) {
+          tag.textContent = `(Series ${minNum}–${maxNum})`;
+          tag.className = "text-amber-300 text-[10px] font-mono font-bold";
+        }
+        if (typeof renderPreview === "function") renderPreview();
+      } catch {}
     }
     function isAdminUser() {
       return Boolean(currentUser && (currentUser.role === "admin" || currentUser.username === "ashwin"));
@@ -348,6 +379,18 @@
         else adminModWrap.classList.add("hidden");
       }
       applyReportModuleVisibility();
+      // V43_ENFORCE_SERIES_AND_PETTY_CASH
+      enforceActiveUserQuoteSeriesOnInput();
+      const pcSec = document.getElementById("pettyCashSection");
+      if (pcSec) {
+        const canSeePc = isAdminUser() || currentUser.reportScope === "ACCOUNTS" || currentUser.reportScope === "ALL";
+        pcSec.classList.toggle("hidden", !canSeePc);
+        if (canSeePc && typeof renderPettyCashLedger === "function") {
+          const pcDate = document.getElementById("pcDateInput");
+          if (pcDate && !pcDate.value && typeof getTodayIsoLocal === "function") pcDate.value = getTodayIsoLocal();
+          renderPettyCashLedger();
+        }
+      }
       // Ensure Quote Generator refCode matches logged-in staff series
       try {
         if (typeof generateNextRefCode === "function" && !state.editingQuoteBaseCode) {
@@ -473,7 +516,7 @@
           <tr class="hover:bg-slate-800/40 transition">
             <td class="py-3 px-3">
               <div class="font-bold text-white">${escapeHtml(u.displayName)}</div>
-              <div class="text-[10px] font-mono text-slate-400">@${escapeHtml(u.username)}</div>
+              <div class="text-[10px] font-mono text-slate-400">@${escapeHtml(u.username)} • <span class="text-amber-300">Quotes ${getStaffQuoteSeriesBase(u) + 1}–${getStaffQuoteSeriesBase(u) + 999}</span></div>
             </td>
             <td class="py-3 px-3 text-slate-300">${escapeHtml(u.branch || "Calicut")}</td>
             <td class="py-3 px-3">

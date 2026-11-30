@@ -153,6 +153,83 @@
       }
     }
 
+    
+    function openEnquiryViewModal(enqId) {
+      const e = state.enquiries.find(x => x.id === enqId);
+      if (!e) return;
+      const quotes = findQuotesForEnquiry(e);
+      const pKey = normalizePhoneKey(e.phone);
+      const linkedServices = pKey.length >= 10 ? (state.serviceTickets || []).filter(t => normalizePhoneKey(t.phone) === pKey) : [];
+      const linkedBuilds = pKey.length >= 10 ? (state.buildOrders || []).filter(b => normalizePhoneKey(b.customerPhone) === pKey) : [];
+
+      document.getElementById("evStatusBadge").textContent = String(e.status || "OPEN").toUpperCase();
+      document.getElementById("evCustomerTitle").textContent = e.customer || "Unnamed Customer Lead";
+      document.getElementById("evSubMeta").textContent = [
+        e.phone ? `📞 ${e.phone}` : "",
+        e.city ? `📍 ${e.city}` : "",
+        e.owner ? `Owner: ${e.owner}` : "",
+        e.leadSource ? `Source: ${e.leadSource}` : "",
+        e.dateIso ? `Logged: ${formatSheetDate(e.dateIso)}` : ""
+      ].filter(Boolean).join(" • ");
+
+      const quotesHtml = quotes.length === 0
+        ? `<div class="p-4 rounded-xl bg-[#0f172a] border border-dashed border-[#334155] text-center text-slate-400">No quotations linked to this customer yet.</div>`
+        : quotes.map(q => {
+            const partsList = (q.components || []).map(c => `<div class="flex justify-between gap-2 text-[11px] py-0.5 border-b border-[#334155]/40 last:border-none"><span class="text-slate-400 shrink-0">${escapeHtml(c.category)}</span><span class="text-slate-100 truncate text-right">${(c.qty || 1) > 1 ? c.qty + "x " : ""}${escapeHtml(c.name)}</span></div>`).join("");
+            return `<div class="bg-[#0f172a] border border-emerald-500/35 rounded-xl p-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded font-mono text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${escapeHtml(q.refCode)}</span>
+                  <span class="font-bold text-white">${escapeHtml(q.title || "Custom PC Build")}</span>
+                  <span class="text-[10px] text-slate-400">${escapeHtml(q.savedAt || q.quoteDate || "")}</span>
+                </div>
+                <span class="font-mono text-sm font-extrabold text-emerald-300">₹${formatINR(q.totalFinal || 0)}/-</span>
+              </div>
+              <div class="bg-[#1e293b]/70 rounded-lg p-2">${partsList}</div>
+              <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1">
+                <button type="button" onclick="closeModal('enquiryViewModal'); openQuotationViewModal('${q.id}');" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/45 cursor-pointer">👁️ Full Quote Breakdown</button>
+                <button type="button" onclick="copySavedQuoteWhatsApp('${q.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">📲 Copy WA</button>
+                <button type="button" onclick="closeModal('enquiryViewModal'); loadSavedQuoteForRevision('${q.id}');" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">✏️ Revise</button>
+              </div>
+            </div>`;
+          }).join("");
+
+      const extraOrdersHtml = (linkedBuilds.length > 0 || linkedServices.length > 0)
+        ? `<div class="bg-[#0f172a] border border-sky-500/35 rounded-xl p-3 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">🛠️ Linked Build &amp; Service History</div>
+            ${linkedBuilds.map(b => `<div class="text-[11px] text-slate-200">• <strong>Build ${escapeHtml(b.refCode)}</strong> — ${escapeHtml(b.stage)} (Tech: ${escapeHtml(b.assignedTech)})</div>`).join("")}
+            ${linkedServices.map(s => `<div class="text-[11px] text-slate-200">• <strong>Service ${escapeHtml(s.ticketCode)}</strong> (${escapeHtml(s.device)}) — ${escapeHtml(s.status)}</div>`).join("")}
+          </div>`
+        : "";
+
+      document.getElementById("evBodyContainer").innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5"><div class="text-[10px] text-slate-400 uppercase font-semibold">Requirement</div><div class="text-xs font-bold text-white mt-0.5">${escapeHtml(e.requirement || "General")}</div></div>
+          <div class="bg-[#0f172a] border border-emerald-500/35 rounded-xl p-2.5"><div class="text-[10px] text-emerald-400 uppercase font-semibold">Budget</div><div class="text-xs font-mono font-bold text-emerald-300 mt-0.5">${escapeHtml(e.budget || "Not specified")}</div></div>
+          <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5"><div class="text-[10px] text-slate-400 uppercase font-semibold">Temperature</div><div class="text-xs font-bold text-amber-300 mt-0.5">${escapeHtml(e.leadTemp || "Warm")}</div></div>
+          <div class="bg-[#0f172a] border border-cyan-500/35 rounded-xl p-2.5"><div class="text-[10px] text-cyan-400 uppercase font-semibold">Next Follow-Up</div><div class="text-xs font-mono font-bold text-cyan-200 mt-0.5">${escapeHtml(e.nextFollowUp ? formatSheetDate(e.nextFollowUp) : "Not set")}</div></div>
+        </div>
+        <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">📝 Notes &amp; Follow-Up History</div>
+          <div class="text-xs text-slate-200 whitespace-pre-line leading-relaxed">${escapeHtml(e.notes || "No notes recorded yet.")}</div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">🧾 Quotations Given (${quotes.length})</div>
+          ${quotesHtml}
+        </div>
+        ${extraOrdersHtml}
+      `;
+
+      document.getElementById("evFooterActions").innerHTML = `
+        <button type="button" onclick="closeModal('enquiryViewModal')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1e293b] hover:bg-slate-700 text-slate-300 border border-[#334155] cursor-pointer">Close</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="closeModal('enquiryViewModal'); editEnquiry('${e.id}');" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1e293b] hover:bg-slate-700 text-white border border-[#334155] cursor-pointer">✏️ Edit Enquiry</button>
+          <button type="button" onclick="closeModal('enquiryViewModal'); launchQuoteFromEnquiry('${e.id}');" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer">🧾 ${quotes.length > 0 ? "Revise Quote" : "Build New Quote"}</button>
+        </div>
+      `;
+      openModal("enquiryViewModal");
+    }
+
     function editEnquiry(enqId) {
       const e = state.enquiries.find(x => x.id === enqId);
       if (!e) return;
@@ -535,6 +612,7 @@
               </div>
 
               <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="openEnquiryViewModal('${e.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/45 cursor-pointer" title="View full enquiry details &amp; quoted PC specs">👁️ View</button>
                 <button type="button" onclick="editEnquiry('${e.id}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#0f172a] hover:bg-slate-800 text-slate-200 border border-[#334155] cursor-pointer" title="Full Edit">
                   ✏️ Edit
                 </button>

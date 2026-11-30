@@ -414,7 +414,26 @@
       const customerPhone = document.getElementById("customerPhoneInput").value.trim();
       let refCode = document.getElementById("refCodeInput").value.trim() || generateNextRefCode(quoteDate);
 
+      // V43_STAFF_SERIES_ENFORCER: Ensure new quotes always use the logged-in staff thousand-series
+      if (!state.editingQuoteBaseCode && typeof getStaffQuoteSeriesBase === "function") {
+        const sBase = getStaffQuoteSeriesBase();
+        const mSeq = String(refCode || "").match(/^MF-\d{4}-(\d+)$/i);
+        const seqNum = mSeq ? parseInt(mSeq[1], 10) : 0;
+        if (!seqNum || seqNum < (sBase + 1) || seqNum > (sBase + 999)) {
+          refCode = generateNextRefCode(quoteDate);
+        }
+      }
       const exactRefExists = state.savedQuotes.find(q => q.refCode === refCode);
+      if (exactRefExists && !state.editingQuoteBaseCode) {
+        const existingCust = String(exactRefExists.customerName || "").trim().toLowerCase();
+        const incomingCust = String(customerName || "").trim().toLowerCase();
+        const existingPh = normalizePhoneKey(exactRefExists.customerPhone);
+        const incomingPh = normalizePhoneKey(customerPhone);
+        const isDifferentCustomer = (existingCust && incomingCust && existingCust !== incomingCust) || (existingPh && incomingPh && existingPh !== incomingPh) || (exactRefExists.createdBy && currentUser && exactRefExists.createdBy !== currentUser.displayName);
+        if (isDifferentCustomer) {
+          refCode = generateNextRefCode(quoteDate);
+        }
+      }
       // V42_QUOTE_COLLISION_GUARD: Never overwrite another customer's quote on same refCode
       if (exactRefExists && !state.editingQuoteBaseCode) {
         const existingCust = String(exactRefExists.customerName || "").trim().toLowerCase();

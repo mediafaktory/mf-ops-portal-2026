@@ -9,6 +9,7 @@
       SERVICE: "mf_ops_service_tickets_v1",
       BUILDS: "mf_ops_build_orders_v1",
       REPORTS: "mf_ops_staff_reports_v1",
+      PETTY_CASH: "mf_ops_petty_cash_v1",
       USERS: "mf_ops_custom_users_v1",
       DELETED: "mf_ops_deleted_ids_v4",
       CLOUD_URL: "mf_ops_cloud_sync_url_v4",
@@ -33,6 +34,7 @@
       serviceTickets: [],
       buildOrders: [],
       staffReports: [],
+      pettyCash: [],
       customUsers: {},
       savedQuotes: [],
       prebuiltSets: [],
@@ -267,7 +269,7 @@
     function generateNextRefCode(isoDateStr) {
       const year = String(isoDateStr || getTodayIsoLocal()).slice(0, 4) || String(new Date().getFullYear());
       const prefix = `MF-${year}-`;
-      const seriesBase = (typeof getStaffQuoteSeriesBase === "function") ? getStaffQuoteSeriesBase(currentUser) : 3000;
+      const seriesBase = (typeof getStaffQuoteSeriesBase === "function") ? getStaffQuoteSeriesBase() : 3000;
       const minNum = seriesBase + 1;
       const maxNum = seriesBase + 999;
       let maxSeq = seriesBase;
@@ -313,7 +315,7 @@
         tag.textContent = `(Revision Mode: ${state.editingQuoteBaseCode})`;
         tag.className = "text-amber-300 text-[10px] font-bold";
       } else {
-        tag.textContent = "(Auto +1 / REV)";
+        const sb = (typeof getStaffQuoteSeriesBase === "function") ? getStaffQuoteSeriesBase() : 3000; tag.textContent = `(Series ${sb + 1}–${sb + 999})`; // V43_QUOTE_SERIES_BADGE
         tag.className = "text-emerald-400 text-[10px]";
       }
     }
@@ -372,7 +374,12 @@
       if (tabName === "master") renderMasterSheet();
       if (tabName === "service") renderServiceTickets();
       if (tabName === "builds") renderBuildOrders();
+      if (tabName === "generator" && typeof enforceActiveUserQuoteSeriesOnInput === "function") {
+        enforceActiveUserQuoteSeriesOnInput();
+      }
+      // V43_TAB_SWITCH_HOOKS
       if (tabName === "reports") {
+        if (typeof renderPettyCashLedger === "function") renderPettyCashLedger();
         applyReportModuleVisibility();
         renderStaffReportsList();
       }
@@ -409,6 +416,7 @@
         state.serviceTickets = JSON.parse(localStorage.getItem(DB_KEYS.SERVICE) || "[]");
         state.buildOrders = JSON.parse(localStorage.getItem(DB_KEYS.BUILDS) || "[]");
         state.staffReports = JSON.parse(localStorage.getItem(DB_KEYS.REPORTS) || "[]");
+        state.pettyCash = JSON.parse(localStorage.getItem(DB_KEYS.PETTY_CASH) || "[]");
         state.customUsers = JSON.parse(localStorage.getItem(DB_KEYS.USERS) || "{}");
         state.deletedIds = JSON.parse(localStorage.getItem(DB_KEYS.DELETED) || "[]");
 
@@ -445,6 +453,7 @@
       localStorage.setItem(DB_KEYS.SERVICE, JSON.stringify(state.serviceTickets));
       localStorage.setItem(DB_KEYS.BUILDS, JSON.stringify(state.buildOrders));
       localStorage.setItem(DB_KEYS.REPORTS, JSON.stringify(state.staffReports));
+      localStorage.setItem(DB_KEYS.PETTY_CASH, JSON.stringify(state.pettyCash));
       localStorage.setItem(DB_KEYS.USERS, JSON.stringify(state.customUsers));
       localStorage.setItem(DB_KEYS.DELETED, JSON.stringify(state.deletedIds));
     }
@@ -511,6 +520,10 @@
       }
       if (Array.isArray(remoteData.buildOrders)) {
         state.buildOrders = mergeByIdAndTimestamp(state.buildOrders, remoteData.buildOrders, delSet);
+        changed = true;
+      }
+      if (Array.isArray(remoteData.pettyCash)) {
+        state.pettyCash = mergeByIdAndTimestamp(state.pettyCash, remoteData.pettyCash, delSet);
         changed = true;
       }
       if (Array.isArray(remoteData.staffReports)) {
@@ -644,6 +657,7 @@
           serviceTickets: state.serviceTickets,
           buildOrders: state.buildOrders,
           staffReports: state.staffReports,
+          pettyCash: state.pettyCash,
           customUsers: state.customUsers,
           savedQuotes: state.savedQuotes,
           prebuiltSets: state.prebuiltSets,
