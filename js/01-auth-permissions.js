@@ -122,7 +122,7 @@
     function getActiveUsersList() {
       return Object.values(getAllTeamUsersMap());
     }
-        const FIXED_STAFF_QUOTE_SERIES = {
+    const FIXED_STAFF_QUOTE_SERIES = {
       shaheer: 1000,
       "shaheer ali": 1000,
       adith: 2000,
@@ -139,6 +139,12 @@
         if (raw) return JSON.parse(raw);
       } catch {}
       return null;
+    }
+
+    function canManagePettyCashAdmin() {
+      const u = getActiveUserSafe();
+      if (!u) return false;
+      return isAdminUser() || u.reportScope === "ACCOUNTS" || u.reportScope === "ALL";
     }
 
     function getStaffQuoteSeriesBase(userObj) {
@@ -379,18 +385,9 @@
         else adminModWrap.classList.add("hidden");
       }
       applyReportModuleVisibility();
-      // V43_ENFORCE_SERIES_AND_PETTY_CASH
+      // V44_SESSION_HOOKS
       enforceActiveUserQuoteSeriesOnInput();
-      const pcSec = document.getElementById("pettyCashSection");
-      if (pcSec) {
-        const canSeePc = isAdminUser() || currentUser.reportScope === "ACCOUNTS" || currentUser.reportScope === "ALL";
-        pcSec.classList.toggle("hidden", !canSeePc);
-        if (canSeePc && typeof renderPettyCashLedger === "function") {
-          const pcDate = document.getElementById("pcDateInput");
-          if (pcDate && !pcDate.value && typeof getTodayIsoLocal === "function") pcDate.value = getTodayIsoLocal();
-          renderPettyCashLedger();
-        }
-      }
+      if (typeof syncPettyCashRoleUI === "function") syncPettyCashRoleUI();
       // Ensure Quote Generator refCode matches logged-in staff series
       try {
         if (typeof generateNextRefCode === "function" && !state.editingQuoteBaseCode) {

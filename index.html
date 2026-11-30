@@ -1562,17 +1562,33 @@
       </div>
     </div>
 
-        <!-- =================================================================== -->
-    <!-- PETTY CASH MANAGEMENT (ACCOUNTS STAFF & ADMIN)                      -->
+            <!-- V4.4 SUB-TAB SWITCHER INSIDE 8. STAFF REPORTS -->
+    <div id="repSubTabBar" class="flex flex-wrap items-center justify-between gap-3 bg-[#1e293b] border border-[#334155] rounded-2xl p-2.5 shadow-lg">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="repSubTabBtn_work" onclick="switchReportsSubTab('work')"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white shadow transition cursor-pointer">
+          📋 Work Reports (Daily / Weekly / Monthly)
+        </button>
+        <button type="button" id="repSubTabBtn_petty" onclick="switchReportsSubTab('petty')"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-amber-300 border border-amber-500/40 transition cursor-pointer">
+          <span>💵 Petty Cash &amp; Staff Vouchers</span>
+          <span id="pettyUnpaidCountBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-200 border border-amber-500/40">0 Unpaid</span>
+        </button>
+      </div>
+      <span class="text-[11px] text-slate-400 hidden sm:inline">All staff can submit expense vouchers • Admin &amp; Accounts load cash &amp; mark reimbursements paid</span>
+    </div>
+
     <!-- =================================================================== -->
-    <div id="pettyCashSection" class="hidden bg-[#1e293b] border border-amber-500/40 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+    <!-- SUB-TAB 2: PETTY CASH & STAFF EXPENSE VOUCHERS (ALL STAFF + ADMIN)  -->
+    <!-- =================================================================== -->
+    <div id="repSubPanel_petty" class="hidden bg-[#1e293b] border border-amber-500/40 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#334155]">
         <div>
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">ACCOUNTS COUNTER</span>
-            <h3 class="text-base sm:text-lg font-extrabold text-white">💵 Petty Cash Management &amp; Expense Register</h3>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">PETTY CASH &amp; VOUCHERS</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-white">💵 Petty Cash Register &amp; Staff Expense Vouchers</h3>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">Load petty cash float, record daily counter expenses, and track live Cash-in-Hand balance.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Staff submit company expenses paid from pocket or counter cash. Accounts &amp; Admin load cash and mark staff reimbursements as Paid.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="exportPettyCashPDF()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer">📄 PDF Statement</button>
@@ -1581,28 +1597,32 @@
         </div>
       </div>
 
-      <!-- Live Petty Cash KPIs -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <!-- Live Petty Cash & Reimbursement KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-xl p-3.5">
-          <div class="text-[10px] font-bold uppercase text-emerald-300">Current Cash in Hand (Balance)</div>
+          <div class="text-[10px] font-bold uppercase text-emerald-300">Counter Cash in Hand</div>
           <div id="pcKpiBalance" class="text-xl sm:text-2xl font-extrabold font-mono text-emerald-300 mt-1">₹0</div>
+        </div>
+        <div class="bg-amber-950/40 border border-amber-500/45 rounded-xl p-3.5">
+          <div class="text-[10px] font-bold uppercase text-amber-300">⏳ Unpaid to Staff (Due)</div>
+          <div id="pcKpiPendingReimb" class="text-xl sm:text-2xl font-extrabold font-mono text-amber-300 mt-1">₹0</div>
         </div>
         <div class="bg-[#0f172a] border border-cyan-500/35 rounded-xl p-3.5">
           <div class="text-[10px] font-bold uppercase text-cyan-300">Total Cash Loaded (+)</div>
           <div id="pcKpiLoaded" class="text-xl sm:text-2xl font-extrabold font-mono text-cyan-200 mt-1">₹0</div>
         </div>
         <div class="bg-[#0f172a] border border-rose-500/35 rounded-xl p-3.5">
-          <div class="text-[10px] font-bold uppercase text-rose-300">Total Expenses Spent (-)</div>
+          <div class="text-[10px] font-bold uppercase text-rose-300">Total Company Expenses (-)</div>
           <div id="pcKpiSpent" class="text-xl sm:text-2xl font-extrabold font-mono text-rose-300 mt-1">₹0</div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Petty Cash Entry Form (5 cols) -->
+        <!-- Petty Cash / Staff Voucher Form (5 cols) -->
         <div class="lg:col-span-5 bg-[#0f172a] border border-[#334155] rounded-xl p-4 space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2 p-1 bg-[#1e293b] rounded-xl border border-[#334155]">
-            <button type="button" id="pcModeBtn_EXPENSE" onclick="setPettyCashMode('EXPENSE')" class="py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow cursor-pointer transition">➖ Enter Expense</button>
-            <button type="button" id="pcModeBtn_LOAD" onclick="setPettyCashMode('LOAD')" class="py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition">➕ Load Cash</button>
+            <button type="button" id="pcModeBtn_EXPENSE" onclick="setPettyCashMode('EXPENSE')" class="py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow cursor-pointer transition">➖ Add Expense Voucher</button>
+            <button type="button" id="pcModeBtn_LOAD" onclick="setPettyCashMode('LOAD')" class="py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition">➕ Load Petty Cash</button>
           </div>
           <input type="hidden" id="pcEntryTypeInput" value="EXPENSE" />
           <div class="grid grid-cols-2 gap-2.5">
@@ -1637,24 +1657,39 @@
               </select>
             </div>
           </div>
+          <div id="pcExpenseSourceRow" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Who Paid? (Staff)</label>
+              <input type="text" id="pcPaidByInput" list="mfOwnersList" placeholder="Staff name" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-cyan-200 font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Paid From</label>
+              <select id="pcPaymentSourceInput" class="w-full bg-[#1e293b] border border-amber-500/35 rounded-lg px-2.5 py-2 text-amber-200 font-semibold outline-none">
+                <option value="STAFF_POCKET">👤 Own Pocket (Company to Pay Back)</option>
+                <option value="COUNTER_CASH">💵 Counter Petty Cash Box</option>
+              </select>
+            </div>
+          </div>
           <div class="grid grid-cols-12 gap-2.5">
             <div class="col-span-8">
-              <label id="pcDescLabel" class="block text-slate-300 font-medium mb-1">Paid To / Description *</label>
+              <label id="pcDescLabel" class="block text-slate-300 font-medium mb-1">Paid To / Expense Details *</label>
               <input type="text" id="pcDescInput" placeholder="e.g., DTDC courier for ASUS RMA board" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none" />
             </div>
             <div class="col-span-4">
-              <label class="block text-slate-300 font-medium mb-1">Voucher / Ref #</label>
+              <label class="block text-slate-300 font-medium mb-1">Voucher / Bill #</label>
               <input type="text" id="pcVoucherInput" placeholder="Optional" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white font-mono outline-none" />
             </div>
           </div>
-          <button type="button" id="pcSubmitBtn" onclick="savePettyCashEntry()" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer">➖ Record Expense</button>
+          <button type="button" id="pcSubmitBtn" onclick="savePettyCashEntry()" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer">➖ Submit Expense Voucher</button>
         </div>
 
-        <!-- Petty Cash Ledger Feed (7 cols) -->
+        <!-- Petty Cash & Vouchers Ledger (7 cols) -->
         <div class="lg:col-span-7 bg-[#0f172a] border border-[#334155] rounded-xl p-3.5 space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
             <select id="pcFilterType" onchange="renderPettyCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-1.5 text-white outline-none">
-              <option value="ALL">All Transactions</option>
+              <option value="ALL">All Entries</option>
+              <option value="UNPAID">⏳ Unpaid Staff Vouchers</option>
+              <option value="PAID">✅ Paid / Reimbursed</option>
               <option value="LOAD">➕ Cash Loaded Only</option>
               <option value="EXPENSE">➖ Expenses Only</option>
             </select>
@@ -1665,15 +1700,15 @@
             </select>
             <input type="month" id="pcFilterMonth" onchange="renderPettyCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-1.5 text-white font-mono outline-none [color-scheme:dark]" title="Filter by Month (clear for all time)" />
           </div>
-          <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="border-b border-[#334155] text-[10px] font-bold uppercase text-slate-400 bg-[#1e293b]/70 sticky top-0">
+                <tr class="border-b border-[#334155] text-[10px] font-bold uppercase text-slate-400 bg-[#1e293b]/80 sticky top-0">
                   <th class="py-2 px-2">Date</th>
-                  <th class="py-2 px-2">Type / Category</th>
-                  <th class="py-2 px-2">Description</th>
+                  <th class="py-2 px-2">Category &amp; Staff</th>
+                  <th class="py-2 px-2">Details &amp; Voucher</th>
                   <th class="py-2 px-2 text-right">Amount</th>
-                  <th class="py-2 px-2 text-right">Balance</th>
+                  <th class="py-2 px-2 text-center">Company Paid?</th>
                   <th class="py-2 px-2 text-right"></th>
                 </tr>
               </thead>
@@ -1683,7 +1718,8 @@
         </div>
       </div>
     </div>
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <div id="repSubPanel_work" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <!-- Left Form: Role-Smart Reporting Sheet (6 cols) -->
       <section class="lg:col-span-6 bg-[#1e293b] border border-[#334155] rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#334155]">

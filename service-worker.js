@@ -1,4 +1,4 @@
-const CACHE_NAME = "mf-ops-suite-v4.3";
+const CACHE_NAME = "mf-ops-suite-v4.4";
 const ASSETS = [
   "./",
   "./index.html",
