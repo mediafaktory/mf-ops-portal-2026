@@ -1866,6 +1866,23 @@
     </div>
   </div>
 
+  <!-- View Saved Staff Report Modal -->
+  <div id="staffReportViewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#1e293b] border border-[#334155] rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-[#334155] flex items-center justify-between gap-3 bg-[#0f172a]">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="srvViewFreqBadge" class="px-2.5 py-0.5 rounded-md font-mono text-xs font-extrabold uppercase bg-rose-500/20 text-rose-300 border border-rose-500/40">DAILY</span>
+            <h3 id="srvViewTitle" class="text-sm sm:text-base font-bold text-white truncate">Staff Work Report</h3>
+          </div>
+          <p id="srvViewSubMeta" class="text-[11px] text-slate-400 mt-1 truncate">Staff • Branch • Period</p>
+        </div>
+        <button type="button" onclick="closeModal('staffReportViewModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer shrink-0">✕</button>
+      </div>
+      <div id="srvViewBodyContainer" class="p-5 overflow-y-auto space-y-4 text-xs flex-1"></div>
+      <div id="srvViewFooterActions" class="px-5 py-3.5 border-t border-[#334155] bg-[#0f172a] flex flex-wrap items-center justify-between gap-2"></div>
+    </div>
+  </div>
   <!-- Add / Edit Team User & Granular Permissions Modal (Admin Only) -->
   <div id="userEditorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="bg-[#1e293b] border border-[#334155] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">

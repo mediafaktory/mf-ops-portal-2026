@@ -123,6 +123,43 @@
       return Object.values(getAllTeamUsersMap());
     }
 
+        const FIXED_STAFF_QUOTE_SERIES = {
+      shaheer: 1000,
+      adith: 2000,
+      ashwin: 3000,
+      athulya: 4000,
+      rinoj: 5000,
+      rijil: 6000
+    };
+
+    function getStaffQuoteSeriesBase(userObj) {
+      const u = userObj || currentUser;
+      const uname = String(u?.username || "").trim().toLowerCase();
+      if (uname && FIXED_STAFF_QUOTE_SERIES[uname]) {
+        return FIXED_STAFF_QUOTE_SERIES[uname];
+      }
+      if (u && Number(u.quoteSeriesBase) >= 1000) {
+        return Number(u.quoteSeriesBase);
+      }
+      const allMap = getAllTeamUsersMap();
+      if (uname && allMap[uname] && Number(allMap[uname].quoteSeriesBase) >= 1000) {
+        return Number(allMap[uname].quoteSeriesBase);
+      }
+      // Deterministic fallback for any custom user without explicit quoteSeriesBase
+      const extraUsers = Object.keys(allMap).filter(k => !FIXED_STAFF_QUOTE_SERIES[k]).sort();
+      const idx = extraUsers.indexOf(uname);
+      if (idx >= 0) return 7000 + (idx * 1000);
+      return 3000;
+    }
+
+    function getNextAvailableQuoteSeriesBase() {
+      let maxBase = 6000;
+      Object.values(getAllTeamUsersMap()).forEach(u => {
+        const b = Number(u?.quoteSeriesBase || FIXED_STAFF_QUOTE_SERIES[u?.username] || 0);
+        if (b > maxBase) maxBase = b;
+      });
+      return maxBase + 1000;
+    }
     function isAdminUser() {
       return Boolean(currentUser && (currentUser.role === "admin" || currentUser.username === "ashwin"));
     }
@@ -311,6 +348,15 @@
         else adminModWrap.classList.add("hidden");
       }
       applyReportModuleVisibility();
+      // Ensure Quote Generator refCode matches logged-in staff series
+      try {
+        if (typeof generateNextRefCode === "function" && !state.editingQuoteBaseCode) {
+          const refEl = document.getElementById("refCodeInput");
+          const qDate = document.getElementById("quoteDateInput")?.value || (typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "");
+          if (refEl) refEl.value = generateNextRefCode(qDate);
+          if (typeof renderPreview === "function") renderPreview();
+        }
+      } catch {} // syncActiveUserQuoteNumberOnLogin
 
       refreshAllViews();
     }
@@ -513,7 +559,10 @@
         canExportBackup: document.getElementById("perm_canExportBackup").checked
       };
 
+      const existingUserObj = getAllTeamUsersMap()[username];
+      const existingSeriesBase = FIXED_STAFF_QUOTE_SERIES[username] || Number(existingUserObj?.quoteSeriesBase) || getNextAvailableQuoteSeriesBase();
       state.customUsers[username] = {
+        quoteSeriesBase: existingSeriesBase,
         username,
         displayName,
         role,

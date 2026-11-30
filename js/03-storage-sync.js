@@ -267,12 +267,17 @@
     function generateNextRefCode(isoDateStr) {
       const year = String(isoDateStr || getTodayIsoLocal()).slice(0, 4) || String(new Date().getFullYear());
       const prefix = `MF-${year}-`;
-      let maxSeq = 100;
+      const seriesBase = (typeof getStaffQuoteSeriesBase === "function") ? getStaffQuoteSeriesBase(currentUser) : 3000;
+      const minNum = seriesBase + 1;
+      const maxNum = seriesBase + 999;
+      let maxSeq = seriesBase;
       (state.savedQuotes || []).forEach(q => {
         const base = extractBaseQuoteCode(q.refCode);
         if (base.startsWith(prefix)) {
           const num = parseInt(base.slice(prefix.length), 10);
-          if (!isNaN(num) && num > maxSeq) maxSeq = num;
+          if (!isNaN(num) && num >= minNum && num <= maxNum && num > maxSeq) {
+            maxSeq = num;
+          }
         }
       });
       return `${prefix}${maxSeq + 1}`;
