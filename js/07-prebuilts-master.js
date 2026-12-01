@@ -764,13 +764,23 @@
         return true;
       });
 
-      items.sort((a, b) => compareMasterItemsByCategory(a, b, sortBy));
+      if (sortBy === "in_stock_only") {
+        items = items.filter(it => (Number(it.stockQty) || 0) > 0);
+      }
+      if (sortBy === "stock_desc" || sortBy === "in_stock_only") {
+        items.sort((a, b) => {
+          const diff = (Number(b.stockQty) || 0) - (Number(a.stockQty) || 0);
+          return diff !== 0 ? diff : compareMasterItemsByCategory(a, b, "price_asc");
+        });
+      } else {
+        items.sort((a, b) => compareMasterItemsByCategory(a, b, sortBy));
+      }
 
       const tbody = document.getElementById("masterTableBody");
       if (items.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="9" class="py-10 text-center text-slate-400">
+            <td colspan="10" class="py-10 text-center text-slate-400">
               No components match your filter.
             </td>
           </tr>
@@ -824,6 +834,11 @@
                 : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Core PC</span>`}
             </td>
             <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${escapeHtml(item.warranty)}</td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              ${canEditMaster
+                ? `<div class="inline-flex items-center gap-1 bg-[#0f172a] border ${(Number(item.stockQty) || 0) > 0 ? "border-emerald-500/45" : "border-[#334155]"} rounded-lg px-1 py-0.5"><button type="button" onclick="adjustMasterStockQty('${item.id}', -1)" class="w-5 h-5 rounded bg-[#1e293b] hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">−</button><span class="min-w-[24px] font-mono text-xs font-extrabold ${(Number(item.stockQty) || 0) > 0 ? "text-emerald-300" : "text-slate-500"}">${Number(item.stockQty) || 0}</span><button type="button" onclick="adjustMasterStockQty('${item.id}', 1)" class="w-5 h-5 rounded bg-[#1e293b] hover:bg-emerald-700 text-emerald-300 font-bold cursor-pointer">+</button></div>`
+                : ((Number(item.stockQty) || 0) > 0 ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ ${Number(item.stockQty)} In Stock</span>` : `<span class="text-[10px] text-slate-500">Order Basis</span>`)}
+            </td>
             <td class="py-3 px-4 font-mono font-bold text-amber-300 whitespace-nowrap">
               ₹${formatINR(item.gettingPrice)} ${item.isNetPrice ? '<span class="text-[10px] text-sky-400">(Net)</span>' : '<span class="text-[10px] text-slate-400">+GST</span>'}
             </td>
@@ -844,7 +859,7 @@
       }).join("");
 
       const moreRow = items.length > limit
-        ? `<tr><td colspan="9" class="p-3 text-center"><button type="button" onclick="showMoreListItems('master', 60)" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-amber-300 border border-[#334155] cursor-pointer">Load More Components (${items.length - limit} remaining)</button></td></tr>`
+        ? `<tr><td colspan="10" class="p-3 text-center"><button type="button" onclick="showMoreListItems('master', 60)" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-amber-300 border border-[#334155] cursor-pointer">Load More Components (${items.length - limit} remaining)</button></td></tr>`
         : "";
 
       tbody.innerHTML = rowsHtml + moreRow;
@@ -970,6 +985,7 @@
       document.getElementById("singleMasterName").value = "";
       document.getElementById("singleMasterPrice").value = "";
       document.getElementById("singleMasterWarranty").value = "3 Years";
+      const sqAdd = document.getElementById("singleMasterStockQty"); if (sqAdd) sqAdd.value = "0";
       document.getElementById("singleMasterIsNet").checked = false;
       document.getElementById("singleMasterIsExternal").checked = false;
       openModal("masterSingleItemModal");
@@ -988,6 +1004,7 @@
       document.getElementById("singleMasterName").value = item.name;
       document.getElementById("singleMasterPrice").value = item.gettingPrice;
       document.getElementById("singleMasterWarranty").value = item.warranty;
+      const sqEd = document.getElementById("singleMasterStockQty"); if (sqEd) sqEd.value = Number(item.stockQty) || 0;
       document.getElementById("singleMasterIsNet").checked = Boolean(item.isNetPrice);
       document.getElementById("singleMasterIsExternal").checked = Boolean(item.isExternal);
       openModal("masterSingleItemModal");
@@ -1003,6 +1020,7 @@
       const warranty = document.getElementById("singleMasterWarranty").value;
       const isNetPrice = document.getElementById("singleMasterIsNet").checked;
       const isExternal = document.getElementById("singleMasterIsExternal").checked;
+      const stockQty = Math.max(0, parseInt(document.getElementById("singleMasterStockQty")?.value, 10) || 0);
 
       if (!name || price <= 0) {
         showToast("Enter valid component name and price!", "amber");
@@ -1026,11 +1044,13 @@
           existing.warranty = warranty;
           existing.isNetPrice = isNetPrice;
           existing.isExternal = isExternal;
+          existing.stockQty = stockQty;
           existing.lastUpdated = new Date().toISOString().split("T")[0];
           existing.updatedAt = Date.now();
         }
       } else {
-        upsertMasterComponent({ category, name, basePrice: price, warranty, isNetPrice, isExternal }, "Manual Entry");
+        const rNew = upsertMasterComponent({ category, name, basePrice: price, warranty, isNetPrice, isExternal }, "Manual Entry");
+        if (rNew && rNew.item) rNew.item.stockQty = stockQty;
       }
 
       persistDatabaseToStorage();
@@ -1066,7 +1086,7 @@
         return;
       }
       const headers = [
-        "Category", "Component Model & Specs", "Type", "Warranty",
+        "Category", "Component Model & Specs", "Type", "Warranty", "Stock Qty",
         "Latest Getting Price", "Price Mode", "24% Floor Price", "28% Target Price",
         "Previous Price", "Price Delta", "Last Updated"
       ];
@@ -1077,6 +1097,7 @@
         m.name,
         m.isExternal ? "External Peripheral" : "Core PC",
         m.warranty,
+        Number(m.stockQty) || 0,
         m.gettingPrice,
         m.isNetPrice ? "Tax-Incl. Net" : "Base (+GST)",
         m.isNetPrice ? m.gettingPrice : Math.round(m.gettingPrice * 1.24),
@@ -1172,4 +1193,14 @@
         }
       };
       reader.readAsText(file);
+    }
+
+    function adjustMasterStockQty(itemId, delta) {
+      if (!hasPermission("canEditMasterPrices")) return;
+      const item = state.masterItems.find(m => m.id === itemId);
+      if (!item) return;
+      item.stockQty = Math.max(0, (Number(item.stockQty) || 0) + delta);
+      item.updatedAt = Date.now();
+      persistDatabaseToStorage();
+      renderMasterSheet();
     }

@@ -10,6 +10,8 @@
       BUILDS: "mf_ops_build_orders_v1",
       REPORTS: "mf_ops_staff_reports_v1",
       PETTY_CASH: "mf_ops_petty_cash_v1",
+      STORE_CASH: "mf_ops_store_cash_v1",
+      FREELANCE: "mf_ops_freelance_work_v1",
       USERS: "mf_ops_custom_users_v1",
       DELETED: "mf_ops_deleted_ids_v4",
       CLOUD_URL: "mf_ops_cloud_sync_url_v4",
@@ -35,6 +37,8 @@
       buildOrders: [],
       staffReports: [],
       pettyCash: [],
+      storeCash: [],
+      freelanceWork: [],
       customUsers: {},
       savedQuotes: [],
       prebuiltSets: [],
@@ -269,17 +273,13 @@
     function generateNextRefCode(isoDateStr) {
       const year = String(isoDateStr || getTodayIsoLocal()).slice(0, 4) || String(new Date().getFullYear());
       const prefix = `MF-${year}-`;
-      const seriesBase = (typeof getStaffQuoteSeriesBase === "function") ? getStaffQuoteSeriesBase() : 3000;
-      const minNum = seriesBase + 1;
-      const maxNum = seriesBase + 999;
-      let maxSeq = seriesBase;
+      const sb = (typeof getStaffQuoteSeriesBase === "function") ? getStaffQuoteSeriesBase() : 3000;
+      let maxSeq = sb;
       (state.savedQuotes || []).forEach(q => {
         const base = extractBaseQuoteCode(q.refCode);
         if (base.startsWith(prefix)) {
           const num = parseInt(base.slice(prefix.length), 10);
-          if (!isNaN(num) && num >= minNum && num <= maxNum && num > maxSeq) {
-            maxSeq = num;
-          }
+          if (!isNaN(num) && num >= (sb + 1) && num <= (sb + 999) && num > maxSeq) maxSeq = num;
         }
       });
       return `${prefix}${maxSeq + 1}`;
@@ -378,7 +378,14 @@
         enforceActiveUserQuoteSeriesOnInput();
       }
       // V43_TAB_SWITCH_HOOKS
+      if (tabName === "generator" && typeof enforceActiveUserQuoteSeriesOnInput === "function") enforceActiveUserQuoteSeriesOnInput();
+      // V46_TAB_HOOKS
       if (tabName === "reports") {
+        if (typeof syncPettyCashRoleUI === "function") syncPettyCashRoleUI();
+        if (typeof renderPettyCashLedger === "function") renderPettyCashLedger();
+        if (typeof syncStoreCashAndFreelanceUI === "function") syncStoreCashAndFreelanceUI();
+        if (typeof renderStoreCashLedger === "function") renderStoreCashLedger();
+        if (typeof renderFreelanceLedger === "function") renderFreelanceLedger();
         if (typeof renderPettyCashLedger === "function") renderPettyCashLedger();
         applyReportModuleVisibility();
         renderStaffReportsList();
@@ -417,6 +424,8 @@
         state.buildOrders = JSON.parse(localStorage.getItem(DB_KEYS.BUILDS) || "[]");
         state.staffReports = JSON.parse(localStorage.getItem(DB_KEYS.REPORTS) || "[]");
         state.pettyCash = JSON.parse(localStorage.getItem(DB_KEYS.PETTY_CASH) || "[]");
+        state.storeCash = JSON.parse(localStorage.getItem(DB_KEYS.STORE_CASH) || "[]");
+        state.freelanceWork = JSON.parse(localStorage.getItem(DB_KEYS.FREELANCE) || "[]");
         state.customUsers = JSON.parse(localStorage.getItem(DB_KEYS.USERS) || "{}");
         state.deletedIds = JSON.parse(localStorage.getItem(DB_KEYS.DELETED) || "[]");
 
@@ -454,6 +463,8 @@
       localStorage.setItem(DB_KEYS.BUILDS, JSON.stringify(state.buildOrders));
       localStorage.setItem(DB_KEYS.REPORTS, JSON.stringify(state.staffReports));
       localStorage.setItem(DB_KEYS.PETTY_CASH, JSON.stringify(state.pettyCash));
+      localStorage.setItem(DB_KEYS.STORE_CASH, JSON.stringify(state.storeCash));
+      localStorage.setItem(DB_KEYS.FREELANCE, JSON.stringify(state.freelanceWork));
       localStorage.setItem(DB_KEYS.USERS, JSON.stringify(state.customUsers));
       localStorage.setItem(DB_KEYS.DELETED, JSON.stringify(state.deletedIds));
     }
@@ -522,6 +533,8 @@
         state.buildOrders = mergeByIdAndTimestamp(state.buildOrders, remoteData.buildOrders, delSet);
         changed = true;
       }
+      if (Array.isArray(remoteData.storeCash)) { state.storeCash = mergeByIdAndTimestamp(state.storeCash, remoteData.storeCash, delSet); changed = true; }
+      if (Array.isArray(remoteData.freelanceWork)) { state.freelanceWork = mergeByIdAndTimestamp(state.freelanceWork, remoteData.freelanceWork, delSet); changed = true; }
       if (Array.isArray(remoteData.pettyCash)) {
         state.pettyCash = mergeByIdAndTimestamp(state.pettyCash, remoteData.pettyCash, delSet);
         changed = true;
@@ -658,6 +671,8 @@
           buildOrders: state.buildOrders,
           staffReports: state.staffReports,
           pettyCash: state.pettyCash,
+          storeCash: state.storeCash,
+          freelanceWork: state.freelanceWork,
           customUsers: state.customUsers,
           savedQuotes: state.savedQuotes,
           prebuiltSets: state.prebuiltSets,

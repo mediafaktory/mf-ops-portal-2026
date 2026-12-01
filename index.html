@@ -1187,6 +1187,8 @@
           <select id="masterSortSelect" onchange="renderMasterSheet()"
             class="w-full bg-[#0f172a] border border-[#334155] focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-amber-300 font-semibold outline-none">
             <option value="price_asc">Category → Price: Low to High</option>
+            <option value="stock_desc">📦 In Stock First (High → Low Qty)</option>
+            <option value="in_stock_only">✅ Show In-Stock Items Only</option>
             <option value="price_desc">Category → Price: High to Low</option>
             <option value="name_asc">Category → Component Name (A–Z)</option>
             <option value="updated_desc">Category → Last Updated</option>
@@ -1207,6 +1209,7 @@
               <th class="py-3 px-4">Component Model & Specs</th>
               <th class="py-3 px-4">Type</th>
               <th class="py-3 px-4">Warranty</th>
+              <th class="py-3 px-3 text-center">Stock Qty</th>
               <th class="py-3 px-4">Latest Getting Price</th>
               <th class="py-3 px-4">24% Floor / 28% Target</th>
               <th class="py-3 px-4">Last Updated & Price Delta</th>
@@ -1562,159 +1565,210 @@
       </div>
     </div>
 
-            <!-- V4.4 SUB-TAB SWITCHER INSIDE 8. STAFF REPORTS -->
-    <div id="repSubTabBar" class="flex flex-wrap items-center justify-between gap-3 bg-[#1e293b] border border-[#334155] rounded-2xl p-2.5 shadow-lg">
+                <!-- V4.6 SUB-TAB SWITCHER INSIDE 8. STAFF REPORTS -->
+    <div id="repSubTabBar" class="flex flex-wrap items-center justify-between gap-2 bg-[#1e293b] border border-[#334155] rounded-2xl p-2.5 shadow-lg">
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" id="repSubTabBtn_work" onclick="switchReportsSubTab('work')"
-          class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white shadow transition cursor-pointer">
-          📋 Work Reports (Daily / Weekly / Monthly)
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white shadow transition cursor-pointer">
+          📋 Work Reports
         </button>
         <button type="button" id="repSubTabBtn_petty" onclick="switchReportsSubTab('petty')"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-amber-300 border border-amber-500/40 transition cursor-pointer">
-          <span>💵 Petty Cash &amp; Staff Vouchers</span>
-          <span id="pettyUnpaidCountBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-200 border border-amber-500/40">0 Unpaid</span>
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-amber-300 border border-amber-500/40 transition cursor-pointer">
+          <span>💵 Petty Cash &amp; GPay</span>
+          <span id="pettyUnpaidCountBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-200 border border-amber-500/40">0</span>
+        </button>
+        <button type="button" id="repSubTabBtn_storecash" onclick="switchReportsSubTab('storecash')"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
+          <span>🏦 Store Cash Ledger</span>
+          <span id="storeCashBalanceBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-200 border border-emerald-500/40">₹0</span>
+        </button>
+        <button type="button" id="repSubTabBtn_freelance" onclick="switchReportsSubTab('freelance')"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 transition cursor-pointer">
+          <span>🔧 Freelance Payouts</span>
+          <span id="freelanceUnpaidBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/20 text-cyan-200 border border-cyan-500/40">₹0 Due</span>
         </button>
       </div>
-      <span class="text-[11px] text-slate-400 hidden sm:inline">All staff can submit expense vouchers • Admin &amp; Accounts load cash &amp; mark reimbursements paid</span>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- SUB-TAB 2: PETTY CASH & STAFF EXPENSE VOUCHERS (ALL STAFF + ADMIN)  -->
-    <!-- =================================================================== -->
+    <!-- SUB-TAB 2: PETTY CASH & ATHULYA GPAY VOUCHERS -->
     <div id="repSubPanel_petty" class="hidden bg-[#1e293b] border border-amber-500/40 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#334155]">
         <div>
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">PETTY CASH &amp; VOUCHERS</span>
-            <h3 class="text-base sm:text-lg font-extrabold text-white">💵 Petty Cash Register &amp; Staff Expense Vouchers</h3>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">PETTY CASH &amp; GPAY</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-white">💵 Petty Cash Box &amp; 📱 Athulya GPay Petty Account</h3>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">Staff submit company expenses paid from pocket or counter cash. Accounts &amp; Admin load cash and mark staff reimbursements as Paid.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Load cash into Counter Box or Athulya's GPay Petty account. Every voucher receives an auto-generated Voucher #.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="exportPettyCashPDF()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer">📄 PDF Statement</button>
-          <button type="button" onclick="exportPettyCashCSV()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer">📊 Export CSV</button>
+          <button type="button" onclick="exportPettyCashPDF()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer">📄 PDF</button>
+          <button type="button" onclick="exportPettyCashCSV()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer">📊 CSV</button>
           <button type="button" onclick="copyPettyCashWhatsApp()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 transition cursor-pointer">📲 Copy WA</button>
         </div>
       </div>
-
-      <!-- Live Petty Cash & Reimbursement KPIs -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-xl p-3.5">
-          <div class="text-[10px] font-bold uppercase text-emerald-300">Counter Cash in Hand</div>
-          <div id="pcKpiBalance" class="text-xl sm:text-2xl font-extrabold font-mono text-emerald-300 mt-1">₹0</div>
-        </div>
-        <div class="bg-amber-950/40 border border-amber-500/45 rounded-xl p-3.5">
-          <div class="text-[10px] font-bold uppercase text-amber-300">⏳ Unpaid to Staff (Due)</div>
-          <div id="pcKpiPendingReimb" class="text-xl sm:text-2xl font-extrabold font-mono text-amber-300 mt-1">₹0</div>
-        </div>
-        <div class="bg-[#0f172a] border border-cyan-500/35 rounded-xl p-3.5">
-          <div class="text-[10px] font-bold uppercase text-cyan-300">Total Cash Loaded (+)</div>
-          <div id="pcKpiLoaded" class="text-xl sm:text-2xl font-extrabold font-mono text-cyan-200 mt-1">₹0</div>
-        </div>
-        <div class="bg-[#0f172a] border border-rose-500/35 rounded-xl p-3.5">
-          <div class="text-[10px] font-bold uppercase text-rose-300">Total Company Expenses (-)</div>
-          <div id="pcKpiSpent" class="text-xl sm:text-2xl font-extrabold font-mono text-rose-300 mt-1">₹0</div>
-        </div>
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-xl p-3.5"><div class="text-[10px] font-bold uppercase text-emerald-300">💵 Counter Cash Box</div><div id="pcKpiBalance" class="text-lg sm:text-xl font-extrabold font-mono text-emerald-300 mt-1">₹0</div></div>
+        <div class="bg-indigo-950/50 border border-indigo-400/45 rounded-xl p-3.5"><div class="text-[10px] font-bold uppercase text-indigo-300">📱 Athulya GPay Petty</div><div id="pcKpiGpayBalance" class="text-lg sm:text-xl font-extrabold font-mono text-indigo-200 mt-1">₹0</div></div>
+        <div class="bg-amber-950/40 border border-amber-500/45 rounded-xl p-3.5"><div class="text-[10px] font-bold uppercase text-amber-300">⏳ Unpaid to Staff</div><div id="pcKpiPendingReimb" class="text-lg sm:text-xl font-extrabold font-mono text-amber-300 mt-1">₹0</div></div>
+        <div class="bg-[#0f172a] border border-cyan-500/35 rounded-xl p-3.5"><div class="text-[10px] font-bold uppercase text-cyan-300">Total Loaded (+)</div><div id="pcKpiLoaded" class="text-lg sm:text-xl font-extrabold font-mono text-cyan-200 mt-1">₹0</div></div>
+        <div class="bg-[#0f172a] border border-rose-500/35 rounded-xl p-3.5 col-span-2 lg:col-span-1"><div class="text-[10px] font-bold uppercase text-rose-300">Total Expenses (-)</div><div id="pcKpiSpent" class="text-lg sm:text-xl font-extrabold font-mono text-rose-300 mt-1">₹0</div></div>
       </div>
-
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Petty Cash / Staff Voucher Form (5 cols) -->
         <div class="lg:col-span-5 bg-[#0f172a] border border-[#334155] rounded-xl p-4 space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2 p-1 bg-[#1e293b] rounded-xl border border-[#334155]">
             <button type="button" id="pcModeBtn_EXPENSE" onclick="setPettyCashMode('EXPENSE')" class="py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow cursor-pointer transition">➖ Add Expense Voucher</button>
-            <button type="button" id="pcModeBtn_LOAD" onclick="setPettyCashMode('LOAD')" class="py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition">➕ Load Petty Cash</button>
+            <button type="button" id="pcModeBtn_LOAD" onclick="setPettyCashMode('LOAD')" class="py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition">➕ Load Petty / GPay</button>
           </div>
           <input type="hidden" id="pcEntryTypeInput" value="EXPENSE" />
           <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-slate-300 font-medium mb-1">Date</label>
-              <input type="date" id="pcDateInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white font-mono outline-none [color-scheme:dark]" />
-            </div>
-            <div>
-              <label class="block text-slate-300 font-medium mb-1">Branch</label>
-              <select id="pcBranchInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none">
-                <option value="Calicut">Calicut</option>
-                <option value="Kochi">Kochi</option>
-              </select>
-            </div>
+            <div><label class="block text-slate-300 font-medium mb-1">Date</label><input type="date" id="pcDateInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white font-mono outline-none [color-scheme:dark]" /></div>
+            <div><label class="block text-slate-300 font-medium mb-1">Branch</label><select id="pcBranchInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none"><option value="Calicut">Calicut</option><option value="Kochi">Kochi</option></select></div>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-slate-300 font-medium mb-1">Amount (₹) *</label>
-              <input type="number" id="pcAmountInput" min="1" step="any" placeholder="e.g., 500" class="w-full bg-[#1e293b] border border-amber-500/40 rounded-lg px-2.5 py-2 text-amber-200 font-mono font-bold outline-none" />
-            </div>
-            <div>
-              <label id="pcCategoryLabel" class="block text-slate-300 font-medium mb-1">Expense Category</label>
-              <select id="pcCategoryInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none">
-                <option value="Courier / Shipping">Courier / Shipping</option>
-                <option value="Tea / Refreshments">Tea / Refreshments</option>
-                <option value="Local Transport / Fuel">Local Transport / Fuel</option>
-                <option value="Office Supplies / Stationery">Office Supplies / Stationery</option>
-                <option value="Spares / Consumables">Spares / Consumables</option>
-                <option value="Utilities / Internet / EB">Utilities / Internet / EB</option>
-                <option value="Staff Advance">Staff Advance</option>
-                <option value="Misc / Other">Misc / Other</option>
-              </select>
-            </div>
+            <div><label class="block text-slate-300 font-medium mb-1">Amount (₹) *</label><input type="number" id="pcAmountInput" min="1" step="any" placeholder="e.g., 500" class="w-full bg-[#1e293b] border border-amber-500/40 rounded-lg px-2.5 py-2 text-amber-200 font-mono font-bold outline-none" /></div>
+            <div><label id="pcCategoryLabel" class="block text-slate-300 font-medium mb-1">Expense Category</label><select id="pcCategoryInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none"><option value="Courier / Shipping">Courier / Shipping</option><option value="Tea / Refreshments">Tea / Refreshments</option><option value="Local Transport / Fuel">Local Transport / Fuel</option><option value="Office Supplies / Stationery">Office Supplies / Stationery</option><option value="Spares / Consumables">Spares / Consumables</option><option value="Utilities / Internet / EB">Utilities / Internet / EB</option><option value="Staff Advance">Staff Advance</option><option value="Misc / Other">Misc / Other</option></select></div>
           </div>
+          <div id="pcLoadAccountRow" class="hidden"><label class="block text-indigo-300 font-semibold mb-1">Load Into Account *</label><select id="pcLoadAccountInput" class="w-full bg-[#1e293b] border border-indigo-400/50 rounded-lg px-2.5 py-2 text-indigo-200 font-bold outline-none"><option value="ATHULYA_GPAY">📱 Athulya Google Pay Petty Account</option><option value="COUNTER_CASH">💵 Counter Petty Cash Box</option></select></div>
           <div id="pcExpenseSourceRow" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-slate-300 font-medium mb-1">Who Paid? (Staff)</label>
-              <input type="text" id="pcPaidByInput" list="mfOwnersList" placeholder="Staff name" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-cyan-200 font-semibold outline-none" />
-            </div>
-            <div>
-              <label class="block text-slate-300 font-medium mb-1">Paid From</label>
-              <select id="pcPaymentSourceInput" class="w-full bg-[#1e293b] border border-amber-500/35 rounded-lg px-2.5 py-2 text-amber-200 font-semibold outline-none">
-                <option value="STAFF_POCKET">👤 Own Pocket (Company to Pay Back)</option>
-                <option value="COUNTER_CASH">💵 Counter Petty Cash Box</option>
-              </select>
-            </div>
+            <div><label class="block text-slate-300 font-medium mb-1">Who Paid? (Staff)</label><input type="text" id="pcPaidByInput" list="mfOwnersList" placeholder="Staff name" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-cyan-200 font-semibold outline-none" /></div>
+            <div><label class="block text-slate-300 font-medium mb-1">Paid From Account</label><select id="pcPaymentSourceInput" class="w-full bg-[#1e293b] border border-amber-500/35 rounded-lg px-2.5 py-2 text-amber-200 font-semibold outline-none"><option value="STAFF_POCKET">👤 Own Pocket (Company to Pay Back)</option><option value="ATHULYA_GPAY">📱 Athulya Google Pay Petty</option><option value="COUNTER_CASH">💵 Counter Petty Cash Box</option></select></div>
           </div>
           <div class="grid grid-cols-12 gap-2.5">
-            <div class="col-span-8">
-              <label id="pcDescLabel" class="block text-slate-300 font-medium mb-1">Paid To / Expense Details *</label>
-              <input type="text" id="pcDescInput" placeholder="e.g., DTDC courier for ASUS RMA board" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none" />
-            </div>
-            <div class="col-span-4">
-              <label class="block text-slate-300 font-medium mb-1">Voucher / Bill #</label>
-              <input type="text" id="pcVoucherInput" placeholder="Optional" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white font-mono outline-none" />
-            </div>
+            <div class="col-span-7"><label id="pcDescLabel" class="block text-slate-300 font-medium mb-1">Paid To / Expense Details *</label><input type="text" id="pcDescInput" placeholder="e.g., DTDC courier for ASUS RMA board" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none" /></div>
+            <div class="col-span-5"><label class="block text-emerald-300 font-semibold mb-1">Voucher # (Auto)</label><input type="text" id="pcVoucherInput" readonly placeholder="MF-VCH-2026-001" class="w-full bg-[#1e293b] border border-emerald-500/40 rounded-lg px-2.5 py-2 text-emerald-300 font-mono font-bold outline-none" /></div>
           </div>
           <button type="button" id="pcSubmitBtn" onclick="savePettyCashEntry()" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer">➖ Submit Expense Voucher</button>
         </div>
-
-        <!-- Petty Cash & Vouchers Ledger (7 cols) -->
         <div class="lg:col-span-7 bg-[#0f172a] border border-[#334155] rounded-xl p-3.5 space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            <select id="pcFilterType" onchange="renderPettyCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-1.5 text-white outline-none">
-              <option value="ALL">All Entries</option>
-              <option value="UNPAID">⏳ Unpaid Staff Vouchers</option>
-              <option value="PAID">✅ Paid / Reimbursed</option>
-              <option value="LOAD">➕ Cash Loaded Only</option>
-              <option value="EXPENSE">➖ Expenses Only</option>
-            </select>
-            <select id="pcFilterBranch" onchange="renderPettyCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-1.5 text-white outline-none">
-              <option value="ALL">All Branches</option>
-              <option value="Calicut">Calicut Branch</option>
-              <option value="Kochi">Kochi Branch</option>
-            </select>
-            <input type="month" id="pcFilterMonth" onchange="renderPettyCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-1.5 text-white font-mono outline-none [color-scheme:dark]" title="Filter by Month (clear for all time)" />
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <select id="pcFilterAccount" onchange="renderPettyCashLedger()" class="bg-[#1e293b] border border-indigo-500/40 rounded-lg px-2 py-1.5 text-indigo-200 font-semibold outline-none"><option value="ALL">All Accounts</option><option value="ATHULYA_GPAY">📱 Athulya GPay Petty</option><option value="COUNTER_CASH">💵 Counter Cash Box</option><option value="STAFF_POCKET">👤 Staff Pocket</option></select>
+            <select id="pcFilterType" onchange="renderPettyCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-white outline-none"><option value="ALL">All Entries</option><option value="UNPAID">⏳ Unpaid Vouchers</option><option value="PAID">✅ Paid / Settled</option><option value="LOAD">➕ Cash Loaded</option><option value="EXPENSE">➖ Expenses</option></select>
+            <select id="pcFilterBranch" onchange="renderPettyCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-white outline-none"><option value="ALL">All Branches</option><option value="Calicut">Calicut</option><option value="Kochi">Kochi</option></select>
+            <input type="month" id="pcFilterMonth" onchange="renderPettyCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-white font-mono outline-none [color-scheme:dark]" />
           </div>
-          <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-[#334155] text-[10px] font-bold uppercase text-slate-400 bg-[#1e293b]/80 sticky top-0">
-                  <th class="py-2 px-2">Date</th>
-                  <th class="py-2 px-2">Category &amp; Staff</th>
-                  <th class="py-2 px-2">Details &amp; Voucher</th>
-                  <th class="py-2 px-2 text-right">Amount</th>
-                  <th class="py-2 px-2 text-center">Company Paid?</th>
-                  <th class="py-2 px-2 text-right"></th>
-                </tr>
-              </thead>
-              <tbody id="pettyCashTableBody" class="divide-y divide-[#334155]/70"></tbody>
-            </table>
+          <div class="overflow-x-auto max-h-[420px] overflow-y-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-[#334155] text-[10px] font-bold uppercase text-slate-400 bg-[#1e293b]/80 sticky top-0"><th class="py-2 px-2">Voucher # &amp; Date</th><th class="py-2 px-2">Account &amp; Staff</th><th class="py-2 px-2">Details</th><th class="py-2 px-2 text-right">Amount</th><th class="py-2 px-2 text-center">Company Paid?</th><th class="py-2 px-2 text-right"></th></tr></thead><tbody id="pettyCashTableBody" class="divide-y divide-[#334155]/70"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB 3: STORE CASH & BANK DEPOSIT LEDGER (V4.6) -->
+    <div id="repSubPanel_storecash" class="hidden bg-[#1e293b] border border-emerald-500/40 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#334155]">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">STORE CASH BOOK</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-white">🏦 Store Cash Received, Bank Deposits &amp; Counter Cash Used</h3>
           </div>
+          <p class="text-xs text-slate-400 mt-0.5">Track physical customer cash collected at the store, bank deposits, and cash moved to Petty Cash or expenses.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportStoreCashPDF()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer">📄 PDF Cash Book</button>
+          <button type="button" onclick="exportStoreCashCSV()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer">📊 CSV</button>
+          <button type="button" onclick="copyStoreCashWhatsApp()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 transition cursor-pointer">📲 Closing WA</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-emerald-950/50 border border-emerald-500/45 rounded-xl p-3.5"><div class="text-[10px] font-bold uppercase text-emerald-300">💵 Net Store Cash in Drawer</div><div id="scKpiDrawer" class="text-lg sm:text-xl font-extrabold font-mono text-emerald-300 mt-1">₹0</div></div>
+        <div class="bg-[#0f172a] border border-cyan-500/35 rounded-xl p-3.5"><div class="text-[10px] font-bold uppercase text-cyan-300">📥 Customer Cash In (+)</div><div id="scKpiCashIn" class="text-lg sm:text-xl font-extrabold font-mono text-cyan-200 mt-1">₹0</div></div>
+        <div class="bg-[#0f172a] border border-indigo-400/40 rounded-xl p-3.5"><div class="text-[10px] font-bold uppercase text-indigo-300">🏦 Deposited to Bank (-)</div><div id="scKpiDeposited" class="text-lg sm:text-xl font-extrabold font-mono text-indigo-200 mt-1">₹0</div></div>
+        <div class="bg-[#0f172a] border border-amber-500/35 rounded-xl p-3.5"><div class="text-[10px] font-bold uppercase text-amber-300">💸 Used for Petty / Exp (-)</div><div id="scKpiCashOut" class="text-lg sm:text-xl font-extrabold font-mono text-amber-300 mt-1">₹0</div></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-5 bg-[#0f172a] border border-[#334155] rounded-xl p-4 space-y-3 text-xs">
+          <div class="grid grid-cols-3 gap-1.5 p-1 bg-[#1e293b] rounded-xl border border-[#334155]">
+            <button type="button" id="scModeBtn_CASH_IN" onclick="setStoreCashMode('CASH_IN')" class="py-2 rounded-lg text-[11px] font-bold bg-emerald-600 text-white shadow cursor-pointer">📥 Cash In</button>
+            <button type="button" id="scModeBtn_BANK_DEPOSIT" onclick="setStoreCashMode('BANK_DEPOSIT')" class="py-2 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer">🏦 Bank Deposit</button>
+            <button type="button" id="scModeBtn_CASH_OUT" onclick="setStoreCashMode('CASH_OUT')" class="py-2 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer">💸 Petty / Exp</button>
+          </div>
+          <input type="hidden" id="scEntryTypeInput" value="CASH_IN" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="block text-slate-300 font-medium mb-1">Date</label><input type="date" id="scDateInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white font-mono outline-none [color-scheme:dark]" /></div>
+            <div><label class="block text-slate-300 font-medium mb-1">Branch</label><select id="scBranchInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none"><option value="Calicut">Calicut</option><option value="Kochi">Kochi</option></select></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="block text-slate-300 font-medium mb-1">Amount (₹) *</label><input type="number" id="scAmountInput" min="1" step="any" placeholder="e.g., 25000" class="w-full bg-[#1e293b] border border-emerald-500/45 rounded-lg px-2.5 py-2 text-emerald-200 font-mono font-bold outline-none" /></div>
+            <div><label class="block text-emerald-300 font-semibold mb-1">Receipt Ref # (Auto)</label><input type="text" id="scRefInput" readonly placeholder="MF-CSH-2026-001" class="w-full bg-[#1e293b] border border-emerald-500/35 rounded-lg px-2.5 py-2 text-emerald-300 font-mono font-bold outline-none" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label id="scPartyLabel" class="block text-slate-300 font-medium mb-1">Customer Name *</label><input type="text" id="scPartyInput" placeholder="e.g., Mr. Rahul / Walk-In" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none" /></div>
+            <div><label id="scBillRefLabel" class="block text-slate-300 font-medium mb-1">Bill / Quote / Slip #</label><input type="text" id="scBillRefInput" placeholder="e.g., INV-412 / MF-2026-1005" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white font-mono outline-none" /></div>
+          </div>
+          <div id="scPurposeRow" class="hidden space-y-2">
+            <div><label class="block text-amber-300 font-semibold mb-1">Cash Out Purpose</label><select id="scPurposeInput" onchange="toggleStoreCashAutoPetty()" class="w-full bg-[#1e293b] border border-amber-500/40 rounded-lg px-2.5 py-2 text-amber-200 font-semibold outline-none"><option value="Transfer to Counter Petty Cash">💵 Transfer to Counter Petty Cash Box</option><option value="Direct Store Expense">Direct Store Expense</option><option value="Distributor Cash Payment">Distributor Cash Payment</option><option value="Freelance Cash Payout">Freelance Cash Payout</option></select></div>
+            <label id="scAutoPettyWrap" class="flex items-center gap-2 p-2 rounded-lg bg-emerald-950/40 border border-emerald-500/35 text-[11px] text-emerald-200 cursor-pointer"><input type="checkbox" id="scAutoAddToPettyToggle" checked class="accent-emerald-500 cursor-pointer" /><span>Also auto-add matching <strong>+ LOAD</strong> entry into Counter Petty Cash Box</span></label>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label id="scHandledByLabel" class="block text-slate-300 font-medium mb-1">Received / Handled By</label><input type="text" id="scHandledByInput" list="mfOwnersList" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-cyan-200 font-semibold outline-none" /></div>
+            <div><label class="block text-slate-300 font-medium mb-1">Notes</label><input type="text" id="scNotesInput" placeholder="Optional note..." class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none" /></div>
+          </div>
+          <button type="button" id="scSubmitBtn" onclick="saveStoreCashEntry()" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer">📥 Record Customer Cash Received</button>
+        </div>
+        <div class="lg:col-span-7 bg-[#0f172a] border border-[#334155] rounded-xl p-3.5 space-y-3">
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <select id="scFilterType" onchange="renderStoreCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-white outline-none"><option value="ALL">All Entries</option><option value="CASH_IN">📥 Cash Received</option><option value="BANK_DEPOSIT">🏦 Bank Deposits</option><option value="CASH_OUT">💸 Petty / Expenses</option></select>
+            <select id="scFilterBranch" onchange="renderStoreCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-white outline-none"><option value="ALL">All Branches</option><option value="Calicut">Calicut</option><option value="Kochi">Kochi</option></select>
+            <input type="month" id="scFilterMonth" onchange="renderStoreCashLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-white font-mono outline-none [color-scheme:dark]" />
+          </div>
+          <div class="overflow-x-auto max-h-[420px] overflow-y-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-[#334155] text-[10px] font-bold uppercase text-slate-400 bg-[#1e293b]/80 sticky top-0"><th class="py-2 px-2">Ref # &amp; Date</th><th class="py-2 px-2">Type &amp; Branch</th><th class="py-2 px-2">Party / Bank / Details</th><th class="py-2 px-2 text-right">Amount</th><th class="py-2 px-2 text-right"></th></tr></thead><tbody id="storeCashTableBody" class="divide-y divide-[#334155]/70"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB 4: TECHNICIAN FREELANCE WORK & PAYOUTS (RIJIL & RINOJ) (V4.6) -->
+    <div id="repSubPanel_freelance" class="hidden bg-[#1e293b] border border-cyan-500/40 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#334155]">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">FREELANCE PAYOUTS</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-white">🔧 Technician Freelance Work &amp; Weekly Bank Payouts (Rijil &amp; Rinoj)</h3>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Log per-job PC assembly, laptop repairs &amp; freelance service work; settle weekly balances to their bank account in 1 click.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportFreelancePDF()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer">📄 PDF Statement</button>
+          <button type="button" onclick="exportFreelanceCSV()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer">📊 CSV</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-amber-950/40 border border-amber-500/45 rounded-xl p-3.5 flex items-center justify-between gap-2">
+          <div><div class="text-[10px] font-bold uppercase text-amber-300">⏳ Unpaid Due — Rijil</div><div id="flKpiRijilDue" class="text-xl font-extrabold font-mono text-amber-200 mt-0.5">₹0</div><div id="flKpiRijilCount" class="text-[10px] text-slate-400">0 unpaid jobs</div></div>
+          <button type="button" id="flSettleRijilBtn" onclick="openFreelanceSettlePrompt('Rijil')" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer shrink-0">💳 Settle All</button>
+        </div>
+        <div class="bg-cyan-950/40 border border-cyan-500/45 rounded-xl p-3.5 flex items-center justify-between gap-2">
+          <div><div class="text-[10px] font-bold uppercase text-cyan-300">⏳ Unpaid Due — Rinoj</div><div id="flKpiRinojDue" class="text-xl font-extrabold font-mono text-cyan-200 mt-0.5">₹0</div><div id="flKpiRinojCount" class="text-[10px] text-slate-400">0 unpaid jobs</div></div>
+          <button type="button" id="flSettleRinojBtn" onclick="openFreelanceSettlePrompt('Rinoj')" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer shrink-0">💳 Settle All</button>
+        </div>
+        <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-xl p-3.5">
+          <div class="text-[10px] font-bold uppercase text-emerald-300">✅ Total Paid (Filtered)</div>
+          <div id="flKpiPaidTotal" class="text-xl font-extrabold font-mono text-emerald-300 mt-0.5">₹0</div>
+          <div class="text-[10px] text-slate-400">Settled via Bank / UPI / Cash</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-5 bg-[#0f172a] border border-[#334155] rounded-xl p-4 space-y-3 text-xs">
+          <div class="text-xs font-bold text-cyan-300 uppercase tracking-wider">+ Log Completed Freelance Job</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="block text-slate-300 font-medium mb-1">Date</label><input type="date" id="flDateInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white font-mono outline-none [color-scheme:dark]" /></div>
+            <div><label class="block text-slate-300 font-medium mb-1">Technician *</label><select id="flTechInput" class="w-full bg-[#1e293b] border border-cyan-500/45 rounded-lg px-2.5 py-2 text-cyan-200 font-bold outline-none"><option value="Rijil">Rijil</option><option value="Rinoj">Rinoj</option></select></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="block text-slate-300 font-medium mb-1">Work Type</label><select id="flWorkTypeInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none"><option value="Custom PC Assembly">Custom PC Assembly</option><option value="Laptop Service / Repair">Laptop Service / Repair</option><option value="Desktop Repair / Diagnostics">Desktop Repair / Diagnostics</option><option value="On-Site / Visiting Service">On-Site / Visiting Service</option><option value="OS / Software / Drivers">OS / Software / Drivers</option><option value="Component Upgrade / Cleaning">Component Upgrade / Cleaning</option><option value="Other Freelance Work">Other Freelance Work</option></select></div>
+            <div><label class="block text-slate-300 font-medium mb-1">Branch</label><select id="flBranchInput" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none"><option value="Calicut">Calicut</option><option value="Kochi">Kochi</option></select></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="block text-slate-300 font-medium mb-1">Customer / Job Ref #</label><input type="text" id="flCustomerRefInput" placeholder="e.g., Arun / MF-SRV-112" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none" /></div>
+            <div><label class="block text-amber-300 font-semibold mb-1">Payout Amount (₹) *</label><input type="number" id="flAmountInput" min="1" step="any" placeholder="e.g., 500" class="w-full bg-[#1e293b] border border-amber-500/45 rounded-lg px-2.5 py-2 text-amber-200 font-mono font-bold outline-none" /></div>
+          </div>
+          <div><label class="block text-slate-300 font-medium mb-1">Work Details *</label><input type="text" id="flDetailsInput" placeholder="e.g., Ryzen 7 Gaming PC assembly + cable mgmt & stress test" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-2 text-white outline-none" /></div>
+          <button type="button" onclick="saveFreelanceWorkEntry()" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow transition cursor-pointer">+ Add Freelance Work Entry</button>
+        </div>
+        <div class="lg:col-span-7 bg-[#0f172a] border border-[#334155] rounded-xl p-3.5 space-y-3">
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <select id="flFilterTech" onchange="renderFreelanceLedger()" class="bg-[#1e293b] border border-cyan-500/40 rounded-lg px-2 py-1.5 text-cyan-200 font-semibold outline-none"><option value="ALL">All Technicians</option><option value="Rijil">Rijil Only</option><option value="Rinoj">Rinoj Only</option></select>
+            <select id="flFilterStatus" onchange="renderFreelanceLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-white outline-none"><option value="ALL">All Statuses</option><option value="UNPAID">⏳ Unpaid Due Only</option><option value="PAID">✅ Paid / Settled</option></select>
+            <input type="month" id="flFilterMonth" onchange="renderFreelanceLedger()" class="bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-white font-mono outline-none [color-scheme:dark]" />
+          </div>
+          <div class="overflow-x-auto max-h-[420px] overflow-y-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-[#334155] text-[10px] font-bold uppercase text-slate-400 bg-[#1e293b]/80 sticky top-0"><th class="py-2 px-2">Date &amp; Tech</th><th class="py-2 px-2">Work &amp; Customer</th><th class="py-2 px-2 text-right">Amount</th><th class="py-2 px-2 text-center">Payout Status</th><th class="py-2 px-2 text-right"></th></tr></thead><tbody id="freelanceTableBody" class="divide-y divide-[#334155]/70"></tbody></table></div>
         </div>
       </div>
     </div>
@@ -2057,6 +2111,8 @@
       <div id="evFooterActions" class="px-5 py-3.5 border-t border-[#334155] bg-[#0f172a] flex flex-wrap items-center justify-between gap-2"></div>
     </div>
   </div>
+  <div id="buildOrderEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4"><div class="bg-[#1e293b] border border-sky-500/45 rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"><div class="px-5 py-4 border-b border-[#334155] flex items-center justify-between gap-3 bg-[#0f172a]"><div class="min-w-0"><div class="flex items-center gap-2"><span id="beRefBadge" class="px-2.5 py-0.5 rounded-md font-mono text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/40">MF</span><h3 class="text-sm sm:text-base font-bold text-white truncate">✏️ Edit Build &amp; QC Order / Swap Components</h3></div><p class="text-[11px] text-slate-400 mt-0.5">Swap unavailable items, add/remove parts, or update order total.</p></div><button type="button" onclick="closeModal('buildOrderEditModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer">✕</button></div><div class="p-5 overflow-y-auto space-y-4 text-xs flex-1"><input type="hidden" id="beBuildId" value="" /><div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5"><div class="sm:col-span-5"><label class="block text-slate-300 font-semibold mb-1">Build Title</label><input type="text" id="beTitleInput" class="w-full bg-[#0f172a] border border-[#334155] rounded-xl px-3 py-2 text-white outline-none" /></div><div class="sm:col-span-4"><label class="block text-slate-300 font-semibold mb-1">Customer Name</label><input type="text" id="beCustomerInput" class="w-full bg-[#0f172a] border border-[#334155] rounded-xl px-3 py-2 text-white outline-none" /></div><div class="sm:col-span-3"><label class="block text-slate-300 font-semibold mb-1">Phone</label><input type="text" id="bePhoneInput" class="w-full bg-[#0f172a] border border-[#334155] rounded-xl px-3 py-2 text-white font-mono outline-none" /></div><div class="sm:col-span-4"><label class="block text-slate-300 font-semibold mb-1">Branch</label><select id="beBranchInput" class="w-full bg-[#0f172a] border border-[#334155] rounded-xl px-3 py-2 text-white outline-none"><option value="Calicut">Calicut</option><option value="Kochi">Kochi</option></select></div><div class="sm:col-span-4"><label class="block text-emerald-300 font-semibold mb-1">Order Total (₹)</label><input type="number" id="beTotalInput" min="0" class="w-full bg-[#0f172a] border border-emerald-500/40 rounded-xl px-3 py-2 text-emerald-300 font-mono font-bold outline-none" /></div><div class="sm:col-span-4"><label class="block text-slate-300 font-semibold mb-1">Change / Swap Note</label><input type="text" id="beNotesInput" class="w-full bg-[#0f172a] border border-[#334155] rounded-xl px-3 py-2 text-white outline-none" /></div></div><div class="space-y-2"><div class="flex items-center justify-between"><span class="text-[11px] font-bold uppercase text-sky-300">Build Components &amp; Stock Status</span><button type="button" onclick="addBuildEditPartRow()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 cursor-pointer">+ Add Component</button></div><div id="bePartsListContainer" class="space-y-2"></div></div></div><div class="px-5 py-3.5 border-t border-[#334155] bg-[#0f172a] flex items-center justify-between gap-2"><button type="button" onclick="closeModal('buildOrderEditModal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#1e293b] text-slate-300 border border-[#334155] cursor-pointer">Cancel</button><button type="button" onclick="saveBuildOrderEdits()" class="px-5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white shadow cursor-pointer">💾 Save Build Changes</button></div></div></div>
+
   <!-- Add / Edit Team User & Granular Permissions Modal (Admin Only) -->
   <div id="userEditorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="bg-[#1e293b] border border-[#334155] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">
@@ -2339,6 +2395,10 @@
             <label class="block text-slate-300 font-medium mb-1">Warranty</label>
             <select id="singleMasterWarranty" class="w-full bg-[#0f172a] border border-[#334155] rounded-xl px-3 py-2 text-white outline-none"></select>
           </div>
+        </div>
+        <div>
+          <label class="block text-emerald-300 font-semibold mb-1">In-Stock Quantity (0 = Out of Stock / Order Basis)</label>
+          <input type="number" id="singleMasterStockQty" min="0" step="1" value="0" class="w-full bg-[#0f172a] border border-emerald-500/40 rounded-xl px-3 py-2 text-emerald-300 font-mono font-bold outline-none" />
         </div>
         <div class="flex items-center justify-between pt-1">
           <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">

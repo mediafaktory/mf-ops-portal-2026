@@ -599,9 +599,7 @@
               : "bg-amber-500/20 text-amber-300 border-amber-500/40"));
 
         const partsRowsHtml = parts.map(p => {
-          const pColor = p.status === "Ordered from Distributor"
-            ? "text-amber-300 border-amber-500/40"
-            : (p.status === "Arrived at Counter" ? "text-cyan-300 border-cyan-500/40" : "text-emerald-300 border-emerald-500/35");
+          const pColor = p.status === "Not Ordered / Out of Stock" ? "text-rose-300 border-rose-500/50" : (p.status === "Ordered from Distributor" ? "text-amber-300 border-amber-500/40" : (p.status === "Arrived at Counter" ? "text-cyan-300 border-cyan-500/40" : "text-emerald-300 border-emerald-500/35"));
 
           return `
             <div class="flex items-center justify-between gap-2 py-1.5 border-b border-[#334155]/60 last:border-none text-[11px]">
@@ -612,6 +610,7 @@
               <select onchange="updateBuildOrderPartStatus('${b.id}', '${p.id}', this.value)"
                 class="bg-[#1e293b] border ${pColor} rounded-lg px-2 py-1 text-[10px] font-bold outline-none shrink-0 cursor-pointer">
                 <option value="In Stock" ${p.status === "In Stock" ? "selected" : ""}>✅ In Stock</option>
+                <option value="Not Ordered / Out of Stock" ${p.status === "Not Ordered / Out of Stock" ? "selected" : ""}>🔴 Not Ordered / Out of Stock</option>
                 <option value="Ordered from Distributor" ${p.status === "Ordered from Distributor" ? "selected" : ""}>📦 Ordered from Distributor</option>
                 <option value="Arrived at Counter" ${p.status === "Arrived at Counter" ? "selected" : ""}>🏪 Arrived at Counter</option>
               </select>
@@ -659,6 +658,7 @@
                   <option value="Stress-Tested & Ready for Delivery" ${b.stage === "Stress-Tested & Ready for Delivery" ? "selected" : ""}>🟢 Stress-Tested &amp; Ready for Delivery</option>
                   <option value="Delivered" ${b.stage === "Delivered" ? "selected" : ""}>✅ Delivered</option>
                 </select>
+                <button type="button" onclick="openBuildOrderEditModal('${b.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 border border-sky-500/45 cursor-pointer">✏️ Edit Build</button>
                 ${deleteBtn}
               </div>
             </div>
@@ -1315,3 +1315,9 @@
       }
       return false;
     }
+
+    let activeEditingBuildParts = [];
+    function openBuildOrderEditModal(buildId) { const b = state.buildOrders.find(x => x.id === buildId); if (!b) return; document.getElementById("beBuildId").value = b.id; document.getElementById("beRefBadge").textContent = b.refCode || "BUILD"; document.getElementById("beTitleInput").value = b.title || ""; document.getElementById("beCustomerInput").value = b.customerName || ""; document.getElementById("bePhoneInput").value = b.customerPhone || ""; document.getElementById("beBranchInput").value = b.branch || "Calicut"; document.getElementById("beTotalInput").value = Number(b.totalFinal) || 0; document.getElementById("beNotesInput").value = b.notes || ""; activeEditingBuildParts = JSON.parse(JSON.stringify(b.parts || [])); renderBuildEditPartsRows(); openModal("buildOrderEditModal"); }
+    function renderBuildEditPartsRows() { const c = document.getElementById("bePartsListContainer"); if (!c) return; const catOpts = (sel) => (typeof CATEGORIES !== "undefined" ? CATEGORIES : ["Processor","Motherboard","RAM","Storage (SSD)","Graphics Card","CPU Cooler","Power Supply","Cabinet","Monitor","Other"]).map(cat => `<option value="${escapeHtml(cat)}" ${sel === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join(""); c.innerHTML = activeEditingBuildParts.map((p, i) => `<div class="grid grid-cols-12 gap-2 items-center bg-[#0f172a] border border-[#334155] rounded-xl p-2"><select onchange="activeEditingBuildParts[${i}].category=this.value" class="col-span-6 sm:col-span-3 bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] text-slate-200">${catOpts(p.category)}</select><input type="text" value="${escapeHtml(p.name)}" oninput="activeEditingBuildParts[${i}].name=this.value" class="col-span-12 sm:col-span-4 order-first sm:order-none bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-1.5 text-[11px] text-white uppercase" /><input type="number" min="1" value="${p.qty || 1}" oninput="activeEditingBuildParts[${i}].qty=Math.max(1,parseInt(this.value)||1)" class="col-span-3 sm:col-span-1 bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] text-white text-center font-mono" /><select onchange="activeEditingBuildParts[${i}].status=this.value" class="col-span-7 sm:col-span-3 bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[10px] font-bold text-slate-200"><option value="In Stock" ${p.status==="In Stock"?"selected":""}>✅ In Stock</option><option value="Not Ordered / Out of Stock" ${p.status==="Not Ordered / Out of Stock"?"selected":""}>🔴 Not Ordered / Out of Stock</option><option value="Ordered from Distributor" ${p.status==="Ordered from Distributor"?"selected":""}>📦 Ordered</option><option value="Arrived at Counter" ${p.status==="Arrived at Counter"?"selected":""}>🏪 Arrived</option></select><button type="button" onclick="activeEditingBuildParts.splice(${i},1);renderBuildEditPartsRows();" class="col-span-2 sm:col-span-1 p-1.5 rounded-lg bg-[#1e293b] text-slate-400 hover:text-red-400 cursor-pointer">✕</button></div>`).join(""); }
+    function addBuildEditPartRow() { activeEditingBuildParts.push({ id: uid(), category: "Other", name: "", qty: 1, status: "Not Ordered / Out of Stock" }); renderBuildEditPartsRows(); }
+    function saveBuildOrderEdits() { const b = state.buildOrders.find(x => x.id === document.getElementById("beBuildId").value); if (!b) return; const parts = activeEditingBuildParts.map(p => ({ ...p, name: String(p.name || "").trim().toUpperCase(), qty: Math.max(1, parseInt(p.qty) || 1) })).filter(p => p.name); if (!parts.length) return; b.title = document.getElementById("beTitleInput").value.trim() || b.title; b.customerName = document.getElementById("beCustomerInput").value.trim() || b.customerName; b.customerPhone = document.getElementById("bePhoneInput").value.trim(); b.branch = document.getElementById("beBranchInput").value || b.branch; b.totalFinal = Math.max(0, Math.round(parseFloat(document.getElementById("beTotalInput").value) || 0)); b.notes = document.getElementById("beNotesInput").value.trim(); b.parts = parts; const allReady = b.parts.every(p => p.status === "In Stock" || p.status === "Arrived at Counter"); if (!allReady && b.stage === "Assembly & Stress-Test QC") b.stage = "Awaiting Parts"; else if (allReady && b.stage === "Awaiting Parts") b.stage = "Assembly & Stress-Test QC"; b.updatedAt = Date.now(); persistDatabaseToStorage(); refreshAllViews(); syncBuildOrderToGoogleSheet(b); closeModal("buildOrderEditModal"); showToast(`💾 Updated Build ${b.refCode}!`, "emerald"); }
