@@ -1,11 +1,11 @@
 /**
  * ============================================================================
- * MEDIA FAKTORY V4.8.1 — STANDALONE DROP-IN EXTENSION MODULE
+ * MEDIA FAKTORY V4.9 — STANDALONE DROP-IN EXTENSION MODULE
  * ============================================================================
  *  1. Direct Edit Modal for Pre-Built PC Sets (4. Pre-Built PCs)
  *  2. 1-Click & Bulk Push Pending Enquiries to Google Sheet (1. Enquiries)
  *  3. Repairs & activates Petty Cash, Store Cash & Freelance sub-tabs in Tab 8
- *  4. Mobile-First App UI + Capacitor Android/iOS Native Bridge
+ *  4. Mobile-First App UI + Capacitor Android/iOS Native Share & WhatsApp Bridge
  */
 
 (function () {
@@ -273,54 +273,60 @@
     };
   }
 
-  // 3. REPAIR & ACTIVATE ALL 4 TAB 8 SUB-TABS (REPORTS, PETTY, STORE CASH, FREELANCE)
+  // 3. REPAIR & ACTIVATE ALL 4 TAB 8 SUB-TABS (WORK, PETTY, STORECASH, FREELANCE)
   function ensureAccountsStateAndDomReady() {
     if (typeof state !== "undefined" && state) {
       if (!Array.isArray(state.pettyCash)) { try { state.pettyCash = JSON.parse(localStorage.getItem("mf_ops_petty_cash_v1") || "[]"); } catch { state.pettyCash = []; } }
-      if (!Array.isArray(state.storeCashLedger)) { try { state.storeCashLedger = JSON.parse(localStorage.getItem("mf_ops_store_cash_v1") || "[]"); } catch { state.storeCashLedger = []; } }
-      if (!Array.isArray(state.freelanceWork)) { try { state.freelanceWork = JSON.parse(localStorage.getItem("mf_ops_freelance_v1") || "[]"); } catch { state.freelanceWork = []; } }
+      if (!Array.isArray(state.storeCash)) { try { state.storeCash = JSON.parse(localStorage.getItem("mf_ops_store_cash_v1") || "[]"); } catch { state.storeCash = []; } }
+      if (!Array.isArray(state.freelanceWork)) { try { state.freelanceWork = JSON.parse(localStorage.getItem("mf_ops_freelance_work_v1") || "[]"); } catch { state.freelanceWork = []; } }
     }
-    const wsReports = document.getElementById("workspace_reports");
-    if (!wsReports) return;
-    ["pettyCashPanel", "storeCashPanel", "freelancePanel"].forEach(panelId => {
-      const panel = document.getElementById(panelId);
-      if (panel && panel.parentElement !== wsReports) {
-        wsReports.appendChild(panel);
-      }
-    });
   }
 
   window.switchReportsSubTab = function (subTab) {
     ensureAccountsStateAndDomReady();
-    const active = ["reports", "petty", "store_cash", "freelance"].includes(subTab) ? subTab : "reports";
+    const normalized = subTab === "reports" ? "work" : (subTab === "store_cash" ? "storecash" : subTab);
+    const active = ["work", "petty", "storecash", "freelance"].includes(normalized) ? normalized : "work";
     const panelMap = {
-      reports: "workReportsMainWrap",
-      petty: "pettyCashPanel",
-      store_cash: "storeCashPanel",
-      freelance: "freelancePanel"
+      work: "repSubPanel_work",
+      petty: "repSubPanel_petty",
+      storecash: "repSubPanel_storecash",
+      freelance: "repSubPanel_freelance"
     };
+    const activeBtnStyles = {
+      work: "px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white shadow transition cursor-pointer",
+      petty: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow transition cursor-pointer",
+      storecash: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow transition cursor-pointer",
+      freelance: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-600 text-white shadow transition cursor-pointer"
+    };
+    const inactiveBtnStyles = {
+      work: "px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-slate-300 border border-[#334155] transition cursor-pointer",
+      petty: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-amber-300 border border-amber-500/40 transition cursor-pointer",
+      storecash: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-emerald-300 border border-emerald-500/40 transition cursor-pointer",
+      freelance: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 transition cursor-pointer"
+    };
+
     Object.entries(panelMap).forEach(([key, elId]) => {
       const el = document.getElementById(elId);
-      if (!el) return;
-      if (key === active) {
-        el.classList.remove("hidden");
-        el.style.display = "";
-      } else {
-        el.classList.add("hidden");
-        el.style.display = "none";
+      const btn = document.getElementById("repSubTabBtn_" + key);
+      if (el) {
+        if (key === active) {
+          el.classList.remove("hidden");
+          el.style.display = "";
+        } else {
+          el.classList.add("hidden");
+          el.style.display = "none";
+        }
+      }
+      if (btn) {
+        btn.className = key === active ? activeBtnStyles[key] : inactiveBtnStyles[key];
       }
     });
-    document.querySelectorAll(".rep-subtab-btn").forEach(btn => {
-      const isMatch = btn.id === "repSubTabBtn_" + active;
-      btn.className = isMatch
-        ? "rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow transition cursor-pointer"
-        : "rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer";
-    });
+
     try {
-      if (active === "petty" && typeof renderPettyCashWorkspace === "function") renderPettyCashWorkspace();
-      if (active === "store_cash" && typeof renderStoreCashWorkspace === "function") renderStoreCashWorkspace();
-      if (active === "freelance" && typeof renderFreelanceWorkspace === "function") renderFreelanceWorkspace();
-      if (active === "reports" && typeof renderStaffReportsList === "function") renderStaffReportsList();
+      if (active === "petty" && typeof renderPettyCashLedger === "function") renderPettyCashLedger();
+      if (active === "storecash" && typeof renderStoreCashLedger === "function") renderStoreCashLedger();
+      if (active === "freelance" && typeof renderFreelanceLedger === "function") renderFreelanceLedger();
+      if (active === "work" && typeof renderStaffReportsList === "function") renderStaffReportsList();
     } catch (err) { console.warn("Sub-tab render recovered:", err); }
   };
 
@@ -350,9 +356,9 @@
     const formSections = [
       { gridParent: "#workspace_enquiries > .grid.lg\\:grid-cols-12", label: "➕ New Sales Enquiry Form" },
       { gridParent: "#workspace_service > .grid.lg\\:grid-cols-12", label: "➕ New Service / RMA Job Card" },
-      { gridParent: "#pettyCashPanel > .grid.lg\\:grid-cols-12", label: "➕ New Petty Cash Voucher" },
-      { gridParent: "#storeCashPanel > .grid.lg\\:grid-cols-12", label: "➕ New Store Cash / Bank Entry" },
-      { gridParent: "#freelancePanel > .grid.lg\\:grid-cols-12", label: "➕ Log Freelance Work" }
+      { gridParent: "#repSubPanel_petty > .grid.lg\\:grid-cols-12", label: "➕ New Petty Cash Voucher" },
+      { gridParent: "#repSubPanel_storecash > .grid.lg\\:grid-cols-12", label: "➕ New Store Cash / Bank Entry" },
+      { gridParent: "#repSubPanel_freelance > .grid.lg\\:grid-cols-12", label: "➕ Log Freelance Work" }
     ];
     formSections.forEach(cfg => {
       const grid = document.querySelector(cfg.gridParent);
@@ -382,7 +388,7 @@
     }
   });
 
-  // 5. CAPACITOR NATIVE ANDROID & IPHONE BRIDGE
+  // 5. CAPACITOR NATIVE ANDROID & IPHONE BRIDGE + DIRECT WHATSAPP DISPATCH
   const Cap = window.Capacitor;
   const isNative = Boolean(Cap && typeof Cap.isNativePlatform === "function" && Cap.isNativePlatform());
   window.MFNative = {
@@ -390,12 +396,21 @@
     platform: isNative ? Cap.getPlatform() : "web",
     async shareText(title, text) {
       if (isNative && Cap.Plugins && Cap.Plugins.Share) {
-        try { await Cap.Plugins.Share.share({ title: title || "Media Faktory", text: text || "" }); return true; } catch (e) {}
+        try { await Cap.Plugins.Share.share({ title: title || "Media Faktory", text: text || "", dialogTitle: title || "Share Quotation" }); return true; } catch (e) {}
       }
-      if (navigator.share) {
+      if (navigator.share && (/Android|iPhone|iPad/i.test(navigator.userAgent) || isNative)) {
         try { await navigator.share({ title, text }); return true; } catch (e) {}
       }
       return false;
+    },
+    openWhatsAppChat(rawPhone, text) {
+      const digits = String(rawPhone || "").replace(/\D/g, "");
+      const waPhone = digits.length === 10 ? "91" + digits : digits;
+      const encoded = encodeURIComponent(text || "");
+      const url = waPhone.length >= 11
+        ? `https://wa.me/${waPhone}?text=${encoded}`
+        : `https://wa.me/?text=${encoded}`;
+      window.open(url, "_blank", "noopener");
     }
   };
 

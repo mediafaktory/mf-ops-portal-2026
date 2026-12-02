@@ -530,3 +530,46 @@
       updateSummaryTotals();
       renderPreview();
     }
+
+    function copyWhatsAppQuote() {
+      const syncResult = saveQuoteAndSyncAll(true);
+      const text = generateQuoteText();
+      const refCode = syncResult ? syncResult.issuedRefCode : (document.getElementById("refCodeInput")?.value.trim() || "Media Faktory Quote");
+
+      if (copyTextToClipboard(text, "")) {
+        const btn = document.getElementById("copyBtn");
+        const btnText = document.getElementById("copyBtnText");
+        btnText.textContent = "Copied!";
+        btn.classList.remove("bg-[#25D366]");
+        btn.classList.add("bg-emerald-400");
+
+        if (syncResult) {
+          showToast(`Copied ${syncResult.issuedRefCode}! Saved ${syncResult.assignedBuildLabel || "Build"} • Next Quote: ${syncResult.nextRefCode}`, "emerald");
+        } else {
+          showToast("WhatsApp quotation copied!", "emerald");
+        }
+
+        if (window.MFNative && typeof window.MFNative.shareText === "function") {
+          window.MFNative.shareText(`Media Faktory Quote ${refCode}`, text);
+        }
+
+        setTimeout(() => {
+          btnText.textContent = "Copy for WhatsApp";
+          btn.classList.add("bg-[#25D366]");
+          btn.classList.remove("bg-emerald-400");
+        }, 2000);
+      }
+    }
+
+    function sendQuoteDirectWhatsApp() {
+      const syncResult = saveQuoteAndSyncAll(true);
+      const text = generateQuoteText();
+      const phone = document.getElementById("customerPhoneInput")?.value.trim() || "";
+      copyTextToClipboard(text, "");
+      if (window.MFNative && typeof window.MFNative.openWhatsAppChat === "function") {
+        window.MFNative.openWhatsAppChat(phone, text);
+      }
+      if (syncResult) {
+        showToast(`Opening WhatsApp for ${syncResult.issuedRefCode}...`, "emerald");
+      }
+    }

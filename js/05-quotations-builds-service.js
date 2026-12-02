@@ -177,8 +177,11 @@
                 <button type="button" onclick="loadSavedQuoteForRevision('${v.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer" title="Open in Quote Generator to edit and save as next REV">
                   ✏️ Edit / Revise
                 </button>
-                <button type="button" onclick="copySavedQuoteWhatsApp('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 transition cursor-pointer" title="Copy WhatsApp Quote directly">
-                  📲 Copy WA
+                <button type="button" onclick="copySavedQuoteWhatsApp('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 transition cursor-pointer" title="Copy &amp; Share WhatsApp Quote">
+                  📲 Copy / Share WA
+                </button>
+                <button type="button" onclick="openSavedQuoteDirectWhatsApp('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/45 transition cursor-pointer" title="Open directly in customer WhatsApp chat">
+                  💬 Send WA
                 </button>
                 <button type="button" onclick="createBuildOrderFromSavedId('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 border border-sky-500/40 transition cursor-pointer" title="Confirm PC Order & Track Assembly QC">
                   🛠️ Build &amp; QC
@@ -233,7 +236,7 @@
       showToast("Ready for new quotation!", "emerald");
     }
 
-        function openQuotationViewModal(id) {
+    function openQuotationViewModal(id) {
       const q = state.savedQuotes.find(item => item.id === id);
       if (!q) return;
       const margin = Number(q.globalMargin ?? 26);
@@ -292,7 +295,8 @@
       document.getElementById("qvFooterActions").innerHTML = `
         <button type="button" onclick="closeModal('quotationViewModal')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1e293b] hover:bg-slate-700 text-slate-300 border border-[#334155] cursor-pointer">Close</button>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="copySavedQuoteWhatsApp('${q.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">📲 Copy WhatsApp</button>
+          <button type="button" onclick="copySavedQuoteWhatsApp('${q.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">📲 Copy / Share WA</button>
+          <button type="button" onclick="openSavedQuoteDirectWhatsApp('${q.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/45 cursor-pointer">💬 Send WA</button>
           <button type="button" onclick="closeModal('quotationViewModal'); createBuildOrderFromSavedId('${q.id}');" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-500/45 cursor-pointer">🛠️ Send to Build &amp; QC</button>
           <button type="button" onclick="closeModal('quotationViewModal'); loadSavedQuoteForRevision('${q.id}');" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer">✏️ Edit / Revise</button>
         </div>`;
@@ -347,9 +351,7 @@
       showToast(`Cloned build with new quote # ${document.getElementById("refCodeInput").value}`, "emerald");
     }
 
-    function copySavedQuoteWhatsApp(id) {
-      const item = state.savedQuotes.find(q => q.id === id);
-      if (!item) return;
+    function buildSavedQuoteWhatsAppText(item) {
       const formattedDate = formatReadableDate(item.quoteDate);
       const showPrices = item.showItemPrices !== false;
       const margin = item.globalMargin ?? 26;
@@ -388,7 +390,27 @@
       lines.push(`*Media Faktory*`);
       lines.push(`📍 Calicut | Kochi • 📞 9446242476 | 9446242404`);
 
-      copyTextToClipboard(lines.join("\n"), `Copied ${item.refCode} for WhatsApp!`);
+      return lines.join("\n");
+    }
+
+    function copySavedQuoteWhatsApp(id) {
+      const item = state.savedQuotes.find(q => q.id === id);
+      if (!item) return;
+      const text = buildSavedQuoteWhatsAppText(item);
+      copyTextToClipboard(text, `Copied ${item.refCode} for WhatsApp!`);
+      if (window.MFNative && typeof window.MFNative.shareText === "function") {
+        window.MFNative.shareText(`Media Faktory Quote ${item.refCode}`, text);
+      }
+    }
+
+    function openSavedQuoteDirectWhatsApp(id) {
+      const item = state.savedQuotes.find(q => q.id === id);
+      if (!item) return;
+      const text = buildSavedQuoteWhatsAppText(item);
+      copyTextToClipboard(text, "");
+      if (window.MFNative && typeof window.MFNative.openWhatsAppChat === "function") {
+        window.MFNative.openWhatsAppChat(item.customerPhone, text);
+      }
     }
 
     function deleteSavedQuote(id) {
@@ -517,7 +539,6 @@
     }
 
     function deleteBuildOrder(buildId) {
-      // V471_DELETE_BUILD_SERVICE_SYNC
       if (!hasPermission("canDeleteEnquiriesService")) { showToast("You do not have permission to delete build orders.", "amber"); return; }
       recordDeletedId(buildId);
       state.buildOrders = state.buildOrders.filter(x => x.id !== buildId);
@@ -1012,7 +1033,6 @@
     }
 
     function deleteServiceTicket(ticketId) {
-      // V471_DELETE_BUILD_SERVICE_SYNC
       if (!hasPermission("canDeleteEnquiriesService")) { showToast("You do not have permission to delete service job cards.", "amber"); return; }
       recordDeletedId(ticketId);
       state.serviceTickets = state.serviceTickets.filter(x => x.id !== ticketId);
