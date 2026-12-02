@@ -1,8 +1,9 @@
-const CACHE_NAME = "mf-ops-suite-v4.7.2";
+const CACHE_NAME = "mf-ops-suite-v4.8";
 const ASSETS = [
   "./",
   "./index.html",
   "./css/styles.css",
+  "./css/mobile-v48.css",
   "./manifest.json",
   "./js/01-auth-permissions.js",
   "./js/02-config-dedupe.js",
@@ -11,7 +12,8 @@ const ASSETS = [
   "./js/05-quotations-builds-service.js",
   "./js/06-quote-builder.js",
   "./js/07-prebuilts-master.js",
-  "./js/08-enquiries-init.js"
+  "./js/08-enquiries-init.js",
+  "./js/09-v48-extensions.js"
 ];
 
 self.addEventListener("install", (event) => {

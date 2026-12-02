@@ -1,0 +1,22 @@
+{
+  "name": "media-faktory-ops",
+  "version": "4.8.0",
+  "private": true,
+  "description": "Media Faktory Operations & ERP Mobile App",
+  "scripts": {
+    "prepare:www": "rm -rf www && mkdir -p www && cp -r index.html manifest.json service-worker.js css js www/",
+    "cap:sync": "npm run prepare:www && npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/camera": "^6.0.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/ios": "^6.1.2",
+    "@capacitor/share": "^6.0.1",
+    "@capacitor/status-bar": "^6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

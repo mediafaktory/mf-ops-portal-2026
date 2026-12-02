@@ -1,0 +1,122 @@
+/* ============================================================================
+   MEDIA FAKTORY V4.8 — MOBILE-FIRST APP UI LAYER (< 1024px)
+   Transforms wide desktop tables & stacked forms into a native mobile app feel
+   while keeping 22-inch counter monitors 100% untouched.
+   ============================================================================ */
+
+@media (max-width: 1023px) {
+  body {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #mobileBottomNav {
+    padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  header.sticky nav {
+    display: none !important;
+  }
+
+  header.sticky > div {
+    padding-top: 0.55rem !important;
+    padding-bottom: 0.55rem !important;
+  }
+
+  header.sticky h1 {
+    font-size: 0.92rem !important;
+    line-height: 1.2 !important;
+  }
+
+  header.sticky p {
+    display: none !important;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="url"],
+  input[type="password"],
+  input[type="date"],
+  input[type="month"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .workspace-panel button,
+  .workspace-panel select {
+    min-height: 36px;
+  }
+
+  /* List-First Mobile Layout: Show active lists ABOVE forms on Enquiries, Service & Accounts */
+  #workspace_enquiries > .grid.lg\:grid-cols-12,
+  #workspace_service > .grid.lg\:grid-cols-12,
+  #workReportsMainWrap > .grid.lg\:grid-cols-12,
+  #pettyCashPanel > .grid.lg\:grid-cols-12,
+  #storeCashPanel > .grid.lg\:grid-cols-12,
+  #freelancePanel > .grid.lg\:grid-cols-12 {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #workspace_enquiries > .grid.lg\:grid-cols-12 > section:last-child,
+  #workspace_service > .grid.lg\:grid-cols-12 > section:last-child,
+  #workReportsMainWrap > .grid.lg\:grid-cols-12 > section:last-child,
+  #pettyCashPanel > .grid.lg\:grid-cols-12 > div:last-child,
+  #storeCashPanel > .grid.lg\:grid-cols-12 > div:last-child,
+  #freelancePanel > .grid.lg\:grid-cols-12 > div:last-child {
+    order: 2;
+  }
+
+  #workspace_enquiries > .grid.lg\:grid-cols-12 > section:first-child,
+  #workspace_service > .grid.lg\:grid-cols-12 > section:first-child,
+  #workReportsMainWrap > .grid.lg\:grid-cols-12 > section:first-child,
+  #pettyCashPanel > .grid.lg\:grid-cols-12 > div:first-child,
+  #storeCashPanel > .grid.lg\:grid-cols-12 > div:first-child,
+  #freelancePanel > .grid.lg\:grid-cols-12 > div:first-child {
+    order: 1;
+  }
+
+  .mf-mob-form-collapsed {
+    display: none !important;
+  }
+
+  /* Quote Generator Mobile Pane Switcher */
+  #workspace_generator.mf-mob-pane-parts > div.lg\:col-span-5 {
+    display: none !important;
+  }
+
+  #workspace_generator.mf-mob-pane-preview > div.lg\:col-span-7 {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  #workspace_master table,
+  #workspace_master thead,
+  #workspace_master tbody,
+  #workspace_master tr,
+  #workspace_master td {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  #workspace_master thead {
+    display: none !important;
+  }
+
+  #workspace_master tbody tr {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 1rem;
+    margin: 0.65rem;
+    padding: 0.75rem;
+    width: calc(100% - 1.3rem) !important;
+  }
+
+  #workspace_master tbody td {
+    padding: 0.25rem 0 !important;
+    border: none !important;
+    text-align: left !important;
+    white-space: normal !important;
+  }
+}
