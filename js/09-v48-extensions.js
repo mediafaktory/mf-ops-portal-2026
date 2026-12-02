@@ -268,24 +268,18 @@
         pushBtn.onclick = () => window.pushSingleEnquiryToSheet(enqId, pushBtn);
         span.replaceWith(pushBtn);
       });
-      const pendingCount = (state.enquiries || []).filter(e => !e.sheetSynced).length;
-      let bulkBar = document.getElementById("v48EnqPendingBulkBar");
-      if (pendingCount > 0) {
-        if (!bulkBar) {
-          bulkBar = document.createElement("div");
-          bulkBar.id = "v48EnqPendingBulkBar";
-          bulkBar.className = "bg-amber-950/50 border border-amber-500/45 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-lg";
-          feed.parentElement.insertBefore(bulkBar, feed);
-        }
-        bulkBar.innerHTML = `<div class="flex items-center gap-2 text-amber-200"><span class="px-2 py-0.5 rounded-md bg-amber-500/25 font-mono font-bold text-amber-300">${pendingCount}</span><span>enquir${pendingCount === 1 ? "y is" : "ies are"} waiting to sync to Google Sheets.</span></div><button type="button" onclick="pushAllPendingToSheet()" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition cursor-pointer">📤 Push All Pending to Sheet (${pendingCount})</button>`;
-      } else if (bulkBar) {
-        bulkBar.remove();
-      }
+      const oldBulkBar = document.getElementById("v48EnqPendingBulkBar");
+      if (oldBulkBar) oldBulkBar.remove();
     };
   }
 
-  // 3. REPAIR & ACTIVATE TAB 8 SUB-TABS (PETTY CASH, STORE CASH, FREELANCE)
-  function repairReportsSubPanelsLayout() {
+  // 3. REPAIR & ACTIVATE ALL 4 TAB 8 SUB-TABS (REPORTS, PETTY, STORE CASH, FREELANCE)
+  function ensureAccountsStateAndDomReady() {
+    if (typeof state !== "undefined" && state) {
+      if (!Array.isArray(state.pettyCash)) { try { state.pettyCash = JSON.parse(localStorage.getItem("mf_ops_petty_cash_v1") || "[]"); } catch { state.pettyCash = []; } }
+      if (!Array.isArray(state.storeCashLedger)) { try { state.storeCashLedger = JSON.parse(localStorage.getItem("mf_ops_store_cash_v1") || "[]"); } catch { state.storeCashLedger = []; } }
+      if (!Array.isArray(state.freelanceWork)) { try { state.freelanceWork = JSON.parse(localStorage.getItem("mf_ops_freelance_v1") || "[]"); } catch { state.freelanceWork = []; } }
+    }
     const wsReports = document.getElementById("workspace_reports");
     if (!wsReports) return;
     ["pettyCashPanel", "storeCashPanel", "freelancePanel"].forEach(panelId => {
@@ -297,7 +291,7 @@
   }
 
   window.switchReportsSubTab = function (subTab) {
-    repairReportsSubPanelsLayout();
+    ensureAccountsStateAndDomReady();
     const active = ["reports", "petty", "store_cash", "freelance"].includes(subTab) ? subTab : "reports";
     const panelMap = {
       reports: "workReportsMainWrap",
@@ -322,10 +316,12 @@
         ? "rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow transition cursor-pointer"
         : "rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer";
     });
-    if (active === "petty" && typeof renderPettyCashWorkspace === "function") renderPettyCashWorkspace();
-    if (active === "store_cash" && typeof renderStoreCashWorkspace === "function") renderStoreCashWorkspace();
-    if (active === "freelance" && typeof renderFreelanceWorkspace === "function") renderFreelanceWorkspace();
-    if (active === "reports" && typeof renderStaffReportsList === "function") renderStaffReportsList();
+    try {
+      if (active === "petty" && typeof renderPettyCashWorkspace === "function") renderPettyCashWorkspace();
+      if (active === "store_cash" && typeof renderStoreCashWorkspace === "function") renderStoreCashWorkspace();
+      if (active === "freelance" && typeof renderFreelanceWorkspace === "function") renderFreelanceWorkspace();
+      if (active === "reports" && typeof renderStaffReportsList === "function") renderStaffReportsList();
+    } catch (err) { console.warn("Sub-tab render recovered:", err); }
   };
 
   // 4. MOBILE-FIRST APP UI CONTROLS
@@ -413,9 +409,9 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { repairReportsSubPanelsLayout(); setupMobileAppEnhancements(); });
+    document.addEventListener("DOMContentLoaded", () => { ensureAccountsStateAndDomReady(); setupMobileAppEnhancements(); });
   } else {
-    repairReportsSubPanelsLayout();
+    ensureAccountsStateAndDomReady();
     setupMobileAppEnhancements();
   }
 })();
