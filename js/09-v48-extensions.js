@@ -1,11 +1,10 @@
 /**
  * ============================================================================
- * MEDIA FAKTORY V4.8 — STANDALONE DROP-IN EXTENSION MODULE
+ * MEDIA FAKTORY V4.8.1 — STANDALONE DROP-IN EXTENSION MODULE
  * ============================================================================
- * Adds:
  *  1. Direct Edit Modal for Pre-Built PC Sets (4. Pre-Built PCs)
  *  2. 1-Click & Bulk Push Pending Enquiries to Google Sheet (1. Enquiries)
- *  3. Stock Qty badges (-/+) & In-Stock Sorting in Master Sheet (5. Master Sheet)
+ *  3. Repairs & activates Petty Cash, Store Cash & Freelance sub-tabs in Tab 8
  *  4. Mobile-First App UI + Capacitor Android/iOS Native Bridge
  */
 
@@ -285,104 +284,49 @@
     };
   }
 
-  // 3. MASTER SHEET STOCK QUANTITY & IN-STOCK SORTING
-  window.adjustMasterStockQty = function (itemId, delta) {
-    if (typeof hasPermission === "function" && !hasPermission("canEditMasterPrices")) {
-      if (typeof showToast === "function") showToast("You do not have permission to edit stock.", "amber");
-      return;
-    }
-    const item = (state.masterItems || []).find(m => m.id === itemId);
-    if (!item) return;
-    item.stockQty = Math.max(0, (Number(item.stockQty) || 0) + delta);
-    item.updatedAt = Date.now();
-    if (typeof persistDatabaseToStorage === "function") persistDatabaseToStorage();
-    if (typeof renderMasterSheet === "function") renderMasterSheet();
-  };
-
-  function injectMasterStockSortOptions() {
-    const sortSel = document.getElementById("masterSortSelect");
-    if (!sortSel || sortSel.querySelector('option[value="stock_desc"]')) return;
-    const opt1 = document.createElement("option");
-    opt1.value = "stock_desc";
-    opt1.textContent = "📦 In Stock First (High → Low Qty)";
-    sortSel.insertBefore(opt1, sortSel.firstChild);
-    const opt2 = document.createElement("option");
-    opt2.value = "stock_only";
-    opt2.textContent = "✅ Show In-Stock Items Only";
-    sortSel.insertBefore(opt2, opt1.nextSibling);
-  }
-
-  function injectMasterModalStockField() {
-    const priceInput = document.getElementById("singleMasterPrice");
-    if (!priceInput || document.getElementById("singleMasterStockQty")) return;
-    const gridRow = priceInput.closest(".grid");
-    if (!gridRow) return;
-    const stockWrap = document.createElement("div");
-    stockWrap.className = "col-span-2";
-    stockWrap.innerHTML = `<label class="block text-slate-300 font-medium mb-1">In-Stock Quantity (0 = Out of Stock)</label><input type="number" id="singleMasterStockQty" min="0" step="1" value="0" class="w-full bg-[#0f172a] border border-emerald-500/40 rounded-xl px-3 py-2 text-emerald-300 font-mono font-bold outline-none" />`;
-    gridRow.appendChild(stockWrap);
-  }
-
-  if (typeof window.openAddMasterItemModal === "function") {
-    const origOpenAddMaster = window.openAddMasterItemModal;
-    window.openAddMasterItemModal = function () { origOpenAddMaster.apply(this, arguments); injectMasterModalStockField(); const sInp = document.getElementById("singleMasterStockQty"); if (sInp) sInp.value = "0"; };
-  }
-
-  if (typeof window.openEditMasterItemModal === "function") {
-    const origOpenEditMaster = window.openEditMasterItemModal;
-    window.openEditMasterItemModal = function (itemId) { origOpenEditMaster.apply(this, arguments); injectMasterModalStockField(); const item = (state.masterItems || []).find(m => m.id === itemId); const sInp = document.getElementById("singleMasterStockQty"); if (sInp) sInp.value = item ? (Number(item.stockQty) || 0) : 0; };
-  }
-
-  if (typeof window.saveSingleMasterItem === "function") {
-    const origSaveSingleMaster = window.saveSingleMasterItem;
-    window.saveSingleMasterItem = function () {
-      const editId = document.getElementById("editMasterItemId")?.value;
-      const rawName = (document.getElementById("singleMasterName")?.value || "").trim();
-      const cat = document.getElementById("singleMasterCat")?.value || "Other";
-      const stockQty = Math.max(0, parseInt(document.getElementById("singleMasterStockQty")?.value, 10) || 0);
-      origSaveSingleMaster.apply(this, arguments);
-      const target = editId ? (state.masterItems || []).find(m => m.id === editId) : (state.masterItems || []).find(m => m.category === cat && m.name.includes(rawName.toUpperCase()));
-      if (target) { target.stockQty = stockQty; if (typeof persistDatabaseToStorage === "function") persistDatabaseToStorage(); if (typeof renderMasterSheet === "function") renderMasterSheet(); }
-    };
-  }
-
-  if (typeof window.renderMasterSheet === "function") {
-    const origRenderMasterSheet = window.renderMasterSheet;
-    window.renderMasterSheet = function () {
-      injectMasterStockSortOptions();
-      const sortSel = document.getElementById("masterSortSelect");
-      const activeSort = sortSel ? sortSel.value : "price_asc";
-      if (activeSort === "stock_desc" || activeSort === "stock_only") {
-        state.masterItems.sort((a, b) => (Number(b.stockQty) || 0) - (Number(a.stockQty) || 0));
+  // 3. REPAIR & ACTIVATE TAB 8 SUB-TABS (PETTY CASH, STORE CASH, FREELANCE)
+  function repairReportsSubPanelsLayout() {
+    const wsReports = document.getElementById("workspace_reports");
+    if (!wsReports) return;
+    ["pettyCashPanel", "storeCashPanel", "freelancePanel"].forEach(panelId => {
+      const panel = document.getElementById(panelId);
+      if (panel && panel.parentElement !== wsReports) {
+        wsReports.appendChild(panel);
       }
-      origRenderMasterSheet.apply(this, arguments);
-      const tbody = document.getElementById("masterTableBody");
-      if (!tbody) return;
-      const canEdit = typeof hasPermission === "function" ? hasPermission("canEditMasterPrices") : true;
-      tbody.querySelectorAll("tr").forEach(tr => {
-        const quoteBtn = tr.querySelector("button[onclick^=\"addMasterItemToQuote('\"");
-        if (!quoteBtn) return;
-        const m = quoteBtn.getAttribute("onclick").match(/addMasterItemToQuote\('([^']+)'\)/);
-        if (!m) return;
-        const item = (state.masterItems || []).find(x => x.id === m[1]);
-        if (!item) return;
-        const qty = Number(item.stockQty) || 0;
-        if (activeSort === "stock_only" && qty <= 0) { tr.style.display = "none"; return; }
-        const nameCell = tr.children[2];
-        if (nameCell && !nameCell.querySelector(".v48-stock-pill")) {
-          const badgeWrap = document.createElement("div");
-          badgeWrap.className = "v48-stock-pill mt-1 inline-flex items-center gap-1.5";
-          badgeWrap.innerHTML = qty > 0
-            ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ In Stock: ${qty}</span>`
-            : `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800 text-slate-400 border border-[#334155]">Out of Stock (0)</span>`;
-          if (canEdit) {
-            badgeWrap.innerHTML += `<button type="button" onclick="adjustMasterStockQty('${item.id}', -1)" class="px-1.5 py-0.2 rounded bg-[#1e293b] hover:bg-slate-700 text-slate-200 border border-[#334155] font-mono font-bold cursor-pointer">−</button><button type="button" onclick="adjustMasterStockQty('${item.id}', 1)" class="px-1.5 py-0.2 rounded bg-[#1e293b] hover:bg-slate-700 text-emerald-300 border border-[#334155] font-mono font-bold cursor-pointer">+</button>`;
-          }
-          nameCell.appendChild(badgeWrap);
-        }
-      });
-    };
+    });
   }
+
+  window.switchReportsSubTab = function (subTab) {
+    repairReportsSubPanelsLayout();
+    const active = ["reports", "petty", "store_cash", "freelance"].includes(subTab) ? subTab : "reports";
+    const panelMap = {
+      reports: "workReportsMainWrap",
+      petty: "pettyCashPanel",
+      store_cash: "storeCashPanel",
+      freelance: "freelancePanel"
+    };
+    Object.entries(panelMap).forEach(([key, elId]) => {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (key === active) {
+        el.classList.remove("hidden");
+        el.style.display = "";
+      } else {
+        el.classList.add("hidden");
+        el.style.display = "none";
+      }
+    });
+    document.querySelectorAll(".rep-subtab-btn").forEach(btn => {
+      const isMatch = btn.id === "repSubTabBtn_" + active;
+      btn.className = isMatch
+        ? "rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow transition cursor-pointer"
+        : "rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer";
+    });
+    if (active === "petty" && typeof renderPettyCashWorkspace === "function") renderPettyCashWorkspace();
+    if (active === "store_cash" && typeof renderStoreCashWorkspace === "function") renderStoreCashWorkspace();
+    if (active === "freelance" && typeof renderFreelanceWorkspace === "function") renderFreelanceWorkspace();
+    if (active === "reports" && typeof renderStaffReportsList === "function") renderStaffReportsList();
+  };
 
   // 4. MOBILE-FIRST APP UI CONTROLS
   window.setGeneratorMobilePane = function (pane) {
@@ -469,8 +413,9 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupMobileAppEnhancements);
+    document.addEventListener("DOMContentLoaded", () => { repairReportsSubPanelsLayout(); setupMobileAppEnhancements(); });
   } else {
+    repairReportsSubPanelsLayout();
     setupMobileAppEnhancements();
   }
 })();
