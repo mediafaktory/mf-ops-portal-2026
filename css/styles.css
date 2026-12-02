@@ -19,3 +19,9 @@
         background-color: #0f172a !important;
       }
     }
+
+/* V4.7 MOBILE APP POLISH */
+@media (max-width: 1023px) {
+  body { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+  #mobileBottomNav { padding-bottom: calc(0.4rem + env(safe-area-inset-bottom, 0px)); }
+}

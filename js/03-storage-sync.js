@@ -271,15 +271,17 @@
     }
 
     function generateNextRefCode(isoDateStr) {
+      // V471_STAFF_SERIES_GEN
       const year = String(isoDateStr || getTodayIsoLocal()).slice(0, 4) || String(new Date().getFullYear());
       const prefix = `MF-${year}-`;
-      const sb = (typeof getStaffQuoteSeriesBase === "function") ? getStaffQuoteSeriesBase() : 3000;
-      let maxSeq = sb;
+      const seriesStart = typeof getStaffQuoteSeriesStart === "function" ? getStaffQuoteSeriesStart() : 1001;
+      const seriesEnd = seriesStart + 998;
+      let maxSeq = seriesStart - 1;
       (state.savedQuotes || []).forEach(q => {
         const base = extractBaseQuoteCode(q.refCode);
         if (base.startsWith(prefix)) {
           const num = parseInt(base.slice(prefix.length), 10);
-          if (!isNaN(num) && num >= (sb + 1) && num <= (sb + 999) && num > maxSeq) maxSeq = num;
+          if (!isNaN(num) && num >= seriesStart && num <= seriesEnd && num > maxSeq) maxSeq = num;
         }
       });
       return `${prefix}${maxSeq + 1}`;
@@ -362,6 +364,8 @@
         btn.className = "workspace-tab-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-300 hover:text-white shrink-0";
       });
       const activeBtn = document.getElementById(`tabBtn_${tabName}`);
+      if (typeof updateMobileBottomNavActive === "function") updateMobileBottomNavActive(tabName);
+      if (typeof closeMobileMoreSheet === "function") closeMobileMoreSheet();
       if (activeBtn) {
         activeBtn.className = "workspace-tab-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-600 text-white shadow shrink-0";
         activeBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
@@ -760,6 +764,7 @@
       if (srvBadge) srvBadge.textContent = openSrvCount;
       const bldBadge = document.getElementById("navBuildsCount");
       if (bldBadge) bldBadge.textContent = activeBldCount;
+      if (typeof updateMobileBottomNavBadges === "function") updateMobileBottomNavBadges();
       const repBadge = document.getElementById("navReportsCount");
       if (repBadge) repBadge.textContent = state.staffReports.length;
 
@@ -781,4 +786,57 @@
       else if (tab === "reports") renderStaffReportsList();
 
       updateSheetSyncBadges();
+    }
+
+    function updateMobileBottomNavActive(tabName) {
+      const primaryTabs = new Set(["enquiries", "generator", "service", "reports"]);
+      const activeKey = primaryTabs.has(tabName) ? tabName : "more";
+      document.querySelectorAll(".mob-nav-btn").forEach(btn => {
+        const isAct = btn.id === "mobTabBtn_" + activeKey;
+        btn.className = "mob-nav-btn relative flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer transition " +
+          (isAct ? "text-emerald-300 font-bold bg-emerald-500/10" : "text-slate-400 font-semibold");
+      });
+    }
+    function updateMobileBottomNavBadges() {
+      const openEnq = (state.enquiries || []).filter(e => e.status !== "Closed" && e.status !== "Won / Billed").length;
+      const openSrv = (state.serviceTickets || []).filter(t => t.status !== "Delivered / Closed").length;
+      const activeBld = (state.buildOrders || []).filter(b => b.stage !== "Delivered").length;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("mobEnquiriesCount", openEnq);
+      setTxt("mobServiceCount", openSrv);
+      setTxt("mobQuotesMoreCount", (state.savedQuotes || []).length);
+      setTxt("mobBuildsMoreCount", activeBld);
+      setTxt("mobMasterMoreCount", (state.masterItems || []).length);
+      setTxt("mobPrebuiltsMoreCount", (state.prebuiltSets || []).length);
+    }
+    function toggleMobileMoreSheet() {
+      const sheet = document.getElementById("mobileMoreSheet");
+      if (!sheet) return;
+      const isHidden = sheet.classList.contains("hidden");
+      if (isHidden) { sheet.classList.remove("hidden"); sheet.classList.add("flex"); }
+      else { sheet.classList.add("hidden"); sheet.classList.remove("flex"); }
+    }
+    function closeMobileMoreSheet() {
+      const sheet = document.getElementById("mobileMoreSheet");
+      if (sheet) { sheet.classList.add("hidden"); sheet.classList.remove("flex"); }
+    }
+
+    async function deleteRecordFromGoogleSheet(sheetKey, recordId) {
+      if (!state.sheetSyncUrl || !sheetKey || !recordId) return false;
+      try {
+        const res = await fetch(state.sheetSyncUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            secret: state.sheetSyncSecret,
+            action: "deleteRecord",
+            sheetKey: sheetKey,
+            id: String(recordId)
+          })
+        });
+        const data = await res.json();
+        return Boolean(data && data.ok);
+      } catch {
+        return false;
+      }
     }

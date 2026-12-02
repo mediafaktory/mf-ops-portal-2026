@@ -258,6 +258,7 @@
       sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(currentUser));
       localStorage.setItem(DB_KEYS.OWNER_PREF, currentUser.displayName);
       applySessionUiAndPermissions();
+      enforceActiveUserQuoteSeries();
       showToast(`Welcome, ${currentUser.displayName}!`, "emerald");
       return false;
     }
@@ -398,6 +399,7 @@
         }
       } catch {} // syncActiveUserQuoteNumberOnLogin
 
+      enforceActiveUserQuoteSeries();
       refreshAllViews();
     }
 
@@ -639,4 +641,34 @@
       renderAdminUsersPermissionsTable();
       renderAdminDashboard();
       showToast(`User @${username} removed.`, "amber");
+    }
+
+    const STAFF_QUOTE_SERIES_MAP = {
+      shaheer: 1001,
+      adith: 2001,
+      ashwin: 3001,
+      athulya: 4001,
+      rinoj: 5001,
+      rijil: 6001
+    };
+    function getStaffQuoteSeriesStart(userObj) {
+      const u = userObj || currentUser;
+      if (!u) return 1001;
+      const uname = String(u.username || "").trim().toLowerCase();
+      if (STAFF_QUOTE_SERIES_MAP[uname]) return STAFF_QUOTE_SERIES_MAP[uname];
+      const allKeys = Object.keys(getAllTeamUsersMap());
+      const idx = allKeys.indexOf(uname);
+      return idx >= 0 ? ((idx + 1) * 1000 + 1) : 7001;
+    }
+    function canManagePettyCashAdmin() {
+      if (isAdminUser()) return true;
+      if (!currentUser) return false;
+      const uname = String(currentUser.username || "").toLowerCase();
+      return uname === "athulya" || currentUser.reportScope === "ACCOUNTS";
+    }
+    function enforceActiveUserQuoteSeries() {
+      const refInp = document.getElementById("refCodeInput");
+      if (!refInp || state.editingQuoteBaseCode) return;
+      const todayIso = document.getElementById("quoteDateInput")?.value || getTodayIsoLocal();
+      refInp.value = generateNextRefCode(todayIso);
     }

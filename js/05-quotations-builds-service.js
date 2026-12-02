@@ -517,15 +517,15 @@
     }
 
     function deleteBuildOrder(buildId) {
-      if (!hasPermission("canDeleteEnquiriesService")) {
-        showToast("You do not have permission to delete build orders.", "amber");
-        return;
-      }
+      // V471_DELETE_BUILD_SERVICE_SYNC
+      if (!hasPermission("canDeleteEnquiriesService")) { showToast("You do not have permission to delete build orders.", "amber"); return; }
       recordDeletedId(buildId);
       state.buildOrders = state.buildOrders.filter(x => x.id !== buildId);
-      persistDatabaseToStorage();
+      saveLocalOnly();
       refreshAllViews();
-      showToast("Build order removed.", "amber");
+      if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud();
+      if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("BUILDS", buildId);
+      showToast("Build order deleted from App, Cloud & Sheet.", "amber");
     }
 
     function setBuildTrackerFilter(statusVal) {
@@ -1012,15 +1012,15 @@
     }
 
     function deleteServiceTicket(ticketId) {
-      if (!hasPermission("canDeleteEnquiriesService")) {
-        showToast("You do not have permission to delete service job cards.", "amber");
-        return;
-      }
+      // V471_DELETE_BUILD_SERVICE_SYNC
+      if (!hasPermission("canDeleteEnquiriesService")) { showToast("You do not have permission to delete service job cards.", "amber"); return; }
       recordDeletedId(ticketId);
       state.serviceTickets = state.serviceTickets.filter(x => x.id !== ticketId);
-      persistDatabaseToStorage();
+      saveLocalOnly();
       refreshAllViews();
-      showToast("Service ticket removed.", "amber");
+      if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud();
+      if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("SERVICE", ticketId);
+      showToast("Service ticket deleted from App, Cloud & Sheet.", "amber");
     }
 
     function setServiceQuickFilter(statusVal) {

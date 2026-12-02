@@ -301,16 +301,16 @@
     }
 
     function deleteEnquiry(enqId) {
-      if (!hasPermission("canDeleteEnquiriesService")) {
-        showToast("You do not have permission to delete enquiries.", "amber");
-        return;
-      }
+      // V471_DELETE_ENQUIRY_SYNC
+      if (!hasPermission("canDeleteEnquiriesService")) { showToast("You do not have permission to delete enquiries.", "amber"); return; }
       recordDeletedId(enqId);
       state.enquiries = state.enquiries.filter(x => x.id !== enqId);
       if (state.activeEnquiryId === enqId) unlinkActiveEnquiry();
-      persistDatabaseToStorage();
+      saveLocalOnly();
       refreshAllViews();
-      showToast("Enquiry removed from app.", "amber");
+      if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud();
+      if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("ENQUIRIES", enqId);
+      showToast("Enquiry deleted from App, Cloud & Sheet.", "amber");
     }
 
     function mapRequirementToUseCase(req) {
