@@ -1154,7 +1154,7 @@
     }
 
     // =========================================================================
-    // V4.7.1 REPORT VIEWER/PDF + PETTY CASH + STORE CASH + FREELANCE PAYOUTS
+    // V4.7.2 REPORT VIEWER/PDF + PETTY CASH + STORE CASH + FREELANCE PAYOUTS
     // =========================================================================
     function openSavedStaffReportViewModal(repId) {
       const r = state.staffReports.find(x => x.id === repId);
@@ -1197,6 +1197,7 @@
     const PC_EXPENSE_CATS = ["Courier / Shipping", "Tea / Refreshments", "Local Transport / Fuel", "Office Supplies / Stationery", "Spares / Consumables", "Utilities / Internet / EB", "Staff Advance", "Misc / Other"];
     const PC_LOAD_CATS = ["Cash Float Top-Up (Admin)", "GPay Transfer to Athulya", "Store Cash Transfer", "Bank ATM Withdrawal", "Opening Balance", "Other Cash In"];
     function switchReportSubTab(subTab) {
+      state.activeReportSubTab = subTab || "reports";
       const panels = { reports: "workReportsMainWrap", petty: "pettyCashPanel", storecash: "storeCashPanel", freelance: "freelancePanel" };
       Object.entries(panels).forEach(([k, id]) => {
         const el = document.getElementById(id);
@@ -1234,6 +1235,20 @@
       const catSel = document.getElementById("pcCategoryInput");
       const list = type === "LOAD" ? PC_LOAD_CATS : PC_EXPENSE_CATS;
       if (catSel) catSel.innerHTML = list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      const srcSel = document.getElementById("pcSourceInput");
+      const srcLbl = document.getElementById("pcSourceLabel");
+      const paidLbl = document.getElementById("pcPaidByLabel");
+      if (srcSel) {
+        if (type === "LOAD") {
+          if (srcLbl) srcLbl.textContent = "Load Into Account";
+          if (paidLbl) paidLbl.textContent = "Loaded By";
+          srcSel.innerHTML = `<option value="Counter Petty Cash Box">💵 Counter Petty Cash Box</option><option value="Athulya GPay Petty Account">📱 Athulya GPay Petty Account</option>`;
+        } else {
+          if (srcLbl) srcLbl.textContent = "Payment Source / Account";
+          if (paidLbl) paidLbl.textContent = "Paid By Staff";
+          srcSel.innerHTML = `<option value="Own Pocket (Needs Reimbursement)">Own Pocket (Reimburse Staff)</option><option value="Counter Petty Cash Box">Counter Petty Cash Box</option><option value="Athulya GPay Petty Account">Athulya GPay Petty Account</option>`;
+        }
+      }
       const expBtn = document.getElementById("pcTypeBtn_EXPENSE");
       const loadBtn = document.getElementById("pcTypeBtn_LOAD");
       if (expBtn) expBtn.className = type === "EXPENSE" ? "py-2 rounded-xl font-bold bg-rose-600 text-white cursor-pointer" : "py-2 rounded-xl font-semibold bg-[#0f172a] text-slate-300 border border-[#334155] cursor-pointer";
@@ -1358,6 +1373,12 @@
       document.getElementById("scEntryTypeInput").value = type;
       const lbl = document.getElementById("scPartyLabel");
       if (lbl) lbl.textContent = type === "BANK_DEPOSIT" ? "Bank Name *" : (type === "CASH_OUT" ? "Paid To / Purpose *" : "Customer Name *");
+      const purpSel = document.getElementById("scPurposeInput");
+      if (purpSel) {
+        if (type === "CASH_IN") purpSel.value = "Customer Cash Sale";
+        else if (type === "BANK_DEPOSIT") purpSel.value = "Bank Deposit (Canara Bank)";
+        else purpSel.value = "Transfer to Counter Petty Cash";
+      }
       ["CASH_IN", "BANK_DEPOSIT", "CASH_OUT"].forEach(t => {
         const b = document.getElementById("scTypeBtn_" + t);
         if (b) b.className = t === type ? "py-2 rounded-xl font-bold bg-cyan-600 text-white cursor-pointer" : "py-2 rounded-xl font-semibold bg-[#0f172a] text-slate-300 border border-[#334155] cursor-pointer";
@@ -1384,14 +1405,31 @@
       const purpose = document.getElementById("scPurposeInput").value;
       const notes = document.getElementById("scNotesInput").value.trim();
       if (!party || amount <= 0) { showToast("Enter name and valid amount!", "amber"); return; }
-      const entry = { id: "sc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), refNo: generateNextStoreCashRef(), dateIso, branch, type, party, billRef, purpose, handledBy: currentUser ? currentUser.displayName : "Staff", notes, amount, updatedAt: Date.now() };
+      const refNo = generateNextStoreCashRef();
+      const handledBy = currentUser ? currentUser.displayName : "Staff";
+      const entry = { id: "sc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), refNo, dateIso, branch, type, party, billRef, purpose, handledBy, notes, amount, updatedAt: Date.now() };
       if (!Array.isArray(state.storeCash)) state.storeCash = [];
       state.storeCash.unshift(entry);
+      // Auto-link Transfer to Counter Petty Cash into Petty Cash Box
+      let linkedPcEntry = null;
+      if (type === "CASH_OUT" && purpose === "Transfer to Counter Petty Cash") {
+        if (!Array.isArray(state.pettyCash)) state.pettyCash = [];
+        linkedPcEntry = {
+          id: "pc_" + (Date.now() + 1) + "_" + Math.random().toString(36).slice(2, 6),
+          type: "LOAD", dateIso, branch, category: "Store Cash Transfer", amount, paidByStaff: handledBy,
+          paymentSource: "Counter Petty Cash Box", description: `Transferred from Store Cash (${refNo}) — ${party}`,
+          voucher: generateNextVoucherNumber(), reimbursed: true, settledVia: "", settledBy: "", settledAt: "", enteredBy: handledBy, updatedAt: Date.now()
+        };
+        state.pettyCash.unshift(linkedPcEntry);
+      }
       persistDatabaseToStorage();
       document.getElementById("scPartyInput").value = ""; document.getElementById("scAmountInput").value = ""; document.getElementById("scBillRefInput").value = ""; document.getElementById("scNotesInput").value = "";
       initStoreCashForm(); renderStoreCashLedger();
-      if (state.sheetSyncUrl) { fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertStoreCash", entry }) }).catch(() => {}); }
-      showToast(`Saved ${entry.refNo} (₹${formatINR(amount)})!`, "emerald");
+      if (state.sheetSyncUrl) {
+        fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertStoreCash", entry }) }).catch(() => {});
+        if (linkedPcEntry) fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertPettyCash", entry: linkedPcEntry }) }).catch(() => {});
+      }
+      showToast(linkedPcEntry ? `Saved ${refNo} & loaded ₹${formatINR(amount)} into Counter Petty Cash Box!` : `Saved ${refNo} (₹${formatINR(amount)})!`, "emerald");
     }
     function deleteStoreCashEntry(id) {
       if (!(typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser())) return;
