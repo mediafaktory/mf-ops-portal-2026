@@ -153,6 +153,7 @@
       }
     }
 
+    
     function openEnquiryViewModal(enqId) {
       const e = state.enquiries.find(x => x.id === enqId);
       if (!e) return;
@@ -275,29 +276,6 @@
       showToast(newIsoDate ? `Next follow-up set to ${formatSheetDate(newIsoDate)}` : "Follow-up date cleared", "emerald");
     }
 
-    let lastFollowUpReminderDateKey = "";
-    function notifyFollowUpRemindersOnce(overdueCount, todayCount) {
-      const totalDue = (overdueCount || 0) + (todayCount || 0);
-      if (totalDue === 0) return;
-      const todayKey = `${getTodayIsoLocal()}_${currentUser?.username || "guest"}`;
-      if (lastFollowUpReminderDateKey === todayKey) return;
-      lastFollowUpReminderDateKey = todayKey;
-
-      const summaryMsg = `🔔 Follow-Up Alert: ${overdueCount} overdue & ${todayCount} due today!`;
-      setTimeout(() => showToast(summaryMsg, "amber"), 700);
-
-      if ("Notification" in window && Notification.permission === "granted") {
-        try {
-          new Notification("Media Faktory — Lead Follow-Ups", {
-            body: `You have ${overdueCount} overdue follow-up(s) and ${todayCount} due today.`,
-            tag: "mf-followup-reminder"
-          });
-        } catch {}
-      } else if ("Notification" in window && Notification.permission === "default") {
-        Notification.requestPermission().catch(() => {});
-      }
-    }
-
     function appendQuickEnquiryCallNote(enqId) {
       const inputEl = document.getElementById(`enq_quick_note_${enqId}`);
       if (!inputEl) return;
@@ -323,6 +301,7 @@
     }
 
     function deleteEnquiry(enqId) {
+      // V471_DELETE_ENQUIRY_SYNC
       if (!hasPermission("canDeleteEnquiriesService")) { showToast("You do not have permission to delete enquiries.", "amber"); return; }
       recordDeletedId(enqId);
       state.enquiries = state.enquiries.filter(x => x.id !== enqId);
@@ -493,8 +472,6 @@
       document.getElementById("kpiEnqToday").textContent = todayCount;
       document.getElementById("kpiEnqActive").textContent = activeCount;
       document.getElementById("kpiEnqQuoted").textContent = quotedCount;
-
-      notifyFollowUpRemindersOnce(overdueCount, todayCount);
 
       const ownerFilter = document.getElementById("enqOwnerFilter");
       const currentOwnerVal = ownerFilter.value || "ALL";
@@ -859,3 +836,577 @@
         if (!silent) showToast("Error pulling leads from Google Sheet.", "amber");
       }
     }
+
+    // =========================================================================
+    // 18. WORKFLOW HIGHLIGHTS, SUMMARY TOTALS & WHATSAPP/PDF GENERATORS
+    // =========================================================================
+    function renderHighlightsList() {
+      const container = document.getElementById("highlightsListContainer");
+      if (!container) return;
+
+      if (!state.highlights || state.highlights.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-3 bg-[#0f172a] rounded-xl border border-dashed border-[#334155]">No highlights added. Click "+ Add Bullet" or "Reset Preset".</div>`;
+        return;
+      }
+
+      container.innerHTML = state.highlights.map(h => `
+        <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5 flex flex-col sm:flex-row gap-2 items-start">
+          <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="text" value="${escapeHtml(h.title)}" placeholder="Highlight Title"
+              oninput="updateHighlight('${h.id}', 'title', this.value)"
+              class="sm:col-span-4 bg-[#1e293b] border border-[#334155] focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white outline-none" />
+            <input type="text" value="${escapeHtml(h.desc)}" placeholder="Description..."
+              oninput="updateHighlight('${h.id}', 'desc', this.value)"
+              class="sm:col-span-8 bg-[#1e293b] border border-[#334155] focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none" />
+          </div>
+          <button type="button" onclick="removeHighlight('${h.id}')"
+            class="p-1.5 rounded-lg bg-[#1e293b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] transition cursor-pointer shrink-0" title="Remove Bullet">
+            ✕
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function addHighlightBullet() {
+      state.highlights.push({ id: uid(), title: "", desc: "" });
+      renderHighlightsList();
+      renderPreview();
+    }
+
+    function updateHighlight(id, field, value) {
+      const item = state.highlights.find(h => h.id === id);
+      if (!item) return;
+      item[field] = value;
+      debouncedRenderPreview();
+    }
+
+    function removeHighlight(id) {
+      state.highlights = state.highlights.filter(h => h.id !== id);
+      renderHighlightsList();
+      renderPreview();
+    }
+
+    function updateSummaryTotals() {
+      let totalBase = 0;
+      let totalFinal = 0;
+      let totalPreGstSelling = 0;
+
+      state.components.forEach(row => {
+        const qty = Math.max(1, parseInt(row.qty) || 1);
+        const base = (parseFloat(row.basePrice) || 0) * qty;
+        const finalPrice = calculateFinalPrice(row);
+        totalBase += base;
+        totalFinal += finalPrice;
+
+        if (row.isNetPrice || state.globalMargin === 0) {
+          totalPreGstSelling += base;
+        } else {
+          totalPreGstSelling += (finalPrice / 1.18);
+        }
+      });
+
+      const gstAmount = Math.max(0, totalFinal - totalPreGstSelling);
+      const netProfit = totalPreGstSelling - totalBase;
+      const profitPctOnBase = totalBase > 0 ? ((netProfit / totalBase) * 100) : 0;
+
+      document.getElementById("summaryBaseCost").textContent = `₹${formatINR(totalBase)}`;
+      document.getElementById("summaryProfit").textContent = `₹${formatINR(netProfit)} (${profitPctOnBase.toFixed(1)}%)`;
+      document.getElementById("summaryGstAmount").textContent = `₹${formatINR(gstAmount)}`;
+      document.getElementById("summaryFinalTotal").textContent = `₹${formatINR(totalFinal)}/-`;
+      updateLinkedEnquiryBanner();
+
+      const profitCard = document.getElementById("profitSummaryCard");
+      const profitText = document.getElementById("summaryProfit");
+      if (state.globalMargin > 0 && profitPctOnBase < 4.95) {
+        profitCard.className = "bg-red-950/50 border border-red-500/50 rounded-xl p-3";
+        profitText.className = "text-sm sm:text-base font-bold font-mono text-red-400 mt-1";
+      } else {
+        profitCard.className = "bg-[#0f172a] border border-amber-500/40 rounded-xl p-3";
+        profitText.className = "text-sm sm:text-base font-bold font-mono text-amber-300 mt-1";
+      }
+    }
+
+    function generateQuoteText() {
+      const docType = document.getElementById("docTypeInput").value.trim() || "Custom PC Build Quotation";
+      const refCode = document.getElementById("refCodeInput").value.trim();
+      const buildTitle = document.getElementById("buildTitleInput").value.trim() || "Custom PC Build";
+      const rawDate = document.getElementById("quoteDateInput").value;
+      const formattedDate = formatReadableDate(rawDate);
+      const showItemPrices = document.getElementById("showItemPricesToggle").checked;
+      const customerName = document.getElementById("customerNameInput").value.trim();
+      const quoteValidity = document.getElementById("quoteValidityInput")?.value.trim() || "5 Days";
+
+      let lines = [];
+      lines.push(`*Media Faktory* - *${docType}*`);
+      lines.push("");
+
+      if (customerName) {
+        lines.push(`*Prepared For:* ${customerName}`);
+      }
+      if (refCode) {
+        lines.push(`*Ref Code:* ${refCode}`);
+      }
+      lines.push(`*Configuration:* ${buildTitle}`);
+      lines.push("");
+      lines.push(`*Date:* ${formattedDate} | *Validity:* ${quoteValidity}`);
+      lines.push("");
+      lines.push(`*System Configuration & Component Details:*`);
+      lines.push("");
+
+      let totalFinal = 0;
+
+      state.components.forEach(row => {
+        const qty = Math.max(1, parseInt(row.qty) || 1);
+        const unitFinal = calculateUnitFinalPrice(row);
+        const finalPrice = calculateFinalPrice(row);
+        totalFinal += finalPrice;
+        const namePart = String(row.name || "COMPONENT").trim().toUpperCase();
+        const qtyLabel = qty > 1 ? ` *(Qty: ${qty})*` : "";
+        const warrantyPart = `*${row.warranty} Warranty*`;
+        const pricePart = showItemPrices
+          ? (qty > 1 ? ` — *₹${formatINR(unitFinal)} x ${qty} = ₹${formatINR(finalPrice)}/-*` : ` — *₹${formatINR(finalPrice)}/-*`)
+          : "";
+        lines.push(`• *${row.category}:* ${namePart}${qtyLabel} | ${warrantyPart}${pricePart}`);
+        lines.push("");
+      });
+
+      lines.push("---");
+      lines.push("");
+      lines.push(`*TOTAL PRICE (All Inclusive of Taxes): ₹${formatINR(totalFinal)}/-*`);
+      lines.push("");
+      lines.push("---");
+
+      const validHighlights = state.highlights.filter(h => h.title.trim() || h.desc.trim());
+      if (validHighlights.length > 0) {
+        lines.push("");
+        lines.push(`*Workflow Highlights:*`);
+        lines.push("");
+        validHighlights.forEach(hl => {
+          const t = hl.title.trim();
+          const d = hl.desc.trim();
+          if (t && d) {
+            lines.push(`✓ *${t}:* ${d}`);
+          } else {
+            lines.push(`✓ ${t || d}`);
+          }
+          lines.push("");
+        });
+        lines.push("---");
+      }
+
+      lines.push("");
+      lines.push(`*Terms & Conditions:*`);
+      lines.push("");
+      lines.push(`• Pricing includes all applicable taxes.`);
+      lines.push(`• Component warranties are backed directly by the respective manufacturers.`);
+      lines.push(`• Quotation validity: *${quoteValidity}* | *Fixed Price Sales - No Bargaining*.`);
+      lines.push("");
+      lines.push(`*Warm Regards,*`);
+      lines.push(`*Media Faktory*`);
+      lines.push("");
+      lines.push(`📍 Calicut | Kochi`);
+      lines.push(`📞 9446242476 | 9446242404`);
+
+      return lines.join("\n");
+    }
+
+    function renderPreview() {
+      const fullText = generateQuoteText();
+      document.getElementById("charCountLabel").textContent = fullText.length;
+
+      const previewContainer = document.getElementById("visualPreviewContainer");
+      const paragraphs = fullText.split("\n");
+
+      previewContainer.innerHTML = paragraphs.map(line => {
+        if (line === "") return `<div class="h-1.5"></div>`;
+        if (line === "---") return `<hr class="border-emerald-500/25 my-2" />`;
+        if (line.startsWith("*TOTAL PRICE")) {
+          return `<div class="py-1.5 px-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-sm">${whatsappMarkdownToHtml(line)}</div>`;
+        }
+        return `<div class="text-slate-100">${whatsappMarkdownToHtml(line)}</div>`;
+      }).join("");
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          if (successMsg) showToast(successMsg, "emerald");
+        }).catch(() => {
+          fallbackCopyText(text, successMsg);
+        });
+        return true;
+      }
+      return fallbackCopyText(text, successMsg);
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      const tempTextArea = document.createElement("textarea");
+      tempTextArea.value = text;
+      tempTextArea.style.position = "fixed";
+      tempTextArea.style.left = "-9999px";
+      document.body.appendChild(tempTextArea);
+      tempTextArea.select();
+
+      let success = false;
+      try {
+        success = document.execCommand("copy");
+      } catch {
+        success = false;
+      }
+      document.body.removeChild(tempTextArea);
+
+      if (success && successMsg) {
+        showToast(successMsg, "emerald");
+      } else if (!success) {
+        showToast("Copy failed. Please copy manually.", "amber");
+      }
+      return success;
+    }
+
+    function copyWhatsAppQuote() {
+      const syncResult = saveQuoteAndSyncAll(true);
+      const text = generateQuoteText();
+      if (copyTextToClipboard(text, "")) {
+        const btn = document.getElementById("copyBtn");
+        const btnText = document.getElementById("copyBtnText");
+        btnText.textContent = "Copied!";
+        btn.classList.remove("bg-[#25D366]");
+        btn.classList.add("bg-emerald-400");
+
+        if (syncResult) {
+          showToast(`Copied ${syncResult.issuedRefCode}! Saved ${syncResult.assignedBuildLabel || "Build"} • Next Quote: ${syncResult.nextRefCode}`, "emerald");
+        } else {
+          showToast("WhatsApp quotation copied!", "emerald");
+        }
+
+        setTimeout(() => {
+          btnText.textContent = "Copy for WhatsApp";
+          btn.classList.add("bg-[#25D366]");
+          btn.classList.remove("bg-emerald-400");
+        }, 2000);
+      }
+    }
+
+    function downloadOfficialPDF() {
+      const syncResult = saveQuoteAndSyncAll(true);
+      const issuedRef = syncResult ? syncResult.issuedRefCode : (document.getElementById("refCodeInput").value.trim() || generateNextRefCode(getTodayIsoLocal()));
+
+      const docType = document.getElementById("docTypeInput").value;
+      const rawDate = document.getElementById("quoteDateInput").value;
+      const buildTitle = document.getElementById("buildTitleInput").value.trim() || "Custom PC Build";
+      const customerName = document.getElementById("customerNameInput").value.trim() || "Valued Customer";
+      const customerPhone = document.getElementById("customerPhoneInput").value.trim();
+      const branch = document.getElementById("branchSelectInput").value || "Calicut";
+      const quoteValidity = document.getElementById("quoteValidityInput")?.value.trim() || "5 Days";
+      const useCaseKey = document.getElementById("useCaseSelect").value;
+      const useCaseLabel = USE_CASE_PRESETS[useCaseKey]?.label || "Custom System";
+      const quoteDate = formatReadableDate(rawDate);
+      const weekMeta = getISOWeekMeta(rawDate);
+      const showItemPrices = document.getElementById("showItemPricesToggle").checked;
+
+      let totalFinal = 0;
+      const rowsHtml = state.components.map((row, i) => {
+        const qty = Math.max(1, parseInt(row.qty) || 1);
+        const unitFinal = calculateUnitFinalPrice(row);
+        const finalPrice = calculateFinalPrice(row);
+        totalFinal += finalPrice;
+        return `
+          <tr>
+            <td style="padding: 9px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #64748b;">${i + 1}</td>
+            <td style="padding: 9px 10px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #1e293b;">${escapeHtml(row.category)}</td>
+            <td style="padding: 9px 10px; border-bottom: 1px solid #e2e8f0; color: #334155;">${escapeHtml(String(row.name || "").toUpperCase())}</td>
+            <td style="padding: 9px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #475569;">${escapeHtml(row.warranty)}</td>
+            <td style="padding: 9px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; font-family: monospace; font-weight: 700; color: #0f172a;">${qty}</td>
+            ${showItemPrices ? `<td style="padding: 9px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; color: #475569;">₹${formatINR(unitFinal)}</td><td style="padding: 9px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; font-weight: 700; color: #0f172a;">₹${formatINR(finalPrice)}/-</td>` : ''}
+          </tr>
+        `;
+      }).join("");
+
+      const highlightsHtml = state.highlights.map(h => `
+        <li style="margin-bottom: 6px; color: #334155;"><strong>${escapeHtml(h.title)}:</strong> ${escapeHtml(h.desc)}</li>
+      `).join("");
+
+      const upiUri = `upi://pay?pa=mediafaktorytech@ybl&pn=Media%20Faktory&am=${totalFinal}&cu=INR`;
+      const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=130x130&margin=4&data=${encodeURIComponent(upiUri)}`;
+
+      const printWindow = window.open("", "_blank");
+      if (!printWindow) {
+        showToast("Please allow pop-ups to export the PDF quote.", "amber");
+        return;
+      }
+
+      printWindow.document.write(`
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+          <meta charset="UTF-8">
+          <title>${escapeHtml(issuedRef)}_Media_Faktory_Quotation</title>
+          <style>
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+            body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: #1e293b; margin: 0; padding: 32px; background: #fff; }
+            .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #9d174d; padding-bottom: 18px; margin-bottom: 18px; }
+            .brand-wrap { display: flex; align-items: flex-start; gap: 14px; }
+            .mf-logo { width: 64px; height: 72px; border-radius: 10px; background-color: #031618 !important; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; border: 1px solid #07262a; }
+            .brand h2 { margin: 0; font-size: 22px; color: #0f172a; font-weight: 800; letter-spacing: -0.4px; }
+            .brand .gst-pill { display: inline-block; margin: 3px 0 5px; font-size: 11.5px; font-weight: 700; color: #be185d; background: #fdf2f8; border: 1px solid #fbcfe8; padding: 2px 8px; border-radius: 5px; font-family: monospace; }
+            .brand p { margin: 2px 0; font-size: 11.5px; color: #475569; line-height: 1.4; }
+            .ref-badge { display: inline-block; background: linear-gradient(135deg, #be185d, #ea580c); color: #fff; font-family: monospace; font-size: 13.5px; font-weight: 800; padding: 6px 12px; border-radius: 6px; margin-bottom: 6px; }
+            .meta { text-align: right; font-size: 12px; color: #334155; }
+            .meta p { margin: 3px 0; }
+            .meta strong { color: #0f172a; }
+            .ref-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; margin-bottom: 16px; font-size: 12px; }
+            .ref-grid-item span { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 700; margin-bottom: 2px; }
+            .ref-grid-item strong { color: #0f172a; font-size: 12.5px; }
+            .title-bar { background: #0f172a; color: #fff; padding: 10px 15px; border-radius: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; border-left: 5px solid #e11d48; }
+            .title-bar h3 { margin: 0; font-size: 14.5px; font-weight: 700; }
+            .title-bar span { font-size: 11px; background: linear-gradient(135deg, #be185d, #ea580c); padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 12px; }
+            th { background: #f1f5f9; color: #1e293b; font-weight: 700; text-align: left; padding: 8px 10px; border-bottom: 2px solid #cbd5e1; }
+            .total-box { text-align: right; font-size: 16.5px; font-weight: 800; color: #9d174d; margin-bottom: 18px; padding: 11px 16px; background: #fdf2f8; border-radius: 8px; border: 1px solid #f9a8d4; }
+            .payment-grid { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+            .bank-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin: 0; }
+            .bank-table td { padding: 3px 6px; color: #334155; }
+            .bank-table td.lbl { font-weight: 700; color: #0f172a; width: 115px; }
+            .qr-box { text-align: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
+            .qr-box img { width: 96px; height: 96px; display: block; margin: 0 auto 4px; }
+            .qr-box span { display: block; font-size: 9.5px; font-weight: 700; color: #0f172a; }
+            .footer { margin-top: 22px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 11.5px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+            @media print {
+              * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+              body { padding: 12px; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="brand-wrap">
+              <div class="mf-logo">
+                <svg viewBox="0 0 100 112" width="64" height="72" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient id="mfGrad1" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#831843" />
+                      <stop offset="48%" stop-color="#be185d" />
+                      <stop offset="100%" stop-color="#ea580c" />
+                    </linearGradient>
+                    <linearGradient id="mfGrad2" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#4c1d95" />
+                      <stop offset="100%" stop-color="#9d174d" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="100" height="112" fill="#031618" />
+                  <polygon points="14,11 14,76 27,85 27,36 52,51 89,26 89,11 52,36" fill="#ffffff" />
+                  <polygon points="53,63 89,39 89,54 53,78" fill="url(#mfGrad1)" />
+                  <polygon points="53,89 64,81 64,96 53,104" fill="url(#mfGrad2)" />
+                </svg>
+              </div>
+              <div class="brand">
+                <h2>Media Faktory</h2>
+                <div class="gst-pill">GSTIN: 32CWPPA4910C1Z3</div>
+                <p>VV Building, Makolath Lane, Opp Coronation Theatre</p>
+                <p>Calicut, Kerala - 673004</p>
+                <p><strong>Phone:</strong> 9446242476 / 9446242404</p>
+                <p><strong>Email:</strong> mediafaktory.in@gmail.com • <strong>Web:</strong> https://mediafaktory.in/</p>
+              </div>
+            </div>
+            <div class="meta">
+              <div class="ref-badge">QUOTATION #: ${escapeHtml(issuedRef)}</div>
+              <p><strong>ORIGINAL FOR RECIPIENT</strong></p>
+              <p><strong>Quotation Date:</strong> ${escapeHtml(quoteDate)}</p>
+              <p><strong>Place of Supply:</strong> Kerala (32)</p>
+              <p><strong>Batch / Week:</strong> ${escapeHtml(weekMeta.weekKey)}</p>
+            </div>
+          </div>
+
+          <div class="ref-grid">
+            <div class="ref-grid-item">
+              <span>Quotation Reference ID</span>
+              <strong style="font-family: monospace; color: #be185d;">${escapeHtml(issuedRef)}</strong>
+            </div>
+            <div class="ref-grid-item">
+              <span>Details of Buyer / Billed To</span>
+              <strong>${escapeHtml(customerName)}${customerPhone ? ' • ' + escapeHtml(customerPhone) : ''}</strong>
+            </div>
+            <div class="ref-grid-item">
+              <span>Issuing Branch &amp; Validity</span>
+              <strong>${escapeHtml(branch)} Branch • ${escapeHtml(quoteValidity)}</strong>
+            </div>
+          </div>
+
+          <div class="title-bar">
+            <h3>${escapeHtml(docType)}: ${escapeHtml(buildTitle)}</h3>
+            <span>${escapeHtml(useCaseLabel)}</span>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 34px; text-align: center;">Sr.</th>
+                <th style="width: 115px;">Category</th>
+                <th>Name of Product / Component Specification</th>
+                <th style="width: 85px; text-align: center;">Warranty</th>
+                <th style="width: 44px; text-align: center;">Qty</th>
+                ${showItemPrices ? `<th style="width: 95px; text-align: right;">Unit Rate</th><th style="width: 105px; text-align: right;">Total (Incl. GST)</th>` : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+
+          <div class="total-box">
+            Total Amount (All Inclusive of 18% GST): ₹${formatINR(totalFinal)}/-
+          </div>
+
+          ${highlightsHtml ? `
+            <div style="margin-bottom: 16px;">
+              <h4 style="font-size: 13px; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 0 0 8px;">System Workflow Highlights</h4>
+              <ul style="padding-left: 18px; font-size: 11.5px; margin: 0;">
+                ${highlightsHtml}
+              </ul>
+            </div>
+          ` : ''}
+
+          <div class="payment-grid">
+            <div>
+              <div style="font-size: 12px; font-weight: 800; color: #0f172a; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px;">Bank &amp; NEFT / RTGS / UPI Details</div>
+              <table class="bank-table">
+                <tr><td class="lbl">Bank Name:</td><td><strong>Canara Bank</strong></td><td class="lbl">Account Name:</td><td><strong>Media Faktory</strong></td></tr>
+                <tr><td class="lbl">Branch:</td><td>Chalappuram</td><td class="lbl">Account Number:</td><td><strong style="font-family: monospace; font-size: 12.5px;">125006331023</strong></td></tr>
+                <tr><td class="lbl">IFSC Code:</td><td><strong style="font-family: monospace;">CNRB0001144</strong></td><td class="lbl">UPI ID:</td><td><strong style="font-family: monospace; color: #be185d;">mediafaktorytech@ybl</strong></td></tr>
+              </table>
+            </div>
+            <div class="qr-box">
+              <img src="${qrCodeUrl}" alt="Pay using UPI QR" onerror="this.style.display='none'" />
+              <span>Scan to Pay via UPI</span>
+              <span style="font-family: monospace; font-weight: 500; color: #64748b; font-size: 8.5px;">mediafaktorytech@ybl</span>
+            </div>
+          </div>
+
+          <div style="font-size: 10.5px; color: #475569; background: #f8fafc; padding: 10px 14px; border-radius: 6px; border: 1px solid #cbd5e1; line-height: 1.45;">
+            <strong>Terms &amp; Conditions (Ref: ${escapeHtml(issuedRef)}):</strong><br/>
+            • All prices include GST. Payment must be made in full before delivery.<br/>
+            • Warranty is covered directly by the respective manufacturer; claims require the original invoice.<br/>
+            • Quotation validity: <strong>${escapeHtml(quoteValidity)}</strong> | <strong>Fixed Price Sales - No Bargaining</strong>. Delivery is subject to stock availability.
+          </div>
+
+          <div class="footer">
+            <div>
+              <strong>Media Faktory</strong> • https://mediafaktory.in/ • mediafaktory.in@gmail.com<br/>
+              Ref: ${escapeHtml(issuedRef)} • Place of Supply: Kerala (32)
+            </div>
+            <div style="text-align: right;">
+              <div style="font-weight: 700; color: #0f172a; margin-bottom: 2px;">For Media Faktory</div>
+              <div>Authorised Signatory</div>
+            </div>
+          </div>
+
+          <script>
+            window.onload = function() { setTimeout(function() { window.print(); }, 350); };
+          <\/script>
+        </body>
+        </html>
+      `);
+      printWindow.document.close();
+
+      if (syncResult) {
+        showToast(`PDF Quote ${issuedRef} generated! Saved ${syncResult.assignedBuildLabel || "Build"} • Next Quote: ${syncResult.nextRefCode}`, "emerald");
+      } else {
+        showToast(`PDF Quote generated with Reference ${issuedRef}!`, "emerald");
+      }
+    }
+
+    function openBackupModal() {
+      openModal("backupModal");
+    }
+
+    function confirmReset() {
+      openModal("resetModal");
+    }
+
+    function executeReset() {
+      const todayIso = document.getElementById("quoteDateInput").value;
+      state.editingQuoteBaseCode = null;
+      document.getElementById("refCodeInput").value = generateNextRefCode(todayIso);
+      document.getElementById("buildTitleInput").value = "Custom PC Build";
+      document.getElementById("customerNameInput").value = "";
+      document.getElementById("customerPhoneInput").value = "";
+      document.getElementById("rawPasteInput").value = "";
+      state.components = [];
+      updateQuoteModeBadge();
+      renderComponentRows();
+      recalculateAll();
+      closeModal("resetModal");
+      showToast("Form cleared.", "amber");
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove("hidden");
+        el.classList.add("flex");
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add("hidden");
+        el.classList.remove("flex");
+      }
+    }
+
+    function showToast(message, type = "emerald") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const borderClass = type === "amber" ? "border-amber-500/50 text-amber-200" : "border-emerald-500/50 text-emerald-200";
+      toast.className = `pointer-events-auto bg-[#1e293b]/95 backdrop-blur-md border ${borderClass} px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function initApp() {
+      try {
+        populateCategorySelects();
+        loadDatabaseFromStorage();
+        populateDynamicTeamDatalists();
+
+        const todayIso = getTodayIsoLocal();
+        document.getElementById("quoteDateInput").value = todayIso;
+        document.getElementById("repDateInput").value = todayIso;
+        document.getElementById("repMonthInput").value = todayIso.slice(0, 7);
+        updateReportPeriodBadge();
+        document.getElementById("bubbleTimestamp").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+        resetEnquiryForm();
+        resetServiceForm();
+        loadSampleBuild(true);
+
+        if (restoreTeamSession()) {
+          applySessionUiAndPermissions();
+        } else {
+          refreshAllViews();
+        }
+
+        startCloudAutoPoll();
+        startWeeklyMonday11AmScheduler();
+        if (state.sheetSyncUrl) {
+          pullOpenEnquiriesFromSheet(true);
+        }
+      } catch (err) {
+        console.error("Media Faktory Suite Init Error:", err);
+        showToast("Recovered from a startup data issue. Check console if needed.", "amber");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initApp();
+    });
