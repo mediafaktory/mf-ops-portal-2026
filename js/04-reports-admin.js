@@ -651,7 +651,6 @@
             <div class="flex items-center justify-between pt-2 border-t border-[#334155]">
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="openStaffReportViewModal('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 cursor-pointer" title="View full report details">👁️ View</button>
-                <button type="button" onclick="openSavedStaffReportViewModal('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/45 cursor-pointer">👁️ View</button>
                 <button type="button" onclick="downloadSavedStaffReportPDF('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 border border-sky-500/45 cursor-pointer">📄 PDF</button>
                 <button type="button" onclick="loadSavedReportIntoForm('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0f172a] hover:bg-slate-800 text-slate-200 border border-[#334155] cursor-pointer">
                   ✏️ Edit

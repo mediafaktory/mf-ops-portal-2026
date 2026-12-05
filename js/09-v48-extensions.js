@@ -3,9 +3,11 @@
  * MEDIA FAKTORY V4.9 — STANDALONE DROP-IN EXTENSION MODULE
  * ============================================================================
  *  1. Direct Edit Modal for Pre-Built PC Sets (4. Pre-Built PCs)
- *  2. 1-Click & Bulk Push Pending Enquiries to Google Sheet (1. Enquiries)
- *  3. Repairs & activates Petty Cash, Store Cash & Freelance sub-tabs in Tab 8
- *  4. Mobile-First App UI + Capacitor Android/iOS Native Share & WhatsApp Bridge
+ *  2. 1-Click Push Pending Enquiries to Google Sheet (1. Enquiries)
+ *  3. 1-Click Copy Customer Phone Number across Enquiries & Quotations
+ *  4. 1-Tap Freelance Work-Type Chips (Rate left blank for manual entry)
+ *  5. Initializes & activates Petty Cash, Store Cash & Freelance sub-tabs
+ *  6. Mobile-First App UI + Capacitor Android/iOS Native Bridge
  */
 
 (function () {
@@ -14,6 +16,34 @@
 
   let editingPrebuiltParts = [];
   let activeGeneratorMobPane = "parts";
+
+  // 1-CLICK COPY CUSTOMER PHONE NUMBER
+  window.copyCustomerPhoneNumber = function (rawPhone) {
+    const cleanPhone = String(rawPhone || "").trim();
+    if (!cleanPhone) return;
+    if (typeof copyTextToClipboard === "function") {
+      copyTextToClipboard(cleanPhone, `Copied phone number: ${cleanPhone}`);
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(cleanPhone).then(() => {
+        if (typeof showToast === "function") showToast(`Copied phone number: ${cleanPhone}`, "emerald");
+      }).catch(() => {});
+    }
+  };
+
+  // 1-TAP FREELANCE WORK-TYPE CHIPS (NO PRESET RATE — FOCUSES AMOUNT INPUT)
+  window.selectFreelanceWorkTypePreset = function (workTypeLabel) {
+    const sel = document.getElementById("flWorkTypeInput");
+    if (sel) {
+      const hasOpt = Array.from(sel.options).some(o => o.value === workTypeLabel);
+      if (hasOpt) sel.value = workTypeLabel;
+    }
+    const amtInp = document.getElementById("flAmountInput");
+    if (amtInp) {
+      amtInp.focus();
+      amtInp.select();
+    }
+    if (typeof showToast === "function") showToast(`Selected "${workTypeLabel}" — enter payout amount.`, "emerald");
+  };
 
   // 1. PRE-BUILT PC SET EDITOR MODAL
   function ensurePrebuiltEditModalExists() {
@@ -24,7 +54,7 @@
           <div class="px-5 py-4 border-b border-[#334155] flex items-center justify-between gap-3 bg-[#0f172a]">
             <div class="flex items-center gap-2 min-w-0">
               <span id="pbeBuildNumBadge" class="px-2.5 py-0.5 rounded-md font-mono text-xs font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Build #1</span>
-              <h3 class="text-sm sm:text-base font-bold text-white truncate">✏️ Edit Pre-Built PC Set</h3>
+              <h3 class="text-sm sm:text-base font-bold text-white truncate">Edit Pre-Built PC Set</h3>
             </div>
             <button type="button" onclick="closeModal('prebuiltEditModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer">✕</button>
           </div>
@@ -39,12 +69,12 @@
               <div class="sm:col-span-3">
                 <label class="block font-semibold text-slate-300 mb-1">Use-Case</label>
                 <select id="pbeUseCaseInput" class="w-full bg-[#0f172a] border border-[#334155] focus:border-cyan-400 rounded-xl px-2.5 py-2 text-cyan-200 font-semibold outline-none">
-                  <option value="gaming">🎮 Gaming</option>
-                  <option value="vfx">🎬 VFX &amp; 3D Rendering</option>
-                  <option value="autocad">📐 AutoCAD &amp; Drafting</option>
-                  <option value="editing">📸 Photo / Video Editing</option>
-                  <option value="printing">🖨️ Digital Printing</option>
-                  <option value="office">💼 Office &amp; Everyday</option>
+                  <option value="gaming">Gaming</option>
+                  <option value="vfx">VFX &amp; 3D Rendering</option>
+                  <option value="autocad">AutoCAD &amp; Drafting</option>
+                  <option value="editing">Photo / Video Editing</option>
+                  <option value="printing">Digital Printing</option>
+                  <option value="office">Office &amp; Everyday</option>
                 </select>
               </div>
               <div class="sm:col-span-3">
@@ -62,7 +92,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span class="font-bold text-slate-300 uppercase tracking-wider">Core PC Components (Auto-Sorted Standard Order)</span>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="syncPrebuiltPartsFromMasterPrices()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-bold cursor-pointer">🔄 Refresh Master Prices</button>
+                <button type="button" onclick="syncPrebuiltPartsFromMasterPrices()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-bold cursor-pointer">Refresh Master Prices</button>
                 <button type="button" onclick="addPrebuiltEditRow()" class="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 font-bold cursor-pointer">+ Add Component</button>
               </div>
             </div>
@@ -72,7 +102,7 @@
             <span class="text-[11px] text-slate-400">Updates existing Build # without creating duplicates</span>
             <div class="flex items-center gap-2">
               <button type="button" onclick="closeModal('prebuiltEditModal')" class="px-3.5 py-2 rounded-xl bg-[#1e293b] text-slate-300 border border-[#334155] cursor-pointer">Cancel</button>
-              <button type="button" onclick="savePrebuiltSetEdits()" class="px-4 py-2 rounded-xl font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow cursor-pointer">💾 Save Pre-Built Set</button>
+              <button type="button" onclick="savePrebuiltSetEdits()" class="px-4 py-2 rounded-xl font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow cursor-pointer">Save Pre-Built Set</button>
             </div>
           </div>
         </div>
@@ -203,7 +233,7 @@
     if (typeof refreshAllViews === "function") refreshAllViews();
     if (typeof syncMasterAndPrebuiltsToGoogleSheet === "function") syncMasterAndPrebuiltsToGoogleSheet(true);
     if (typeof closeModal === "function") closeModal("prebuiltEditModal");
-    if (typeof showToast === "function") showToast(`✅ Updated ${set.buildName}!`, "emerald");
+    if (typeof showToast === "function") showToast(`Updated ${set.buildName}!`, "emerald");
   };
 
   if (typeof window.renderPrebuiltSets === "function") {
@@ -224,26 +254,26 @@
         editBtn.type = "button";
         editBtn.className = "v48-edit-pb-btn py-2 px-3 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 transition cursor-pointer shrink-0";
         editBtn.title = "Edit Pre-Built Specs & Pricing";
-        editBtn.textContent = "✏️ Edit";
+        editBtn.textContent = "Edit";
         editBtn.onclick = () => window.openPrebuiltEditModal(setId);
         parentRow.insertBefore(editBtn, loadBtn.nextSibling);
       });
     };
   }
 
-  // 2. 1-CLICK & BULK PUSH PENDING ENQUIRIES TO GOOGLE SHEET
+  // 2. 1-CLICK PUSH PENDING ENQUIRIES TO GOOGLE SHEET
   window.pushSingleEnquiryToSheet = async function (enqId, btnEl) {
     if (!state.sheetSyncUrl) { if (typeof showToast === "function") showToast("Google Sheet Web App URL is not configured.", "amber"); return; }
     const enq = (state.enquiries || []).find(e => e.id === enqId);
     if (!enq) return;
-    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "⏳ Pushing..."; }
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Pushing..."; }
     const ok = typeof syncEnquiryToGoogleSheet === "function" ? await syncEnquiryToGoogleSheet(enq) : false;
     if (ok) {
-      if (typeof showToast === "function") showToast(`✅ Pushed "${enq.customer || enq.phone}" to Google Sheet!`, "emerald");
+      if (typeof showToast === "function") showToast(`Pushed "${enq.customer || enq.phone}" to Google Sheet!`, "emerald");
       if (typeof renderEnquiriesList === "function") renderEnquiriesList();
     } else {
-      if (btnEl) { btnEl.disabled = false; btnEl.textContent = "📤 Push Now"; }
-      if (typeof showToast === "function") showToast("⚠️ Failed to push to Google Sheet. Check internet or Apps Script URL.", "amber");
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Push Now"; }
+      if (typeof showToast === "function") showToast("Failed to push to Google Sheet. Check internet or Apps Script URL.", "amber");
     }
   };
 
@@ -264,7 +294,7 @@
         pushBtn.type = "button";
         pushBtn.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/45 transition cursor-pointer";
         pushBtn.title = "Click to push this enquiry to Google Sheet now";
-        pushBtn.textContent = "📤 Push Now";
+        pushBtn.textContent = "Push Now";
         pushBtn.onclick = () => window.pushSingleEnquiryToSheet(enqId, pushBtn);
         span.replaceWith(pushBtn);
       });
@@ -273,7 +303,7 @@
     };
   }
 
-  // 3. REPAIR & ACTIVATE ALL 4 TAB 8 SUB-TABS (WORK, PETTY, STORECASH, FREELANCE)
+  // 3. INITIALIZE & ACTIVATE ALL 4 TAB 8 SUB-TABS (WORK, PETTY, STORECASH, FREELANCE)
   function ensureAccountsStateAndDomReady() {
     if (typeof state !== "undefined" && state) {
       if (!Array.isArray(state.pettyCash)) { try { state.pettyCash = JSON.parse(localStorage.getItem("mf_ops_petty_cash_v1") || "[]"); } catch { state.pettyCash = []; } }
@@ -323,9 +353,18 @@
     });
 
     try {
-      if (active === "petty" && typeof renderPettyCashLedger === "function") renderPettyCashLedger();
-      if (active === "storecash" && typeof renderStoreCashLedger === "function") renderStoreCashLedger();
-      if (active === "freelance" && typeof renderFreelanceLedger === "function") renderFreelanceLedger();
+      if (active === "petty") {
+        if (typeof initPettyCashForm === "function") initPettyCashForm();
+        if (typeof renderPettyCashLedger === "function") renderPettyCashLedger();
+      }
+      if (active === "storecash") {
+        if (typeof initStoreCashForm === "function") initStoreCashForm();
+        if (typeof renderStoreCashLedger === "function") renderStoreCashLedger();
+      }
+      if (active === "freelance") {
+        if (typeof initFreelanceForm === "function") initFreelanceForm();
+        if (typeof renderFreelanceLedger === "function") renderFreelanceLedger();
+      }
       if (active === "work" && typeof renderStaffReportsList === "function") renderStaffReportsList();
     } catch (err) { console.warn("Sub-tab render recovered:", err); }
   };
@@ -348,17 +387,17 @@
     if (genMain && !document.getElementById("v48GenMobileSwitcher")) {
       const bar = document.createElement("div");
       bar.id = "v48GenMobileSwitcher";
-      bar.className = "lg:hidden col-span-full bg-[#1e293b] border border-[#334155] rounded-2xl p-1.5 flex items-center gap-1.5 shadow-lg sticky top-[54px] z-20";
-      bar.innerHTML = `<button type="button" id="v48GenMobBtn_parts" onclick="setGeneratorMobilePane('parts')" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow cursor-pointer">🛠️ Build Parts</button><button type="button" id="v48GenMobBtn_preview" onclick="setGeneratorMobilePane('preview')" class="flex-1 py-2 rounded-xl text-xs font-semibold text-slate-300 cursor-pointer">👁️ Live Preview &amp; Send</button>`;
+      bar.className = "lg:hidden col-span-full bg-[#1e293b] border border-[#334155] rounded-2xl p-1.5 flex items-center gap-1.5 shadow-lg sticky top-[58px] z-20";
+      bar.innerHTML = `<button type="button" id="v48GenMobBtn_parts" onclick="setGeneratorMobilePane('parts')" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow cursor-pointer">Build Parts</button><button type="button" id="v48GenMobBtn_preview" onclick="setGeneratorMobilePane('preview')" class="flex-1 py-2 rounded-xl text-xs font-semibold text-slate-300 cursor-pointer">Live Preview &amp; Send</button>`;
       genMain.insertBefore(bar, genMain.firstChild);
       window.setGeneratorMobilePane("parts");
     }
     const formSections = [
-      { gridParent: "#workspace_enquiries > .grid.lg\\:grid-cols-12", label: "➕ New Sales Enquiry Form" },
-      { gridParent: "#workspace_service > .grid.lg\\:grid-cols-12", label: "➕ New Service / RMA Job Card" },
-      { gridParent: "#repSubPanel_petty > .grid.lg\\:grid-cols-12", label: "➕ New Petty Cash Voucher" },
-      { gridParent: "#repSubPanel_storecash > .grid.lg\\:grid-cols-12", label: "➕ New Store Cash / Bank Entry" },
-      { gridParent: "#repSubPanel_freelance > .grid.lg\\:grid-cols-12", label: "➕ Log Freelance Work" }
+      { gridParent: "#workspace_enquiries > .grid.lg\\:grid-cols-12", label: "+ New Sales Enquiry Form" },
+      { gridParent: "#workspace_service > .grid.lg\\:grid-cols-12", label: "+ New Service / RMA Job Card" },
+      { gridParent: "#repSubPanel_petty > .grid.lg\\:grid-cols-12", label: "+ New Petty Cash Voucher" },
+      { gridParent: "#repSubPanel_storecash > .grid.lg\\:grid-cols-12", label: "+ New Store Cash / Bank Entry" },
+      { gridParent: "#repSubPanel_freelance > .grid.lg\\:grid-cols-12", label: "+ Log Freelance Work" }
     ];
     formSections.forEach(cfg => {
       const grid = document.querySelector(cfg.gridParent);
@@ -388,7 +427,7 @@
     }
   });
 
-  // 5. CAPACITOR NATIVE ANDROID & IPHONE BRIDGE + DIRECT WHATSAPP DISPATCH
+  // 5. CAPACITOR NATIVE ANDROID & IPHONE BRIDGE
   const Cap = window.Capacitor;
   const isNative = Boolean(Cap && typeof Cap.isNativePlatform === "function" && Cap.isNativePlatform());
   window.MFNative = {
@@ -402,15 +441,6 @@
         try { await navigator.share({ title, text }); return true; } catch (e) {}
       }
       return false;
-    },
-    openWhatsAppChat(rawPhone, text) {
-      const digits = String(rawPhone || "").replace(/\D/g, "");
-      const waPhone = digits.length === 10 ? "91" + digits : digits;
-      const encoded = encodeURIComponent(text || "");
-      const url = waPhone.length >= 11
-        ? `https://wa.me/${waPhone}?text=${encoded}`
-        : `https://wa.me/?text=${encoded}`;
-      window.open(url, "_blank", "noopener");
     }
   };
 

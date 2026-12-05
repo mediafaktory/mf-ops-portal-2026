@@ -737,6 +737,9 @@
       state.serviceTickets = [];
       state.buildOrders = [];
       state.staffReports = [];
+      state.pettyCash = [];
+      state.storeCash = [];
+      state.freelanceWork = [];
       state.savedQuotes = [];
       state.prebuiltSets = [];
       state.masterItems = [];
@@ -789,12 +792,12 @@
     }
 
     function updateMobileBottomNavActive(tabName) {
-      const primaryTabs = new Set(["enquiries", "generator", "service", "reports"]);
+      const primaryTabs = new Set(["enquiries", "generator", "prebuilts", "service"]);
       const activeKey = primaryTabs.has(tabName) ? tabName : "more";
       document.querySelectorAll(".mob-nav-btn").forEach(btn => {
         const isAct = btn.id === "mobTabBtn_" + activeKey;
-        btn.className = "mob-nav-btn relative flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer transition " +
-          (isAct ? "text-emerald-300 font-bold bg-emerald-500/10" : "text-slate-400 font-semibold");
+        btn.className = "mob-nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl cursor-pointer transition " +
+          (isAct ? "bg-sky-500/15 text-sky-400 font-semibold" : "text-slate-400 font-medium");
       });
     }
     function updateMobileBottomNavBadges() {

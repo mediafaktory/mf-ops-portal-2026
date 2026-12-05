@@ -564,7 +564,7 @@
             <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm font-bold text-white">${tempIcon} ${escapeHtml(e.customer || "Unnamed Lead")}</span>
-                ${e.phone ? `<span class="text-xs font-mono text-emerald-300 bg-[#0f172a] px-2 py-0.5 rounded-md border border-[#334155]">${escapeHtml(e.phone)}</span>` : ""}
+                ${e.phone ? `<button type="button" onclick="copyCustomerPhoneNumber('${escapeHtml(e.phone)}')" title="Click to copy customer phone number" class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-300 bg-[#0f172a] hover:bg-emerald-950/60 px-2.5 py-0.5 rounded-md border border-[#334155] hover:border-emerald-500/50 cursor-pointer transition"><svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg><span>${escapeHtml(e.phone)}</span></button>` : ""}
                 ${e.city ? `<span class="text-[11px] text-slate-400">📍 ${escapeHtml(e.city)}</span>` : ""}
               </div>
               <div class="flex items-center gap-2">
