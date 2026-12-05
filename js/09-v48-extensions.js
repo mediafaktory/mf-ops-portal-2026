@@ -303,14 +303,704 @@
     };
   }
 
-  // 3. INITIALIZE & ACTIVATE ALL 4 TAB 8 SUB-TABS (WORK, PETTY, STORECASH, FREELANCE)
+ // ... existing code ...
+  // 3. COMPLETE PETTY CASH, STORE CASH & FREELANCE CONTROLLER (V4.9.6 SELF-CONTAINED OVERRIDE)
+  const V496_PC_EXPENSE_CATS = [
+    "Courier / Shipping", "Tea / Refreshments", "Local Transport / Fuel",
+    "Office Supplies / Stationery", "Spares / Consumables",
+    "Utilities / Internet / EB", "Staff Advance", "Misc / Other"
+  ];
+  const V496_PC_LOAD_CATS = [
+    "Cash Float Top-Up (Admin)", "GPay Transfer to Athulya", "Store Cash Transfer",
+    "Bank ATM Withdrawal", "Opening Balance", "Other Cash In"
+  ];
+
   function ensureAccountsStateAndDomReady() {
     if (typeof state !== "undefined" && state) {
-      if (!Array.isArray(state.pettyCash)) { try { state.pettyCash = JSON.parse(localStorage.getItem("mf_ops_petty_cash_v1") || "[]"); } catch { state.pettyCash = []; } }
-      if (!Array.isArray(state.storeCash)) { try { state.storeCash = JSON.parse(localStorage.getItem("mf_ops_store_cash_v1") || "[]"); } catch { state.storeCash = []; } }
-      if (!Array.isArray(state.freelanceWork)) { try { state.freelanceWork = JSON.parse(localStorage.getItem("mf_ops_freelance_work_v1") || "[]"); } catch { state.freelanceWork = []; } }
+      if (!Array.isArray(state.pettyCash)) {
+        try { state.pettyCash = JSON.parse(localStorage.getItem("mf_ops_petty_cash_v1") || "[]"); } catch { state.pettyCash = []; }
+      }
+      if (!Array.isArray(state.storeCash)) {
+        try { state.storeCash = JSON.parse(localStorage.getItem("mf_ops_store_cash_v1") || "[]"); } catch { state.storeCash = []; }
+      }
+      if (!Array.isArray(state.freelanceWork)) {
+        try { state.freelanceWork = JSON.parse(localStorage.getItem("mf_ops_freelance_work_v1") || "[]"); } catch { state.freelanceWork = []; }
+      }
     }
   }
+
+  function v496Today() {
+    if (typeof getTodayIsoLocal === "function") return getTodayIsoLocal();
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function v496Esc(s) {
+    if (typeof escapeHtml === "function") return escapeHtml(s);
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function v496Fmt(n) {
+    if (typeof formatINR === "function") return formatINR(n);
+    return (Number(n) || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+  }
+
+  function v496CanManageAccounts() {
+    if (typeof canManagePettyCashAdmin === "function") return canManagePettyCashAdmin();
+    if (typeof isAdminUser === "function") return isAdminUser();
+    return true;
+  }
+
+  function v496NormPettyAcc(rawVal) {
+    const s = String(rawVal || "").trim().toUpperCase();
+    if (s === "ATHULYA_GPAY" || s.includes("GPAY") || s.includes("GOOGLE PAY")) return "ATHULYA_GPAY";
+    if (s === "COUNTER_CASH" || s.includes("COUNTER") || s.includes("CASH BOX")) return "COUNTER_CASH";
+    if (s === "STAFF_POCKET" || s.includes("POCKET") || s.includes("REIMBURSE")) return "STAFF_POCKET";
+    return "COUNTER_CASH";
+  }
+
+  function v496PettyAccLabel(code) {
+    const c = v496NormPettyAcc(code);
+    if (c === "ATHULYA_GPAY") return "Athulya GPay Petty";
+    if (c === "STAFF_POCKET") return "Staff Own Pocket";
+    return "Counter Petty Cash Box";
+  }
+
+  function v496NextVoucherNo() {
+    ensureAccountsStateAndDomReady();
+    const yr = String(new Date().getFullYear());
+    const prefix = `MF-VCH-${yr}-`;
+    let maxSeq = 0;
+    (state.pettyCash || []).forEach(p => {
+      const v = String(p.voucher || "");
+      if (v.startsWith(prefix)) {
+        const n = parseInt(v.slice(prefix.length), 10);
+        if (!isNaN(n) && n > maxSeq) maxSeq = n;
+      }
+    });
+    return `${prefix}${String(maxSeq + 1).padStart(3, "0")}`;
+  }
+
+  function v496NextStoreCashRef() {
+    ensureAccountsStateAndDomReady();
+    const yr = String(new Date().getFullYear());
+    const prefix = `MF-CSH-${yr}-`;
+    let maxSeq = 0;
+    (state.storeCash || []).forEach(c => {
+      const r = String(c.refNo || "");
+      if (r.startsWith(prefix)) {
+        const n = parseInt(r.slice(prefix.length), 10);
+        if (!isNaN(n) && n > maxSeq) maxSeq = n;
+      }
+    });
+    return `${prefix}${String(maxSeq + 1).padStart(3, "0")}`;
+  }
+
+  // --- A. PETTY CASH & GPAY HANDLERS ---
+  window.syncPettyCashRoleUI = function () {
+    const canLoad = v496CanManageAccounts();
+    const loadBtn = document.getElementById("pcModeBtn_LOAD");
+    if (loadBtn) loadBtn.classList.toggle("opacity-50", !canLoad);
+  };
+
+  window.refreshNextVoucherInput = function () {
+    const inp = document.getElementById("pcVoucherInput");
+    if (inp) inp.value = v496NextVoucherNo();
+  };
+
+  window.setPettyCashMode = function (type) {
+    const mode = type === "LOAD" ? "LOAD" : "EXPENSE";
+    if (mode === "LOAD" && !v496CanManageAccounts()) {
+      if (typeof showToast === "function") showToast("Only Admin or Accounts (Athulya) can load petty cash.", "amber");
+      return;
+    }
+    const typeInp = document.getElementById("pcEntryTypeInput");
+    if (typeInp) typeInp.value = mode;
+
+    const catSel = document.getElementById("pcCategoryInput");
+    const catLbl = document.getElementById("pcCategoryLabel");
+    const list = mode === "LOAD" ? V496_PC_LOAD_CATS : V496_PC_EXPENSE_CATS;
+    if (catSel) catSel.innerHTML = list.map(c => `<option value="${v496Esc(c)}">${v496Esc(c)}</option>`).join("");
+    if (catLbl) catLbl.textContent = mode === "LOAD" ? "Load Source / Category" : "Expense Category";
+
+    const loadRow = document.getElementById("pcLoadAccountRow");
+    const expRow = document.getElementById("pcExpenseSourceRow");
+    const descLbl = document.getElementById("pcDescLabel");
+    const submitBtn = document.getElementById("pcSubmitBtn");
+    if (loadRow) loadRow.classList.toggle("hidden", mode !== "LOAD");
+    if (expRow) expRow.classList.toggle("hidden", mode === "LOAD");
+    if (descLbl) descLbl.textContent = mode === "LOAD" ? "Load Reference / Notes *" : "Paid To / Expense Details *";
+    if (submitBtn) {
+      submitBtn.textContent = mode === "LOAD" ? "+ Record Petty / GPay Load" : "- Submit Expense Voucher";
+      submitBtn.className = mode === "LOAD"
+        ? "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer"
+        : "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer";
+    }
+    const expBtn = document.getElementById("pcModeBtn_EXPENSE");
+    const loadBtn = document.getElementById("pcModeBtn_LOAD");
+    if (expBtn) expBtn.className = mode === "EXPENSE" ? "py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow cursor-pointer transition" : "py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition";
+    if (loadBtn) loadBtn.className = mode === "LOAD" ? "py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow cursor-pointer transition" : "py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition";
+  };
+  window.setPettyCashEntryType = window.setPettyCashMode;
+
+  window.initPettyCashForm = function () {
+    const dInp = document.getElementById("pcDateInput");
+    if (dInp && !dInp.value) dInp.value = v496Today();
+    const pInp = document.getElementById("pcPaidByInput");
+    if (pInp && !pInp.value && typeof currentUser !== "undefined" && currentUser) pInp.value = currentUser.displayName;
+    window.syncPettyCashRoleUI();
+    window.setPettyCashMode(document.getElementById("pcEntryTypeInput")?.value || "EXPENSE");
+    window.refreshNextVoucherInput();
+  };
+
+  window.savePettyCashEntry = function () {
+    ensureAccountsStateAndDomReady();
+    const type = document.getElementById("pcEntryTypeInput")?.value || "EXPENSE";
+    const dateIso = document.getElementById("pcDateInput")?.value || v496Today();
+    const branch = document.getElementById("pcBranchInput")?.value || "Calicut";
+    const category = document.getElementById("pcCategoryInput")?.value || "Misc / Other";
+    const amount = Math.max(0, parseFloat(document.getElementById("pcAmountInput")?.value) || 0);
+    const description = (document.getElementById("pcDescInput")?.value || "").trim();
+
+    if (amount <= 0 || !description) {
+      if (typeof showToast === "function") showToast("Enter a valid amount and description!", "amber");
+      return;
+    }
+
+    const activeName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.displayName : "Staff";
+    let paidByStaff = (document.getElementById("pcPaidByInput")?.value || "").trim() || activeName;
+    let srcCode = "COUNTER_CASH";
+    if (type === "LOAD") {
+      srcCode = document.getElementById("pcLoadAccountInput")?.value || "COUNTER_CASH";
+      paidByStaff = activeName;
+    } else {
+      srcCode = document.getElementById("pcPaymentSourceInput")?.value || document.getElementById("pcSourceInput")?.value || "STAFF_POCKET";
+    }
+
+    const voucher = v496NextVoucherNo();
+    const accCode = v496NormPettyAcc(srcCode);
+    const isOwnPocket = accCode === "STAFF_POCKET";
+    const entry = {
+      id: "pc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      type, dateIso, branch, category, amount, paidByStaff,
+      paymentSource: v496PettyAccLabel(accCode),
+      accountCode: accCode,
+      description, voucher,
+      reimbursed: type === "LOAD" ? true : !isOwnPocket,
+      settledVia: type === "LOAD" ? "" : (isOwnPocket ? "" : v496PettyAccLabel(accCode)),
+      settledBy: "", settledAt: "",
+      enteredBy: activeName,
+      updatedAt: Date.now()
+    };
+
+    state.pettyCash.unshift(entry);
+    if (typeof persistDatabaseToStorage === "function") persistDatabaseToStorage();
+    const amtEl = document.getElementById("pcAmountInput"); if (amtEl) amtEl.value = "";
+    const descEl = document.getElementById("pcDescInput"); if (descEl) descEl.value = "";
+    window.refreshNextVoucherInput();
+    window.renderPettyCashLedger();
+
+    if (state.sheetSyncUrl) {
+      fetch(state.sheetSyncUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertPettyCash", entry })
+      }).catch(() => {});
+    }
+    if (typeof showToast === "function") showToast(`Saved ${voucher} (₹${v496Fmt(amount)})!`, "emerald");
+  };
+
+  window.togglePettyCashReimbursed = function (id, settleMode = "Counter Petty Cash Box") {
+    if (!v496CanManageAccounts()) {
+      if (typeof showToast === "function") showToast("Only Admin or Accounts (Athulya) can mark vouchers paid.", "amber");
+      return;
+    }
+    ensureAccountsStateAndDomReady();
+    const item = (state.pettyCash || []).find(x => x.id === id);
+    if (!item) return;
+    item.reimbursed = !item.reimbursed;
+    item.settledVia = item.reimbursed ? settleMode : "";
+    item.settledBy = item.reimbursed ? ((typeof currentUser !== "undefined" && currentUser) ? currentUser.displayName : "Accounts") : "";
+    item.settledAt = item.reimbursed ? v496Today() : "";
+    item.updatedAt = Date.now();
+    if (typeof persistDatabaseToStorage === "function") persistDatabaseToStorage();
+    window.renderPettyCashLedger();
+    if (state.sheetSyncUrl) {
+      fetch(state.sheetSyncUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertPettyCash", entry: item })
+      }).catch(() => {});
+    }
+    if (typeof showToast === "function") showToast(item.reimbursed ? `Marked ${item.voucher} PAID!` : `Marked ${item.voucher} UNPAID.`, "emerald");
+  };
+
+  window.deletePettyCashEntry = function (id) {
+    if (!v496CanManageAccounts()) return;
+    ensureAccountsStateAndDomReady();
+    if (typeof recordDeletedId === "function") recordDeletedId(id);
+    state.pettyCash = (state.pettyCash || []).filter(x => x.id !== id);
+    if (typeof saveLocalOnly === "function") saveLocalOnly();
+    window.renderPettyCashLedger();
+    window.refreshNextVoucherInput();
+    if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud();
+    if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("PETTY_CASH", id);
+    if (typeof showToast === "function") showToast("Petty cash entry deleted.", "amber");
+  };
+
+  window.renderPettyCashLedger = function () {
+    ensureAccountsStateAndDomReady();
+    const list = state.pettyCash || [];
+    let boxBal = 0, gpayBal = 0, unpaidStaff = 0, totalLoaded = 0, totalSpent = 0, unpaidCount = 0;
+
+    list.forEach(p => {
+      const amt = Number(p.amount) || 0;
+      const acc = v496NormPettyAcc(p.accountCode || p.paymentSource || p.category);
+      const settledAcc = p.settledVia ? v496NormPettyAcc(p.settledVia) : acc;
+      if (p.type === "LOAD") {
+        totalLoaded += amt;
+        if (acc === "ATHULYA_GPAY") gpayBal += amt;
+        else boxBal += amt;
+      } else {
+        totalSpent += amt;
+        if (!p.reimbursed) { unpaidStaff += amt; unpaidCount++; }
+        else if (settledAcc === "ATHULYA_GPAY") gpayBal -= amt;
+        else boxBal -= amt;
+      }
+    });
+
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt("pcKpiBalance", `₹${v496Fmt(boxBal)}`);
+    setTxt("pcKpiGpayBalance", `₹${v496Fmt(gpayBal)}`);
+    setTxt("pcKpiPendingReimb", `₹${v496Fmt(unpaidStaff)}`);
+    setTxt("pcKpiLoaded", `₹${v496Fmt(totalLoaded)}`);
+    setTxt("pcKpiSpent", `₹${v496Fmt(totalSpent)}`);
+    setTxt("pettyUnpaidCountBadge", String(unpaidCount));
+
+    const accFilter = document.getElementById("pcFilterAccount")?.value || "ALL";
+    const typeFilter = document.getElementById("pcFilterType")?.value || "ALL";
+    const brFilter = document.getElementById("pcFilterBranch")?.value || "ALL";
+    const moFilter = document.getElementById("pcFilterMonth")?.value || "";
+
+    const filtered = list.filter(p => {
+      const acc = v496NormPettyAcc(p.accountCode || p.paymentSource || p.category);
+      if (accFilter !== "ALL" && acc !== accFilter) return false;
+      if (brFilter !== "ALL" && p.branch !== brFilter) return false;
+      if (moFilter && !String(p.dateIso || "").startsWith(moFilter)) return false;
+      if (typeFilter === "UNPAID" && (p.type === "LOAD" || p.reimbursed)) return false;
+      if (typeFilter === "PAID" && (p.type === "LOAD" || !p.reimbursed)) return false;
+      if (typeFilter === "LOAD" && p.type !== "LOAD") return false;
+      if (typeFilter === "EXPENSE" && p.type === "LOAD") return false;
+      return true;
+    });
+
+    const canManage = v496CanManageAccounts();
+    const tbody = document.getElementById("pettyCashTableBody");
+    if (!tbody) return;
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No petty cash vouchers match this filter.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(p => {
+      const isLoad = p.type === "LOAD";
+      const settleBtns = (!isLoad && canManage) ? (p.reimbursed
+        ? `<button type="button" onclick="togglePettyCashReimbursed('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-pointer">Paid</button>`
+        : `<div class="inline-flex items-center gap-1"><button type="button" onclick="togglePettyCashReimbursed('${p.id}', 'Counter Petty Cash Box')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer">Pay Cash</button><button type="button" onclick="togglePettyCashReimbursed('${p.id}', 'Athulya GPay Petty Account')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer">Pay GPay</button></div>`)
+        : (!isLoad ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${p.reimbursed ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${p.reimbursed ? "Paid" : "Unpaid"}</span>` : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">LOAD</span>`);
+      const delBtn = canManage ? `<button type="button" onclick="deletePettyCashEntry('${p.id}')" class="p-1 rounded bg-[#1e293b] text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer" title="Delete">✕</button>` : "";
+
+      return `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="py-2.5 px-2 whitespace-nowrap"><div class="font-mono font-bold text-amber-300">${v496Esc(p.voucher || "")}</div><div class="text-[10px] text-slate-400 font-mono">${v496Esc(p.dateIso || "")} • ${v496Esc(p.branch || "")}</div></td>
+          <td class="py-2.5 px-2"><div class="font-semibold text-white">${v496Esc(p.paidByStaff || "")}</div><div class="text-[10px] text-slate-400">${v496Esc(v496PettyAccLabel(p.accountCode || p.paymentSource))}</div></td>
+          <td class="py-2.5 px-2"><div class="text-white font-medium">${v496Esc(p.description || "")}</div><div class="text-[10px] text-slate-400">${v496Esc(p.category || "")}</div></td>
+          <td class="py-2.5 px-2 text-right font-mono font-extrabold whitespace-nowrap ${isLoad ? "text-emerald-300" : "text-rose-300"}">${isLoad ? "+" : "-"}₹${v496Fmt(p.amount)}</td>
+          <td class="py-2.5 px-2 text-center whitespace-nowrap">${settleBtns}</td>
+          <td class="py-2.5 px-2 text-right whitespace-nowrap">${delBtn}</td>
+        </tr>
+      `;
+    }).join("");
+  };
+
+  // --- B. STORE CASH & BANK DEPOSIT HANDLERS ---
+  window.toggleStoreCashAutoPetty = function () {
+    const purp = document.getElementById("scPurposeInput")?.value || "";
+    const wrap = document.getElementById("scAutoPettyWrap");
+    if (wrap) wrap.classList.toggle("hidden", purp !== "Transfer to Counter Petty Cash");
+  };
+
+  window.setStoreCashMode = function (type) {
+    const mode = ["CASH_IN", "BANK_DEPOSIT", "CASH_OUT"].includes(type) ? type : "CASH_IN";
+    const typeInp = document.getElementById("scEntryTypeInput");
+    if (typeInp) typeInp.value = mode;
+
+    const lbl = document.getElementById("scPartyLabel");
+    const partyInp = document.getElementById("scPartyInput");
+    const billLbl = document.getElementById("scBillRefLabel");
+    const purpRow = document.getElementById("scPurposeRow");
+    const submitBtn = document.getElementById("scSubmitBtn");
+
+    if (lbl) lbl.textContent = mode === "BANK_DEPOSIT" ? "Bank Name *" : (mode === "CASH_OUT" ? "Paid To / Recipient *" : "Customer Name *");
+    if (partyInp) partyInp.placeholder = mode === "BANK_DEPOSIT" ? "e.g., Canara Bank Chalappuram" : (mode === "CASH_OUT" ? "e.g., Counter Petty Cash / Supplier" : "e.g., Mr. Rahul / Walk-In");
+    if (billLbl) billLbl.textContent = mode === "BANK_DEPOSIT" ? "Deposit Slip / Ref #" : "Bill / Quote / Slip #";
+    if (purpRow) purpRow.classList.toggle("hidden", mode !== "CASH_OUT");
+
+    if (submitBtn) {
+      if (mode === "CASH_IN") {
+        submitBtn.textContent = "Record Customer Cash Received";
+        submitBtn.className = "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer";
+      } else if (mode === "BANK_DEPOSIT") {
+        submitBtn.textContent = "Record Bank Cash Deposit";
+        submitBtn.className = "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition cursor-pointer";
+      } else {
+        submitBtn.textContent = "Record Counter Cash Out / Transfer";
+        submitBtn.className = "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shadow transition cursor-pointer";
+      }
+    }
+
+    ["CASH_IN", "BANK_DEPOSIT", "CASH_OUT"].forEach(t => {
+      const b = document.getElementById("scModeBtn_" + t);
+      if (!b) return;
+      b.className = t === mode
+        ? (t === "CASH_IN" ? "py-2 rounded-lg text-[11px] font-bold bg-emerald-600 text-white shadow cursor-pointer"
+          : (t === "BANK_DEPOSIT" ? "py-2 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow cursor-pointer"
+            : "py-2 rounded-lg text-[11px] font-bold bg-amber-600 text-white shadow cursor-pointer"))
+        : "py-2 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer";
+    });
+    window.toggleStoreCashAutoPetty();
+  };
+  window.setStoreCashType = window.setStoreCashMode;
+
+  window.initStoreCashForm = function () {
+    const dInp = document.getElementById("scDateInput");
+    if (dInp && !dInp.value) dInp.value = v496Today();
+    const refInp = document.getElementById("scRefInput");
+    if (refInp) refInp.value = v496NextStoreCashRef();
+    const hInp = document.getElementById("scHandledByInput");
+    if (hInp && !hInp.value && typeof currentUser !== "undefined" && currentUser) hInp.value = currentUser.displayName;
+    window.setStoreCashMode(document.getElementById("scEntryTypeInput")?.value || "CASH_IN");
+  };
+
+  window.saveStoreCashEntry = function () {
+    ensureAccountsStateAndDomReady();
+    const type = document.getElementById("scEntryTypeInput")?.value || "CASH_IN";
+    const dateIso = document.getElementById("scDateInput")?.value || v496Today();
+    const branch = document.getElementById("scBranchInput")?.value || "Calicut";
+    const party = (document.getElementById("scPartyInput")?.value || "").trim();
+    const amount = Math.max(0, parseFloat(document.getElementById("scAmountInput")?.value) || 0);
+    const billRef = (document.getElementById("scBillRefInput")?.value || "").trim();
+    const purpose = type === "CASH_IN"
+      ? "Customer Cash Sale"
+      : (type === "BANK_DEPOSIT" ? "Bank Deposit" : (document.getElementById("scPurposeInput")?.value || "Direct Store Expense"));
+    const activeName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.displayName : "Staff";
+    const handledBy = (document.getElementById("scHandledByInput")?.value || "").trim() || activeName;
+    const notes = (document.getElementById("scNotesInput")?.value || "").trim();
+
+    if (!party || amount <= 0) {
+      if (typeof showToast === "function") showToast("Enter customer/bank name and a valid amount!", "amber");
+      return;
+    }
+
+    const refNo = v496NextStoreCashRef();
+    const entry = {
+      id: "sc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      refNo, dateIso, branch, type, party, billRef, purpose, handledBy, notes, amount,
+      updatedAt: Date.now()
+    };
+    state.storeCash.unshift(entry);
+
+    let linkedPcEntry = null;
+    const autoAddPetty = document.getElementById("scAutoAddToPettyToggle")?.checked !== false;
+    if (type === "CASH_OUT" && purpose === "Transfer to Counter Petty Cash" && autoAddPetty) {
+      linkedPcEntry = {
+        id: "pc_" + (Date.now() + 1) + "_" + Math.random().toString(36).slice(2, 6),
+        type: "LOAD", dateIso, branch, category: "Store Cash Transfer", amount,
+        paidByStaff: handledBy, paymentSource: "Counter Petty Cash Box", accountCode: "COUNTER_CASH",
+        description: `Transferred from Store Cash (${refNo}) — ${party}`,
+        voucher: v496NextVoucherNo(), reimbursed: true, settledVia: "", settledBy: "", settledAt: "",
+        enteredBy: handledBy, updatedAt: Date.now()
+      };
+      state.pettyCash.unshift(linkedPcEntry);
+    }
+
+    if (typeof persistDatabaseToStorage === "function") persistDatabaseToStorage();
+    ["scPartyInput", "scAmountInput", "scBillRefInput", "scNotesInput"].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = "";
+    });
+    window.initStoreCashForm();
+    window.renderStoreCashLedger();
+    if (linkedPcEntry) window.renderPettyCashLedger();
+
+    if (state.sheetSyncUrl) {
+      fetch(state.sheetSyncUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertStoreCash", entry })
+      }).catch(() => {});
+      if (linkedPcEntry) {
+        fetch(state.sheetSyncUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertPettyCash", entry: linkedPcEntry })
+        }).catch(() => {});
+      }
+    }
+    if (typeof showToast === "function") {
+      showToast(linkedPcEntry ? `Saved ${refNo} & credited ₹${v496Fmt(amount)} to Counter Petty Cash!` : `Saved ${refNo} (₹${v496Fmt(amount)})!`, "emerald");
+    }
+  };
+
+  window.deleteStoreCashEntry = function (id) {
+    if (!v496CanManageAccounts()) return;
+    ensureAccountsStateAndDomReady();
+    if (typeof recordDeletedId === "function") recordDeletedId(id);
+    state.storeCash = (state.storeCash || []).filter(x => x.id !== id);
+    if (typeof saveLocalOnly === "function") saveLocalOnly();
+    window.renderStoreCashLedger();
+    if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud();
+    if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("STORE_CASH", id);
+    if (typeof showToast === "function") showToast("Store cash entry deleted.", "amber");
+  };
+
+  window.renderStoreCashLedger = function () {
+    ensureAccountsStateAndDomReady();
+    const list = state.storeCash || [];
+    let cashIn = 0, bankDep = 0, cashOut = 0;
+    list.forEach(c => {
+      const a = Number(c.amount) || 0;
+      if (c.type === "CASH_IN") cashIn += a;
+      else if (c.type === "BANK_DEPOSIT") bankDep += a;
+      else cashOut += a;
+    });
+    const netDrawer = cashIn - bankDep - cashOut;
+
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt("scKpiDrawer", `₹${v496Fmt(netDrawer)}`);
+    setTxt("scKpiCashIn", `₹${v496Fmt(cashIn)}`);
+    setTxt("scKpiDeposited", `₹${v496Fmt(bankDep)}`);
+    setTxt("scKpiCashOut", `₹${v496Fmt(cashOut)}`);
+    setTxt("storeCashBalanceBadge", `₹${v496Fmt(netDrawer)}`);
+
+    const typeFilter = document.getElementById("scFilterType")?.value || "ALL";
+    const brFilter = document.getElementById("scFilterBranch")?.value || "ALL";
+    const moFilter = document.getElementById("scFilterMonth")?.value || "";
+    const filtered = list.filter(c =>
+      (typeFilter === "ALL" || c.type === typeFilter) &&
+      (brFilter === "ALL" || c.branch === brFilter) &&
+      (!moFilter || String(c.dateIso || "").startsWith(moFilter))
+    );
+
+    const canManage = v496CanManageAccounts();
+    const tbody = document.getElementById("storeCashTableBody");
+    if (!tbody) return;
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No store cash entries recorded for this filter.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(c => {
+      const isIn = c.type === "CASH_IN";
+      const typeBadge = isIn
+        ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">CASH IN</span>`
+        : (c.type === "BANK_DEPOSIT"
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300">BANK DEP</span>`
+          : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300">CASH OUT</span>`);
+      const delBtn = canManage ? `<button type="button" onclick="deleteStoreCashEntry('${c.id}')" class="p-1 rounded bg-[#1e293b] text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer" title="Delete">✕</button>` : "";
+      return `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="py-2.5 px-2 whitespace-nowrap"><div class="font-mono font-bold text-cyan-300">${v496Esc(c.refNo || "")}</div><div class="text-[10px] text-slate-400 font-mono">${v496Esc(c.dateIso || "")}</div></td>
+          <td class="py-2.5 px-2 whitespace-nowrap">${typeBadge}<div class="text-[10px] text-slate-400 mt-0.5">${v496Esc(c.branch || "")} • ${v496Esc(c.handledBy || "")}</div></td>
+          <td class="py-2.5 px-2"><div class="font-semibold text-white">${v496Esc(c.party || "")}</div><div class="text-[10px] text-slate-400">${v496Esc(c.purpose || "")}${c.billRef ? " • Ref: " + v496Esc(c.billRef) : ""}${c.notes ? " • " + v496Esc(c.notes) : ""}</div></td>
+          <td class="py-2.5 px-2 text-right font-mono font-extrabold whitespace-nowrap ${isIn ? "text-emerald-300" : "text-amber-300"}">${isIn ? "+" : "-"}₹${v496Fmt(c.amount)}</td>
+          <td class="py-2.5 px-2 text-right whitespace-nowrap">${delBtn}</td>
+        </tr>
+      `;
+    }).join("");
+  };
+
+  window.exportStoreCashCSV = function () {
+    ensureAccountsStateAndDomReady();
+    const headers = ["Ref #", "Date", "Branch", "Type", "Party / Bank", "Bill / Slip #", "Purpose", "Handled By", "Notes", "Amount"];
+    const rows = (state.storeCash || []).map(c => [c.refNo, c.dateIso, c.branch, c.type, c.party, c.billRef, c.purpose, c.handledBy, c.notes, c.type === "CASH_IN" ? c.amount : -c.amount]);
+    if (typeof downloadCSVFile === "function") downloadCSVFile(`Media_Faktory_Store_Cash_${v496Today()}.csv`, headers, rows);
+  };
+
+  // --- C. FREELANCE WORK & WEEKLY PAYOUTS HANDLERS ---
+  window.initFreelanceForm = function () {
+    const dInp = document.getElementById("flDateInput");
+    if (dInp && !dInp.value) dInp.value = v496Today();
+    const tInp = document.getElementById("flTechInput");
+    if (tInp && typeof currentUser !== "undefined" && currentUser && (currentUser.displayName === "Rijil" || currentUser.displayName === "Rinoj")) {
+      tInp.value = currentUser.displayName;
+    }
+  };
+
+  window.syncStoreCashAndFreelanceUI = function () {
+    window.initStoreCashForm();
+    window.initFreelanceForm();
+  };
+
+  window.saveFreelanceWorkEntry = function () {
+    ensureAccountsStateAndDomReady();
+    const tech = document.getElementById("flTechInput")?.value || "Rijil";
+    const dateIso = document.getElementById("flDateInput")?.value || v496Today();
+    const workType = document.getElementById("flWorkTypeInput")?.value || "Custom PC Assembly";
+    const amount = Math.max(0, parseFloat(document.getElementById("flAmountInput")?.value) || 0);
+    const branch = document.getElementById("flBranchInput")?.value || "Calicut";
+    const customerRef = (document.getElementById("flCustomerRefInput")?.value || document.getElementById("flCustRefInput")?.value || "").trim();
+    const details = (document.getElementById("flDetailsInput")?.value || "").trim();
+
+    if (amount <= 0 || !details) {
+      if (typeof showToast === "function") showToast("Enter a valid payout amount and work details!", "amber");
+      return;
+    }
+
+    const entry = {
+      id: "fl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      dateIso, tech, branch, workType, customerRef, details, amount,
+      status: "UNPAID", payoutBatchId: "", paymentMode: "", utrRef: "", paidDate: "",
+      enteredBy: (typeof currentUser !== "undefined" && currentUser) ? currentUser.displayName : tech,
+      updatedAt: Date.now()
+    };
+
+    state.freelanceWork.unshift(entry);
+    if (typeof persistDatabaseToStorage === "function") persistDatabaseToStorage();
+    ["flAmountInput", "flCustomerRefInput", "flCustRefInput", "flDetailsInput"].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = "";
+    });
+    window.renderFreelanceLedger();
+
+    if (state.sheetSyncUrl) {
+      fetch(state.sheetSyncUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertFreelanceWork", entry })
+      }).catch(() => {});
+    }
+    if (typeof showToast === "function") showToast(`Logged ₹${v496Fmt(amount)} freelance job for ${tech}!`, "emerald");
+  };
+  window.saveFreelanceEntry = window.saveFreelanceWorkEntry;
+
+  window.openFreelanceSettlePrompt = function (techName) {
+    if (!v496CanManageAccounts()) {
+      if (typeof showToast === "function") showToast("Only Admin or Accounts (Athulya) can settle freelance payouts.", "amber");
+      return;
+    }
+    ensureAccountsStateAndDomReady();
+    const unpaid = (state.freelanceWork || []).filter(f => f.tech === techName && f.status !== "PAID");
+    if (unpaid.length === 0) {
+      if (typeof showToast === "function") showToast(`No unpaid jobs pending for ${techName}.`, "amber");
+      return;
+    }
+    const totalPaid = unpaid.reduce((s, f) => s + (Number(f.amount) || 0), 0);
+    const batchId = `MF-PAY-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
+    const paidDate = v496Today();
+
+    unpaid.forEach(f => {
+      f.status = "PAID";
+      f.payoutBatchId = batchId;
+      f.paymentMode = "Bank Transfer / UPI";
+      f.paidDate = paidDate;
+      f.updatedAt = Date.now();
+      if (state.sheetSyncUrl) {
+        fetch(state.sheetSyncUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertFreelanceWork", entry: f })
+        }).catch(() => {});
+      }
+    });
+
+    if (typeof persistDatabaseToStorage === "function") persistDatabaseToStorage();
+    window.renderFreelanceLedger();
+    if (typeof copyTextToClipboard === "function") {
+      copyTextToClipboard(
+        `*Media Faktory — Freelance Payout Receipt*\n*Technician:* ${techName}\n*Batch ID:* ${batchId}\n*Jobs Settled:* ${unpaid.length}\n*Total Paid:* ₹${v496Fmt(totalPaid)}/-\n*Date:* ${paidDate}`,
+        `Settled ₹${v496Fmt(totalPaid)} (${unpaid.length} jobs) for ${techName} & copied WhatsApp receipt!`
+      );
+    } else if (typeof showToast === "function") {
+      showToast(`Settled ₹${v496Fmt(totalPaid)} for ${techName}!`, "emerald");
+    }
+  };
+  window.settleFreelanceTechAll = window.openFreelanceSettlePrompt;
+
+  window.deleteFreelanceEntry = function (id) {
+    if (!v496CanManageAccounts()) return;
+    ensureAccountsStateAndDomReady();
+    if (typeof recordDeletedId === "function") recordDeletedId(id);
+    state.freelanceWork = (state.freelanceWork || []).filter(x => x.id !== id);
+    if (typeof saveLocalOnly === "function") saveLocalOnly();
+    window.renderFreelanceLedger();
+    if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud();
+    if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("FREELANCE", id);
+    if (typeof showToast === "function") showToast("Freelance entry deleted.", "amber");
+  };
+
+  window.renderFreelanceLedger = function () {
+    ensureAccountsStateAndDomReady();
+    const list = state.freelanceWork || [];
+    let rijilDue = 0, rijilCnt = 0, rinojDue = 0, rinojCnt = 0, paidTotal = 0;
+
+    list.forEach(f => {
+      const a = Number(f.amount) || 0;
+      if (f.status === "PAID") paidTotal += a;
+      else if (f.tech === "Rijil") { rijilDue += a; rijilCnt++; }
+      else if (f.tech === "Rinoj") { rinojDue += a; rinojCnt++; }
+    });
+
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt("flKpiRijilDue", `₹${v496Fmt(rijilDue)}`);
+    setTxt("flKpiRijilCount", `${rijilCnt} unpaid job${rijilCnt === 1 ? "" : "s"}`);
+    setTxt("flKpiRinojDue", `₹${v496Fmt(rinojDue)}`);
+    setTxt("flKpiRinojCount", `${rinojCnt} unpaid job${rinojCnt === 1 ? "" : "s"}`);
+    setTxt("flKpiPaidTotal", `₹${v496Fmt(paidTotal)}`);
+    setTxt("freelanceUnpaidBadge", `₹${v496Fmt(rijilDue + rinojDue)} Due`);
+
+    const canManage = v496CanManageAccounts();
+    const rjBtn = document.getElementById("flSettleRijilBtn");
+    const rnBtn = document.getElementById("flSettleRinojBtn");
+    if (rjBtn) rjBtn.classList.toggle("hidden", !canManage || rijilDue <= 0);
+    if (rnBtn) rnBtn.classList.toggle("hidden", !canManage || rinojDue <= 0);
+
+    const tFilter = document.getElementById("flFilterTech")?.value || "ALL";
+    const sFilter = document.getElementById("flFilterStatus")?.value || "ALL";
+    const moFilter = document.getElementById("flFilterMonth")?.value || "";
+    const filtered = list.filter(f =>
+      (tFilter === "ALL" || f.tech === tFilter) &&
+      (sFilter !== "UNPAID" || f.status !== "PAID") &&
+      (sFilter !== "PAID" || f.status === "PAID") &&
+      (!moFilter || String(f.dateIso || "").startsWith(moFilter))
+    );
+
+    const tbody = document.getElementById("freelanceTableBody");
+    if (!tbody) return;
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No freelance jobs match this filter.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(f => {
+      const isPaid = f.status === "PAID";
+      const delBtn = canManage ? `<button type="button" onclick="deleteFreelanceEntry('${f.id}')" class="p-1 rounded bg-[#1e293b] text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer" title="Delete">✕</button>` : "";
+      return `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="py-2.5 px-2 whitespace-nowrap"><div class="font-bold text-cyan-300">${v496Esc(f.tech || "")}</div><div class="text-[10px] text-slate-400 font-mono">${v496Esc(f.dateIso || "")} • ${v496Esc(f.branch || "")}</div></td>
+          <td class="py-2.5 px-2"><div class="font-semibold text-white">${v496Esc(f.workType || "")}${f.customerRef ? ` <span class="text-slate-400 font-normal">(${v496Esc(f.customerRef)})</span>` : ""}</div><div class="text-[10px] text-slate-400">${v496Esc(f.details || "")}</div></td>
+          <td class="py-2.5 px-2 text-right font-mono font-extrabold text-emerald-300 whitespace-nowrap">₹${v496Fmt(f.amount)}</td>
+          <td class="py-2.5 px-2 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${isPaid ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${isPaid ? "Paid (" + v496Esc(f.payoutBatchId || "") + ")" : "Unpaid"}</span></td>
+          <td class="py-2.5 px-2 text-right whitespace-nowrap">${delBtn}</td>
+        </tr>
+      `;
+    }).join("");
+  };
+
+  window.exportFreelanceCSV = function () {
+    ensureAccountsStateAndDomReady();
+    const headers = ["Date", "Technician", "Branch", "Work Type", "Customer / Ref", "Work Details", "Amount", "Status", "Batch ID", "Paid Date"];
+    const rows = (state.freelanceWork || []).map(f => [f.dateIso, f.tech, f.branch, f.workType, f.customerRef, f.details, f.amount, f.status, f.payoutBatchId || "", f.paidDate || ""]);
+    if (typeof downloadCSVFile === "function") downloadCSVFile(`Media_Faktory_Freelance_Payouts_${v496Today()}.csv`, headers, rows);
+  };
 
   window.switchReportsSubTab = function (subTab) {
     ensureAccountsStateAndDomReady();
@@ -323,13 +1013,13 @@
       freelance: "repSubPanel_freelance"
     };
     const activeBtnStyles = {
-      work: "px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white shadow transition cursor-pointer",
+      work: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white shadow transition cursor-pointer",
       petty: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow transition cursor-pointer",
       storecash: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow transition cursor-pointer",
       freelance: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-600 text-white shadow transition cursor-pointer"
     };
     const inactiveBtnStyles = {
-      work: "px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-slate-300 border border-[#334155] transition cursor-pointer",
+      work: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-slate-300 border border-[#334155] transition cursor-pointer",
       petty: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-amber-300 border border-amber-500/40 transition cursor-pointer",
       storecash: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-emerald-300 border border-emerald-500/40 transition cursor-pointer",
       freelance: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 transition cursor-pointer"
@@ -339,36 +1029,41 @@
       const el = document.getElementById(elId);
       const btn = document.getElementById("repSubTabBtn_" + key);
       if (el) {
-        if (key === active) {
-          el.classList.remove("hidden");
-          el.style.display = "";
-        } else {
-          el.classList.add("hidden");
-          el.style.display = "none";
-        }
+        if (key === active) { el.classList.remove("hidden"); el.style.display = ""; }
+        else { el.classList.add("hidden"); el.style.display = "none"; }
       }
-      if (btn) {
-        btn.className = key === active ? activeBtnStyles[key] : inactiveBtnStyles[key];
-      }
+      if (btn) btn.className = key === active ? activeBtnStyles[key] : inactiveBtnStyles[key];
     });
 
     try {
-      if (active === "petty") {
-        if (typeof initPettyCashForm === "function") initPettyCashForm();
-        if (typeof renderPettyCashLedger === "function") renderPettyCashLedger();
-      }
-      if (active === "storecash") {
-        if (typeof initStoreCashForm === "function") initStoreCashForm();
-        if (typeof renderStoreCashLedger === "function") renderStoreCashLedger();
-      }
-      if (active === "freelance") {
-        if (typeof initFreelanceForm === "function") initFreelanceForm();
-        if (typeof renderFreelanceLedger === "function") renderFreelanceLedger();
-      }
+      if (active === "petty") { window.initPettyCashForm(); window.renderPettyCashLedger(); }
+      if (active === "storecash") { window.initStoreCashForm(); window.renderStoreCashLedger(); }
+      if (active === "freelance") { window.initFreelanceForm(); window.renderFreelanceLedger(); }
       if (active === "work" && typeof renderStaffReportsList === "function") renderStaffReportsList();
     } catch (err) { console.warn("Sub-tab render recovered:", err); }
   };
+  window.switchReportSubTab = window.switchReportsSubTab;
+// ... existing code ...
+  function bootV496() {
+    ensureAccountsStateAndDomReady();
+    setupMobileAppEnhancements();
+    bindDirectA4PdfHandlers();
+    try {
+      window.initPettyCashForm();
+      window.initStoreCashForm();
+      window.initFreelanceForm();
+      window.renderPettyCashLedger();
+      window.renderStoreCashLedger();
+      window.renderFreelanceLedger();
+    } catch (err) {}
+  }
 
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootV496);
+  } else {
+    bootV496();
+  }
+})();
   // 4. MOBILE-FIRST APP UI CONTROLS
   window.setGeneratorMobilePane = function (pane) {
     activeGeneratorMobPane = pane === "preview" ? "preview" : "parts";
