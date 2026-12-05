@@ -495,36 +495,42 @@
 
     try {
       const html2pdfLib = await loadHtml2PdfLibrary();
-      const host = document.createElement("div");
-      host.style.position = "fixed";
-      host.style.left = "-12000px";
-      host.style.top = "0";
-      host.style.width = "794px";
-      host.style.background = "#ffffff";
-      host.style.color = "#0f172a";
-      host.style.zIndex = "-1";
-      host.innerHTML = `<style>${cssText || ""}</style><div class="mf-a4-root" style="width:794px;box-sizing:border-box;background:#ffffff;color:#0f172a;padding:18px 22px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;">${innerHtml}</div>`;
-      document.body.appendChild(host);
 
-      const targetEl = host.querySelector(".mf-a4-root");
-      const imgs = Array.from(targetEl.querySelectorAll("img"));
-      await Promise.all(imgs.map(img => new Promise(res => {
-        if (img.complete) return res();
-        img.onload = res;
-        img.onerror = res;
+      // Build a detached 730px A4-proportioned root so html2pdf mounts it at exact (0,0) with zero scroll/offset clipping
+      const wrapper = document.createElement("div");
+      wrapper.className = "mf-a4-root";
+      wrapper.style.cssText = "width:730px;max-width:730px;margin:0;padding:4px 6px;box-sizing:border-box;background:#ffffff;color:#0f172a;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:left;line-height:1.35;";
+      wrapper.innerHTML = `<style>.mf-a4-root,.mf-a4-root *{box-sizing:border-box;}${cssText || ""}</style>${innerHtml}`;
+
+      // Preload any external images (e.g., UPI QR code) before capture
+      const imgUrls = Array.from(wrapper.querySelectorAll("img")).map(img => img.getAttribute("src")).filter(Boolean);
+      await Promise.all(imgUrls.map(src => new Promise(res => {
+        const pre = new Image();
+        pre.crossOrigin = "anonymous";
+        pre.onload = res;
+        pre.onerror = res;
+        pre.src = src;
         setTimeout(res, 1800);
       })));
 
       await html2pdfLib().set({
-        margin: [6, 6, 6, 6],
+        margin: [8, 8, 8, 8],
         filename: safeFile,
-        image: { type: "jpeg", quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true, allowTaint: true, backgroundColor: "#ffffff", logging: false, windowWidth: 794 },
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+          scrollX: 0,
+          scrollY: 0,
+          width: 730,
+          windowWidth: 730
+        },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["avoid-all", "css", "legacy"] }
-      }).from(targetEl).save();
+        pagebreak: { mode: ["css", "legacy"] }
+      }).from(wrapper).save();
 
-      host.remove();
       if (typeof showToast === "function") showToast(`Downloaded ${safeFile}`, "emerald");
       return true;
     } catch (err) {
@@ -564,51 +570,51 @@
         const finalPrice = calculateFinalPrice(row);
         totalFinal += finalPrice;
         return `<tr>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:center;color:#64748b;">${i + 1}</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;color:#1e293b;">${escapeHtml(row.category)}</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">${escapeHtml(String(row.name || "").toUpperCase())}</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;">${escapeHtml(row.warranty)}</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:center;font-family:monospace;font-weight:700;color:#0f172a;">${qty}</td>
-          ${showItemPrices ? `<td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;color:#475569;">₹${formatINR(unitFinal)}</td><td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;font-weight:700;color:#0f172a;">₹${formatINR(finalPrice)}/-</td>` : ""}
+          <td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;text-align:center;color:#64748b;">${i + 1}</td>
+          <td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;font-weight:600;color:#1e293b;">${escapeHtml(row.category)}</td>
+          <td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;color:#334155;word-break:break-word;">${escapeHtml(String(row.name || "").toUpperCase())}</td>
+          <td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;white-space:nowrap;">${escapeHtml(row.warranty)}</td>
+          <td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;text-align:center;font-family:monospace;font-weight:700;color:#0f172a;">${qty}</td>
+          ${showItemPrices ? `<td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;color:#475569;white-space:nowrap;">₹${formatINR(unitFinal)}</td><td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;font-weight:700;color:#0f172a;white-space:nowrap;">₹${formatINR(finalPrice)}/-</td>` : ""}
         </tr>`;
       }).join("");
 
-      const highlightsHtml = (state.highlights || []).map(h => `<li style="margin-bottom:4px;color:#334155;"><strong>${escapeHtml(h.title)}:</strong> ${escapeHtml(h.desc)}</li>`).join("");
+      const highlightsHtml = (state.highlights || []).map(h => `<li style="margin-bottom:3px;color:#334155;"><strong>${escapeHtml(h.title)}:</strong> ${escapeHtml(h.desc)}</li>`).join("");
       const upiUri = `upi://pay?pa=mediafaktorytech@ybl&pn=Media%20Faktory&am=${totalFinal}&cu=INR`;
       const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=130x130&margin=4&data=${encodeURIComponent(upiUri)}`;
 
       const cssText = `
-        .mf-hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #9d174d;padding-bottom:12px;margin-bottom:14px;}
-        .mf-brand-wrap{display:flex;align-items:flex-start;gap:12px;}
-        .mf-logo{width:56px;height:64px;border-radius:10px;background-color:#031618;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:1px solid #07262a;}
-        .mf-brand h2{margin:0;font-size:20px;color:#0f172a;font-weight:800;}
-        .mf-gst{display:inline-block;margin:3px 0 4px;font-size:10.5px;font-weight:700;color:#be185d;background:#fdf2f8;border:1px solid #fbcfe8;padding:2px 7px;border-radius:5px;font-family:monospace;}
-        .mf-brand p{margin:1px 0;font-size:10.5px;color:#475569;line-height:1.35;}
-        .mf-ref-badge{display:inline-block;background:linear-gradient(135deg,#be185d,#ea580c);color:#fff;font-family:monospace;font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:6px;margin-bottom:5px;}
-        .mf-meta{text-align:right;font-size:11px;color:#334155;}
-        .mf-meta p{margin:2px 0;}
-        .mf-ref-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#f8fafc;border:1px solid #cbd5e1;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:11px;}
-        .mf-ref-grid span{display:block;font-size:9px;text-transform:uppercase;color:#64748b;font-weight:700;margin-bottom:2px;}
-        .mf-title-bar{background:#0f172a;color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;border-left:5px solid #e11d48;}
-        .mf-title-bar h3{margin:0;font-size:13px;font-weight:700;}
-        .mf-title-bar span{font-size:10px;background:#be185d;padding:2px 8px;border-radius:999px;font-weight:600;}
-        .mf-tbl{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:11px;}
-        .mf-tbl th{background:#f1f5f9;color:#1e293b;font-weight:700;text-align:left;padding:7px 8px;border-bottom:2px solid #cbd5e1;}
-        .mf-total{text-align:right;font-size:15px;font-weight:800;color:#9d174d;margin-bottom:14px;padding:9px 14px;background:#fdf2f8;border-radius:8px;border:1px solid #f9a8d4;}
-        .mf-pay{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 14px;margin-bottom:12px;}
-        .mf-bank{width:100%;border-collapse:collapse;font-size:10.5px;}
-        .mf-bank td{padding:2px 5px;color:#334155;}
-        .mf-bank td.lbl{font-weight:700;color:#0f172a;width:105px;}
-        .mf-qr{text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;}
-        .mf-qr img{width:84px;height:84px;display:block;margin:0 auto 3px;}
-        .mf-footer{margin-top:14px;display:flex;justify-content:space-between;align-items:flex-end;font-size:10.5px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:10px;}
+        .mf-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:2.5px solid #9d174d;padding-bottom:10px;margin-bottom:10px;}
+        .mf-brand-wrap{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;}
+        .mf-logo{width:50px;height:56px;border-radius:8px;background-color:#031618;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:1px solid #07262a;}
+        .mf-brand h2{margin:0;font-size:18px;color:#0f172a;font-weight:800;line-height:1.15;}
+        .mf-gst{display:inline-block;margin:2px 0 3px;font-size:10px;font-weight:700;color:#be185d;background:#fdf2f8;border:1px solid #fbcfe8;padding:1px 6px;border-radius:4px;font-family:monospace;}
+        .mf-brand p{margin:1px 0;font-size:10px;color:#475569;line-height:1.3;}
+        .mf-ref-badge{display:inline-block;background:#be185d;color:#fff;font-family:monospace;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:5px;margin-bottom:4px;}
+        .mf-meta{text-align:right;font-size:10px;color:#334155;flex-shrink:0;}
+        .mf-meta p{margin:1.5px 0;}
+        .mf-ref-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#f8fafc;border:1px solid #cbd5e1;padding:8px 10px;border-radius:6px;margin-bottom:10px;font-size:10.5px;}
+        .mf-ref-grid span{display:block;font-size:8.5px;text-transform:uppercase;color:#64748b;font-weight:700;margin-bottom:1px;}
+        .mf-title-bar{background:#0f172a;color:#fff;padding:7px 10px;border-radius:6px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;border-left:4px solid #e11d48;}
+        .mf-title-bar h3{margin:0;font-size:12px;font-weight:700;}
+        .mf-title-bar span{font-size:9.5px;background:#be185d;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap;}
+        .mf-tbl{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:10px;}
+        .mf-tbl th{background:#f1f5f9;color:#1e293b;font-weight:700;text-align:left;padding:6px;border-bottom:1.5px solid #cbd5e1;}
+        .mf-total{text-align:right;font-size:14px;font-weight:800;color:#9d174d;margin-bottom:10px;padding:7px 12px;background:#fdf2f8;border-radius:6px;border:1px solid #f9a8d4;}
+        .mf-pay{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;margin-bottom:10px;break-inside:avoid;}
+        .mf-bank{width:100%;border-collapse:collapse;font-size:10px;}
+        .mf-bank td{padding:2px 4px;color:#334155;}
+        .mf-bank td.lbl{font-weight:700;color:#0f172a;width:92px;}
+        .mf-qr{text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:5px 7px;}
+        .mf-qr img{width:76px;height:76px;display:block;margin:0 auto 2px;}
+        .mf-footer{margin-top:10px;display:flex;justify-content:space-between;align-items:flex-end;font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:8px;break-inside:avoid;}
       `;
 
       const bodyHtml = `
         <div class="mf-hdr">
           <div class="mf-brand-wrap">
             <div class="mf-logo">
-              <svg viewBox="0 0 100 112" width="56" height="64" xmlns="http://www.w3.org/2000/svg">
+              <svg viewBox="0 0 100 112" width="50" height="56" xmlns="http://www.w3.org/2000/svg">
                 <rect width="100" height="112" fill="#031618" />
                 <polygon points="14,11 14,76 27,85 27,36 52,51 89,26 89,11 52,36" fill="#ffffff" />
                 <polygon points="53,63 89,39 89,54 53,78" fill="#be185d" />
@@ -637,17 +643,17 @@
         <div class="mf-title-bar"><h3>${escapeHtml(docType)}: ${escapeHtml(buildTitle)}</h3><span>${escapeHtml(useCaseLabel)}</span></div>
         <table class="mf-tbl">
           <thead><tr>
-            <th style="width:30px;text-align:center;">Sr.</th><th style="width:105px;">Category</th><th>Component Specification</th>
-            <th style="width:72px;text-align:center;">Warranty</th><th style="width:36px;text-align:center;">Qty</th>
-            ${showItemPrices ? `<th style="width:84px;text-align:right;">Unit Rate</th><th style="width:94px;text-align:right;">Total</th>` : ""}
+            <th style="width:26px;text-align:center;">Sr.</th><th style="width:94px;">Category</th><th>Component Specification</th>
+            <th style="width:62px;text-align:center;">Warranty</th><th style="width:30px;text-align:center;">Qty</th>
+            ${showItemPrices ? `<th style="width:74px;text-align:right;">Unit Rate</th><th style="width:84px;text-align:right;">Total</th>` : ""}
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
         <div class="mf-total">Total Amount (All Inclusive of 18% GST): ₹${formatINR(totalFinal)}/-</div>
-        ${highlightsHtml ? `<div style="margin-bottom:12px;"><h4 style="font-size:11.5px;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin:0 0 6px;">System Workflow Highlights</h4><ul style="padding-left:16px;font-size:10.5px;margin:0;">${highlightsHtml}</ul></div>` : ""}
+        ${highlightsHtml ? `<div style="margin-bottom:10px;"><h4 style="font-size:10.5px;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:2px;margin:0 0 5px;">System Workflow Highlights</h4><ul style="padding-left:15px;font-size:9.5px;margin:0;">${highlightsHtml}</ul></div>` : ""}
         <div class="mf-pay">
           <div>
-            <div style="font-size:11px;font-weight:800;color:#0f172a;margin-bottom:4px;text-transform:uppercase;">Bank &amp; NEFT / RTGS / UPI Details</div>
+            <div style="font-size:10px;font-weight:800;color:#0f172a;margin-bottom:3px;text-transform:uppercase;">Bank &amp; NEFT / RTGS / UPI Details</div>
             <table class="mf-bank">
               <tr><td class="lbl">Bank Name:</td><td><strong>Canara Bank</strong></td><td class="lbl">Account Name:</td><td><strong>Media Faktory</strong></td></tr>
               <tr><td class="lbl">Branch:</td><td>Chalappuram</td><td class="lbl">Account No:</td><td><strong style="font-family:monospace;">125006331023</strong></td></tr>
@@ -656,10 +662,10 @@
           </div>
           <div class="mf-qr">
             <img src="${qrCodeUrl}" crossorigin="anonymous" alt="UPI QR" onerror="this.style.display='none'" />
-            <span style="display:block;font-size:9px;font-weight:700;color:#0f172a;">Scan to Pay UPI</span>
+            <span style="display:block;font-size:8.5px;font-weight:700;color:#0f172a;">Scan to Pay UPI</span>
           </div>
         </div>
-        <div style="font-size:9.5px;color:#475569;background:#f8fafc;padding:8px 12px;border-radius:6px;border:1px solid #cbd5e1;line-height:1.4;">
+        <div style="font-size:9px;color:#475569;background:#f8fafc;padding:6px 10px;border-radius:5px;border:1px solid #cbd5e1;line-height:1.35;break-inside:avoid;">
           <strong>Terms &amp; Conditions (Ref: ${escapeHtml(issuedRef)}):</strong> All prices include GST. Payment must be made in full before delivery. Warranty is covered directly by the respective manufacturer; claims require original invoice. Validity: <strong>${escapeHtml(quoteValidity)}</strong> | <strong>Fixed Price Sales - No Bargaining</strong>.
         </div>
         <div class="mf-footer">
