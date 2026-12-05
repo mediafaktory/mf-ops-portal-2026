@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * MEDIA FAKTORY V4.9.6 — COMPLETE STANDALONE DROP-IN EXTENSION MODULE
+ * MEDIA FAKTORY V4.9.7 — COMPLETE STANDALONE DROP-IN EXTENSION MODULE
  * ============================================================================
  *  1. Direct Edit Modal for Pre-Built PC Sets (4. Pre-Built PCs)
  *  2. 1-Click Push Pending Enquiries to Google Sheet (1. Enquiries)
@@ -8,7 +8,8 @@
  *  4. 1-Tap Freelance Work-Type Chips (Rate left blank for manual entry)
  *  5. Complete Self-Contained Petty Cash, Store Cash & Freelance Controller
  *  6. Mobile-First App UI + Capacitor Android/iOS Native Bridge
- *  7. Native Vector A4 PDF Engine (Auto Multi-Page, 1001_Customer_MF_2026.pdf)
+ *  7. Browser Print-to-PDF for Petty Cash, Store Cash & Freelance (keeps
+ *     original Print-to-PDF untouched for Quotes, Service & Staff Reports)
  */
 
 (function () {
@@ -1158,717 +1159,124 @@
   }
 
   // =========================================================================
-  // 6. NATIVE VECTOR A4 PDF ENGINE (AUTO MULTI-PAGE, 1001_Customer_MF_2026.pdf)
+  // 6. BROWSER PRINT-TO-PDF FOR ACCOUNTS LEDGERS (ORIGINAL QUOTE PDF UNTOUCHED)
   // =========================================================================
-  function sanitizePdfSegment(str, fallback = "Customer") {
-    const clean = String(str || "").trim().replace(/[^a-zA-Z0-9-]+/g, "_").replace(/^_+|_+$/g, "");
-    return clean || fallback;
-  }
+  function openPrintableLedgerWindow(title, heading, accentHex, headers, rowsHtml) {
+    const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${v496Esc(title)}</title>
+  <style>
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    @page { size: A4 portrait; margin: 12mm; }
+    body { font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif; color: #0f172a; margin: 0; padding: 16px; background: #fff; }
+    .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid ${accentHex}; padding-bottom: 10px; margin-bottom: 14px; }
+    .hdr h2 { margin: 0; font-size: 18px; }
+    .hdr p { margin: 3px 0 0; font-size: 11px; color: #475569; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; color: #1e293b; }
+    .no-print { text-align: right; margin-bottom: 10px; }
+    .print-btn { background: #0284c7; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 12px; }
+    @media print { .no-print { display: none !important; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button class="print-btn" onclick="window.print()">Print / Save as PDF</button></div>
+  <div class="hdr">
+    <div>
+      <h2>${v496Esc(heading)}</h2>
+      <p>VV Building, Calicut | Kochi &bull; Phone: 9446242476 / 9446242404 &bull; GSTIN: 32CWPPA4910C1Z3</p>
+    </div>
+    <div style="font-size:11px;color:#475569;">Generated: <strong>${v496Esc(new Date().toLocaleString("en-IN"))}</strong></div>
+  </div>
+  <table>
+    <thead><tr>${headers.map(h => `<th>${v496Esc(h)}</th>`).join("")}</tr></thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <script>window.onload = function () { setTimeout(function () { window.print(); }, 250); };<\/script>
+</body>
+</html>`;
 
-  function buildQuotePdfFilename(issuedRef, customerName, rawDate) {
-    const refStr = String(issuedRef || "").trim();
-    const fallbackYear = String(rawDate || "").slice(0, 4) || String(new Date().getFullYear());
-    let numPart = sanitizePdfSegment(refStr, "1001");
-    let yearPart = fallbackYear;
-    const m = refStr.match(/^MF-(\d{4})-(.+)$/i);
-    if (m) {
-      yearPart = m[1];
-      numPart = sanitizePdfSegment(m[2], "1001");
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.open();
+      win.document.write(htmlDoc);
+      win.document.close();
+    } else if (typeof showToast === "function") {
+      showToast("Please allow pop-ups to print / save PDF.", "amber");
     }
-    const custPart = sanitizePdfSegment(customerName, "Customer");
-    return `${numPart}_${custPart}_MF_${yearPart}.pdf`;
   }
 
-  function loadScriptOnce(src, checkFn) {
-    if (checkFn()) return Promise.resolve();
-    window.__mfScriptPromises = window.__mfScriptPromises || {};
-    if (window.__mfScriptPromises[src]) return window.__mfScriptPromises[src];
-    window.__mfScriptPromises[src] = new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.onload = () => (checkFn() ? resolve() : reject(new Error("Library did not initialize: " + src)));
-      s.onerror = () => reject(new Error("Failed to load script: " + src));
-      document.head.appendChild(s);
-    });
-    return window.__mfScriptPromises[src];
-  }
+  window.exportPettyCashPDF = function () {
+    ensureAccountsStateAndDomReady();
+    const today = v496Today();
+    const rowsHtml = (state.pettyCash || []).map(p =>
+      `<tr>
+        <td style="font-family:monospace;font-weight:700;">${v496Esc(p.voucher || "")}</td>
+        <td>${v496Esc(p.dateIso || "")}</td>
+        <td>${v496Esc(p.branch || "")}</td>
+        <td>${v496Esc(p.paidByStaff || "")}</td>
+        <td>${v496Esc(p.description || "")}</td>
+        <td style="text-align:right;font-family:monospace;font-weight:700;">${p.type === "LOAD" ? "+" : "-"}₹${v496Fmt(p.amount)}</td>
+        <td>${p.type === "LOAD" ? "Loaded" : (p.reimbursed ? "Paid" : "Unpaid")}</td>
+      </tr>`
+    ).join("") || `<tr><td colspan="7" style="text-align:center;color:#64748b;">No entries recorded</td></tr>`;
 
-  async function loadVectorPdfEngines() {
-    await loadScriptOnce(
-      "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
-      () => Boolean(window.jspdf && typeof window.jspdf.jsPDF === "function")
+    openPrintableLedgerWindow(
+      `PettyCash_${today}_MF_${today.slice(0, 4)}`,
+      "Media Faktory — Petty Cash & GPay Statement",
+      "#d97706",
+      ["Voucher #", "Date", "Branch", "Staff", "Description", "Amount", "Status"],
+      rowsHtml
     );
-    await Promise.all([
-      loadScriptOnce(
-        "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
-        () => Boolean(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && typeof window.jspdf.jsPDF.API.autoTable === "function")
-      ),
-      loadScriptOnce(
-        "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",
-        () => typeof window.qrcode === "function"
-      ).catch(() => {})
-    ]);
-  }
-
-  function buildLocalQrDataUrl(text) {
-    try {
-      if (typeof window.qrcode === "function") {
-        const qr = window.qrcode(0, "M");
-        qr.addData(String(text || ""));
-        qr.make();
-        return qr.createDataURL(6, 2);
-      }
-    } catch (e) {}
-    return "";
-  }
-
-  function buildMfLogoPngDataUrl() {
-    if (window.__mfLogoPngCache) return Promise.resolve(window.__mfLogoPngCache);
-    return new Promise((resolve) => {
-      try {
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112" width="200" height="224">
-          <defs>
-            <linearGradient id="g1" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#831843"/>
-              <stop offset="48%" stop-color="#be185d"/>
-              <stop offset="100%" stop-color="#ea580c"/>
-            </linearGradient>
-            <linearGradient id="g2" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#4c1d95"/>
-              <stop offset="100%" stop-color="#9d174d"/>
-            </linearGradient>
-          </defs>
-          <rect width="100" height="112" rx="14" fill="#031618"/>
-          <polygon points="14,11 14,76 27,85 27,36 52,51 89,26 89,11 52,36" fill="#ffffff"/>
-          <polygon points="53,63 89,39 89,54 53,78" fill="url(#g1)"/>
-          <polygon points="53,89 64,81 64,96 53,104" fill="url(#g2)"/>
-        </svg>`;
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement("canvas");
-          c.width = 200;
-          c.height = 224;
-          const ctx = c.getContext("2d");
-          ctx.drawImage(img, 0, 0, 200, 224);
-          window.__mfLogoPngCache = c.toDataURL("image/png");
-          resolve(window.__mfLogoPngCache);
-        };
-        img.onerror = () => resolve("");
-        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-      } catch (e) {
-        resolve("");
-      }
-    });
-  }
-
-  function pdfRs(num) {
-    return `Rs. ${v496Fmt(num)}`;
-  }
-
-  function cleanPdfText(str) {
-    return String(str || "")
-      .replace(/₹/g, "Rs. ")
-      .replace(/[•●]/g, "-")
-      .replace(/[—–]/g, "-")
-      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, "")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-
-  function addPageNumbersFooter(doc, refLabel) {
-    const totalPages = doc.getNumberOfPages();
-    for (let i = 1; i <= totalPages; i++) {
-      doc.setPage(i);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
-      doc.setTextColor(100, 116, 139);
-      doc.text(`Media Faktory  |  ${refLabel}`, 12, 291);
-      doc.text(`Page ${i} of ${totalPages}`, 198, 291, { align: "right" });
-    }
-  }
-
-  function bindDirectA4PdfHandlers() {
-    // 1. Official Quotation A4 Vector PDF -> 1001_Rahul_Menon_MF_2026.pdf
-    window.downloadOfficialPDF = async function () {
-      const syncResult = typeof saveQuoteAndSyncAll === "function" ? saveQuoteAndSyncAll(true) : null;
-      const issuedRef = syncResult ? syncResult.issuedRefCode : (document.getElementById("refCodeInput")?.value.trim() || (typeof generateNextRefCode === "function" ? generateNextRefCode(v496Today()) : "MF-2026-1001"));
-      const docType = document.getElementById("docTypeInput")?.value || "Custom PC Build Quotation";
-      const rawDate = document.getElementById("quoteDateInput")?.value || v496Today();
-      const buildTitle = document.getElementById("buildTitleInput")?.value.trim() || "Custom PC Build";
-      const customerName = document.getElementById("customerNameInput")?.value.trim() || "Valued Customer";
-      const customerPhone = document.getElementById("customerPhoneInput")?.value.trim() || "";
-      const branch = document.getElementById("branchSelectInput")?.value || "Calicut";
-      const quoteValidity = document.getElementById("quoteValidityInput")?.value.trim() || "5 Days";
-      const useCaseKey = document.getElementById("useCaseSelect")?.value || "gaming";
-      const rawUseCaseLabel = (typeof USE_CASE_PRESETS !== "undefined" && USE_CASE_PRESETS[useCaseKey]?.label) || "Custom System";
-      const useCaseLabel = cleanPdfText(rawUseCaseLabel) || "Custom System";
-      const quoteDate = typeof formatReadableDate === "function" ? formatReadableDate(rawDate) : rawDate;
-      const weekMeta = typeof getISOWeekMeta === "function" ? getISOWeekMeta(rawDate) : { weekKey: "" };
-      const showItemPrices = document.getElementById("showItemPricesToggle")?.checked !== false;
-      const filename = buildQuotePdfFilename(issuedRef, customerName, rawDate);
-
-      if (typeof showToast === "function") showToast(`Generating A4 PDF: ${filename}...`, "emerald");
-
-      try {
-        await loadVectorPdfEngines();
-        const logoPng = await buildMfLogoPngDataUrl();
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-
-        const M = 12;
-        const PW = 210;
-        const CW = PW - M * 2;
-        const BOTTOM_SAFE = 284;
-        let y = 12;
-
-        const ensureSpace = (neededMm) => {
-          if (y + neededMm > BOTTOM_SAFE) {
-            doc.addPage();
-            y = 14;
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(8.5);
-            doc.setTextColor(100, 116, 139);
-            doc.text(`Media Faktory - Quotation ${issuedRef} (Continued)`, M, y);
-            doc.setDrawColor(226, 232, 240);
-            doc.setLineWidth(0.3);
-            doc.line(M, y + 2, PW - M, y + 2);
-            y += 7;
-          }
-        };
-
-        // Top Header
-        if (logoPng) doc.addImage(logoPng, "PNG", M, y, 16, 18);
-        const brandX = logoPng ? M + 19 : M;
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(16);
-        doc.setTextColor(15, 23, 42);
-        doc.text("Media Faktory", brandX, y + 5.2);
-
-        doc.setFillColor(253, 242, 248);
-        doc.setDrawColor(251, 207, 232);
-        doc.setLineWidth(0.25);
-        doc.roundedRect(brandX, y + 7, 46, 5.2, 1.2, 1.2, "FD");
-        doc.setFont("courier", "bold");
-        doc.setFontSize(8);
-        doc.setTextColor(190, 24, 93);
-        doc.text("GSTIN: 32CWPPA4910C1Z3", brandX + 2, y + 10.6);
-
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
-        doc.setTextColor(71, 85, 105);
-        doc.text("VV Building, Makolath Lane, Opp Coronation Theatre", brandX, y + 15.8);
-        doc.text("Calicut, Kerala - 673004", brandX, y + 19.6);
-        doc.text("Phone: 9446242476 / 9446242404", brandX, y + 23.4);
-        doc.text("Email: mediafaktory.in@gmail.com  |  Web: https://mediafaktory.in/", brandX, y + 27.2);
-
-        const badgeText = `QUOTATION #: ${issuedRef}`;
-        doc.setFont("courier", "bold");
-        doc.setFontSize(9.5);
-        const badgeW = Math.max(54, doc.getTextWidth(badgeText) + 8);
-        const badgeX = PW - M - badgeW;
-        doc.setFillColor(190, 24, 93);
-        doc.roundedRect(badgeX, y, badgeW, 7.5, 1.8, 1.8, "F");
-        doc.setTextColor(255, 255, 255);
-        doc.text(badgeText, badgeX + badgeW / 2, y + 5, { align: "center" });
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(8.5);
-        doc.setTextColor(15, 23, 42);
-        doc.text("ORIGINAL FOR RECIPIENT", PW - M, y + 12, { align: "right" });
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8.2);
-        doc.setTextColor(51, 65, 85);
-        doc.text(`Quotation Date: ${quoteDate}`, PW - M, y + 16.5, { align: "right" });
-        doc.text("Place of Supply: Kerala (32)", PW - M, y + 20.5, { align: "right" });
-        if (weekMeta.weekKey) doc.text(`Batch / Week: ${weekMeta.weekKey}`, PW - M, y + 24.5, { align: "right" });
-
-        y += 30.5;
-        doc.setDrawColor(157, 23, 77);
-        doc.setLineWidth(0.9);
-        doc.line(M, y, PW - M, y);
-        y += 4.5;
-
-        // 3-Column Buyer / Ref Card
-        const colW = CW / 3;
-        const buyerLine = customerPhone ? `${customerName} | ${customerPhone}` : customerName;
-        const buyerWrapped = doc.splitTextToSize(cleanPdfText(buyerLine), colW - 6);
-        const refWrapped = doc.splitTextToSize(issuedRef, colW - 6);
-        const branchWrapped = doc.splitTextToSize(`${branch} Branch | ${quoteValidity}`, colW - 6);
-        const cardH = Math.max(14, 7 + Math.max(buyerWrapped.length, refWrapped.length, branchWrapped.length) * 4.2);
-
-        doc.setFillColor(248, 250, 252);
-        doc.setDrawColor(203, 213, 225);
-        doc.setLineWidth(0.3);
-        doc.roundedRect(M, y, CW, cardH, 2, 2, "FD");
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(7.2);
-        doc.setTextColor(100, 116, 139);
-        doc.text("QUOTATION REFERENCE ID", M + 3.5, y + 4.8);
-        doc.text("DETAILS OF BUYER / BILLED TO", M + colW + 3.5, y + 4.8);
-        doc.text("ISSUING BRANCH & VALIDITY", M + colW * 2 + 3.5, y + 4.8);
-
-        doc.setFont("courier", "bold");
-        doc.setFontSize(9.5);
-        doc.setTextColor(190, 24, 93);
-        doc.text(refWrapped, M + 3.5, y + 10);
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(9.2);
-        doc.setTextColor(15, 23, 42);
-        doc.text(buyerWrapped, M + colW + 3.5, y + 10);
-        doc.text(branchWrapped, M + colW * 2 + 3.5, y + 10);
-        y += cardH + 4;
-
-        // Dark Title Bar
-        doc.setFillColor(15, 23, 42);
-        doc.roundedRect(M, y, CW, 10, 1.8, 1.8, "F");
-        doc.setFillColor(225, 29, 72);
-        doc.rect(M, y, 2, 10, "F");
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        doc.setTextColor(255, 255, 255);
-        doc.text(cleanPdfText(`${docType}: ${buildTitle}`), M + 5, y + 6.4);
-
-        doc.setFontSize(8);
-        const ucW = Math.max(22, doc.getTextWidth(useCaseLabel) + 7);
-        const ucX = PW - M - ucW - 3;
-        doc.setFillColor(190, 24, 93);
-        doc.roundedRect(ucX, y + 2, ucW, 6, 3, 3, "F");
-        doc.setTextColor(255, 255, 255);
-        doc.text(useCaseLabel, ucX + ucW / 2, y + 6, { align: "center" });
-        y += 13;
-
-        // Components Table
-        let totalFinal = 0;
-        const tableHead = showItemPrices
-          ? [["Sr.", "Category", "Name of Product / Component Specification", "Warranty", "Qty", "Unit Rate", "Total (Incl. GST)"]]
-          : [["Sr.", "Category", "Name of Product / Component Specification", "Warranty", "Qty"]];
-
-        const tableBody = (state.components || []).map((row, i) => {
-          const qty = Math.max(1, parseInt(row.qty, 10) || 1);
-          const unitFinal = calculateUnitFinalPrice(row);
-          const finalPrice = calculateFinalPrice(row);
-          totalFinal += finalPrice;
-          const baseCols = [
-            String(i + 1),
-            cleanPdfText(row.category),
-            cleanPdfText(String(row.name || "").toUpperCase()),
-            cleanPdfText(row.warranty || "3 Years"),
-            String(qty)
-          ];
-          return showItemPrices ? [...baseCols, pdfRs(unitFinal), `${pdfRs(finalPrice)}/-`] : baseCols;
-        });
-
-        const colStyles = showItemPrices
-          ? {
-              0: { cellWidth: 10, halign: "center", textColor: [100, 116, 139] },
-              1: { cellWidth: 26, fontStyle: "bold", textColor: [30, 41, 59] },
-              2: { cellWidth: 74, textColor: [30, 41, 59] },
-              3: { cellWidth: 18, halign: "center", textColor: [71, 85, 105] },
-              4: { cellWidth: 10, halign: "center", fontStyle: "bold", textColor: [15, 23, 42] },
-              5: { cellWidth: 23, halign: "right", font: "courier", textColor: [71, 85, 105] },
-              6: { cellWidth: 25, halign: "right", font: "courier", fontStyle: "bold", textColor: [15, 23, 42] }
-            }
-          : {
-              0: { cellWidth: 12, halign: "center", textColor: [100, 116, 139] },
-              1: { cellWidth: 32, fontStyle: "bold", textColor: [30, 41, 59] },
-              2: { cellWidth: 108, textColor: [30, 41, 59] },
-              3: { cellWidth: 22, halign: "center", textColor: [71, 85, 105] },
-              4: { cellWidth: 12, halign: "center", fontStyle: "bold", textColor: [15, 23, 42] }
-            };
-
-        doc.autoTable({
-          startY: y,
-          head: tableHead,
-          body: tableBody,
-          margin: { left: M, right: M, top: 14, bottom: 16 },
-          theme: "plain",
-          styles: {
-            font: "helvetica",
-            fontSize: 8.5,
-            cellPadding: { top: 2.6, right: 2.2, bottom: 2.6, left: 2.2 },
-            lineColor: [226, 232, 240],
-            lineWidth: { bottom: 0.25 },
-            valign: "middle",
-            overflow: "linebreak"
-          },
-          headStyles: {
-            fillColor: [241, 245, 249],
-            textColor: [15, 23, 42],
-            fontStyle: "bold",
-            fontSize: 8.3,
-            lineColor: [203, 213, 225],
-            lineWidth: { bottom: 0.5 }
-          },
-          columnStyles: colStyles
-        });
-
-        y = doc.lastAutoTable.finalY + 4;
-
-        // Total Amount Bar
-        ensureSpace(14);
-        doc.setFillColor(253, 242, 248);
-        doc.setDrawColor(249, 168, 212);
-        doc.setLineWidth(0.35);
-        doc.roundedRect(M, y, CW, 11, 2, 2, "FD");
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(12);
-        doc.setTextColor(157, 23, 77);
-        doc.text(`Total Amount (All Inclusive of 18% GST): ${pdfRs(totalFinal)}/-`, PW - M - 4, y + 7.2, { align: "right" });
-        y += 16;
-
-        // System Workflow Highlights
-        const highlights = (state.highlights || []).filter(h => h && (h.title || h.desc));
-        if (highlights.length > 0) {
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(8.5);
-          const hlLines = highlights.map(h => {
-            const full = cleanPdfText(`${h.title ? h.title + ": " : ""}${h.desc || ""}`);
-            return { lines: doc.splitTextToSize(`- ${full}`, CW - 4) };
-          });
-          const hlHeight = 8 + hlLines.reduce((s, item) => s + item.lines.length * 4 + 1.5, 0);
-          ensureSpace(Math.min(hlHeight, 55));
-
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(9.5);
-          doc.setTextColor(15, 23, 42);
-          doc.text("System Workflow Highlights", M, y);
-          doc.setDrawColor(226, 232, 240);
-          doc.setLineWidth(0.3);
-          doc.line(M, y + 1.8, PW - M, y + 1.8);
-          y += 6;
-
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(8.5);
-          doc.setTextColor(51, 65, 85);
-          hlLines.forEach(item => {
-            ensureSpace(item.lines.length * 4 + 2);
-            doc.text(item.lines, M + 2, y);
-            y += item.lines.length * 4 + 1.5;
-          });
-          y += 3;
-        }
-
-        // Bank & UPI QR Box
-        ensureSpace(36);
-        const payBoxH = 33;
-        doc.setFillColor(248, 250, 252);
-        doc.setDrawColor(203, 213, 225);
-        doc.setLineWidth(0.3);
-        doc.roundedRect(M, y, CW, payBoxH, 2.2, 2.2, "FD");
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(8.8);
-        doc.setTextColor(15, 23, 42);
-        doc.text("BANK & NEFT / RTGS / UPI DETAILS", M + 4, y + 6.5);
-
-        const bankRows = [
-          ["Bank Name:", "Canara Bank", "Account Name:", "Media Faktory"],
-          ["Branch:", "Chalappuram", "Account Number:", "125006331023"],
-          ["IFSC Code:", "CNRB0001144", "UPI ID:", "mediafaktorytech@ybl"]
-        ];
-        let by = y + 13;
-        bankRows.forEach((r, idx) => {
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(8.3);
-          doc.setTextColor(15, 23, 42);
-          doc.text(r[0], M + 4, by);
-          doc.setFont(idx === 2 ? "courier" : "helvetica", idx === 1 ? "normal" : "bold");
-          doc.setTextColor(51, 65, 85);
-          doc.text(r[1], M + 26, by);
-
-          doc.setFont("helvetica", "bold");
-          doc.setTextColor(15, 23, 42);
-          doc.text(r[2], M + 74, by);
-          doc.setFont(idx >= 1 ? "courier" : "helvetica", "bold");
-          doc.setTextColor(idx === 2 ? 190 : 15, idx === 2 ? 24 : 23, idx === 2 ? 93 : 42);
-          doc.text(r[3], M + 104, by);
-          by += 6.2;
-        });
-
-        const qrCardW = 30;
-        const qrCardX = PW - M - qrCardW - 3;
-        const qrCardY = y + 2.5;
-        doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(226, 232, 240);
-        doc.roundedRect(qrCardX, qrCardY, qrCardW, 28, 1.5, 1.5, "FD");
-
-        const upiUri = `upi://pay?pa=mediafaktorytech@ybl&pn=Media%20Faktory&am=${totalFinal}&cu=INR`;
-        const qrDataUrl = buildLocalQrDataUrl(upiUri);
-        if (qrDataUrl) doc.addImage(qrDataUrl, "GIF", qrCardX + 5, qrCardY + 1.5, 20, 20);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(6.8);
-        doc.setTextColor(15, 23, 42);
-        doc.text("Scan to Pay via UPI", qrCardX + qrCardW / 2, qrCardY + 23.6, { align: "center" });
-        doc.setFont("courier", "normal");
-        doc.setFontSize(5.8);
-        doc.setTextColor(100, 116, 139);
-        doc.text("mediafaktorytech@ybl", qrCardX + qrCardW / 2, qrCardY + 26.5, { align: "center" });
-        y += payBoxH + 4.5;
-
-        // Terms & Signatory
-        ensureSpace(34);
-        const termsLines = [
-          `- All prices include GST. Payment must be made in full before delivery.`,
-          `- Warranty is covered directly by the respective manufacturer; claims require the original invoice.`,
-          `- Quotation validity: ${quoteValidity} | Fixed Price Sales - No Bargaining. Delivery is subject to stock availability.`
-        ];
-        doc.setFillColor(248, 250, 252);
-        doc.setDrawColor(203, 213, 225);
-        doc.setLineWidth(0.25);
-        doc.roundedRect(M, y, CW, 19.5, 1.8, 1.8, "FD");
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(8);
-        doc.setTextColor(15, 23, 42);
-        doc.text(`Terms & Conditions (Ref: ${issuedRef}):`, M + 3.5, y + 4.8);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.6);
-        doc.setTextColor(71, 85, 105);
-        termsLines.forEach((line, idx) => doc.text(line, M + 3.5, y + 9.2 + idx * 3.8));
-        y += 24;
-
-        doc.setDrawColor(226, 232, 240);
-        doc.setLineWidth(0.3);
-        doc.line(M, y, PW - M, y);
-        y += 5;
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(8.2);
-        doc.setTextColor(51, 65, 85);
-        doc.text("Media Faktory  |  https://mediafaktory.in/  |  mediafaktory.in@gmail.com", M, y);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.8);
-        doc.setTextColor(100, 116, 139);
-        doc.text(`Ref: ${issuedRef}  |  Place of Supply: Kerala (32)`, M, y + 4);
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(8.5);
-        doc.setTextColor(15, 23, 42);
-        doc.text("For Media Faktory", PW - M, y, { align: "right" });
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
-        doc.setTextColor(100, 116, 139);
-        doc.text("Authorised Signatory", PW - M, y + 4.2, { align: "right" });
-
-        addPageNumbersFooter(doc, `Ref: ${issuedRef}`);
-        doc.save(filename);
-        if (typeof showToast === "function") showToast(`Downloaded ${filename}`, "emerald");
-      } catch (err) {
-        console.error("Vector Quotation PDF error:", err);
-        if (typeof showToast === "function") showToast("Could not generate PDF. Check internet connection.", "amber");
-      }
-    };
-
-    // 2. Service & RMA Job Card A4 Vector PDF
-    window.printServiceJobCard = async function (ticketId) {
-      const t = (state.serviceTickets || []).find(x => x.id === ticketId);
-      if (!t) return;
-      const balance = Math.max(0, (Number(t.chargeAmount) || 0) - (Number(t.advancePaid) || 0));
-      const yr = String(t.intakeDate || "").slice(0, 4) || String(new Date().getFullYear());
-      const m = String(t.ticketCode || "").match(/(\d+)$/);
-      const numPart = m ? `SRV-${m[1]}` : sanitizePdfSegment(t.ticketCode, "SRV");
-      const filename = `${numPart}_${sanitizePdfSegment(t.customer, "Customer")}_MF_${yr}.pdf`;
-
-      try {
-        await loadVectorPdfEngines();
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-        const M = 12, PW = 210, CW = 186;
-        let y = 14;
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(15);
-        doc.setTextColor(15, 23, 42);
-        doc.text("Media Faktory - Service & RMA Job Card", M, y);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8.5);
-        doc.setTextColor(71, 85, 105);
-        doc.text(`${t.branch || "Calicut"} Branch  |  Phone: 9446242476 / 9446242404  |  GSTIN: 32CWPPA4910C1Z3`, M, y + 5.5);
-
-        doc.setFillColor(126, 34, 206);
-        doc.roundedRect(PW - M - 44, y - 5, 44, 7.5, 1.5, 1.5, "F");
-        doc.setFont("courier", "bold");
-        doc.setFontSize(9);
-        doc.setTextColor(255, 255, 255);
-        doc.text(String(t.ticketCode || "MF-SRV"), PW - M - 22, y + 0.2, { align: "center" });
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8.2);
-        doc.setTextColor(51, 65, 85);
-        doc.text(`Intake: ${formatReadableDate(t.intakeDate)}`, PW - M, y + 6.5, { align: "right" });
-
-        doc.setDrawColor(126, 34, 206);
-        doc.setLineWidth(0.8);
-        doc.line(M, y + 9.5, PW - M, y + 9.5);
-        y += 14;
-
-        doc.autoTable({
-          startY: y,
-          margin: { left: M, right: M },
-          theme: "grid",
-          styles: { font: "helvetica", fontSize: 9, cellPadding: 3, lineColor: [203, 213, 225] },
-          columnStyles: { 0: { cellWidth: 46, fillColor: [241, 245, 249], fontStyle: "bold", textColor: [30, 41, 59] }, 1: { cellWidth: 140, textColor: [15, 23, 42] } },
-          body: [
-            ["Customer Details", cleanPdfText(`${t.customer || "Customer"}  |  Phone: ${t.phone || "-"}  |  ${t.city || t.branch || ""}`)],
-            ["Assigned Specialist", cleanPdfText(`${t.assignedTo || ""} (${(typeof TECH_ROLE_LABELS !== "undefined" && TECH_ROLE_LABELS[t.assignedTo]) || ""})  |  ${t.serviceType || ""}`)],
-            ["Warranty / RMA", cleanPdfText(`${t.warrantyStatus || ""}${t.rmaDocket ? "  |  RMA #: " + t.rmaDocket : ""}`)],
-            ["Device / Model", cleanPdfText(t.device || "")],
-            ["Serial Number (S/N)", cleanPdfText(t.serialNumber || "Not Recorded")],
-            ["Accessories Received", cleanPdfText(t.accessories || "None")],
-            ["Reported Issue", cleanPdfText(t.issue || "")],
-            ["Diagnosis / Action", cleanPdfText(t.diagnosis || "Pending Technician Inspection")],
-            ["Current Status", cleanPdfText(`${t.status || ""}  (Expected: ${formatReadableDate(t.dueDate) || "TBD"})`)],
-            ["Charges & Balance", `Total: ${pdfRs(t.chargeAmount)}/-  |  Advance: ${pdfRs(t.advancePaid)}/-  |  Balance: ${pdfRs(balance)}/- (${t.paymentStatus || "Unpaid"})`]
-          ]
-        });
-
-        y = doc.lastAutoTable.finalY + 8;
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
-        doc.setTextColor(71, 85, 105);
-        doc.text("Service Terms: Media Faktory is not responsible for customer data loss during hardware/OS diagnostics; please maintain a complete backup prior to service.", M, y, { maxWidth: CW });
-
-        y += 22;
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(8.8);
-        doc.setTextColor(15, 23, 42);
-        doc.text("___________________________", M, y);
-        doc.text("Customer Signature", M, y + 5);
-        doc.text("___________________________", PW - M, y, { align: "right" });
-        doc.text(`Media Faktory Counter (${cleanPdfText(t.loggedBy || "Staff")})`, PW - M, y + 5, { align: "right" });
-
-        addPageNumbersFooter(doc, String(t.ticketCode || "Service Job Card"));
-        doc.save(filename);
-        if (typeof showToast === "function") showToast(`Downloaded ${filename}`, "emerald");
-      } catch (err) {
-        console.error("Service PDF error:", err);
-      }
-    };
-
-    // 3. Staff Work Report A4 Vector PDF
-    window.exportStaffReportPDF = async function (r) {
-      if (!r) return;
-      const recCount = r.sales?.enquiriesReceived ?? r.sales?.enquiries ?? 0;
-      const yr = String(r.periodKey || "").slice(0, 4) || String(new Date().getFullYear());
-      const filename = `${sanitizePdfSegment(r.periodKey, "Report")}_${sanitizePdfSegment(r.staffName, "Staff")}_MF_${yr}.pdf`;
-
-      try {
-        await loadVectorPdfEngines();
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-        const M = 12, PW = 210, CW = 186;
-        let y = 14;
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(14);
-        doc.setTextColor(15, 23, 42);
-        doc.text(`Media Faktory - ${String(r.frequency || "daily").toUpperCase()} WORK REPORT`, M, y);
-        doc.setDrawColor(225, 29, 72);
-        doc.setLineWidth(0.8);
-        doc.line(M, y + 3, PW - M, y + 3);
-        y += 9;
-
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(9);
-        doc.setTextColor(51, 65, 85);
-        doc.text(cleanPdfText(`Staff: ${r.staffName}   |   Branch: ${r.branch}   |   Period: ${r.periodKey}   |   Shift: ${r.attendance || "-"}`), M, y);
-        y += 6;
-
-        const tblOpts = { margin: { left: M, right: M }, theme: "grid", styles: { fontSize: 8.5, halign: "center", cellPadding: 2.5 }, headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" } };
-
-        doc.autoTable({ ...tblOpts, startY: y, head: [["Enq Received", "Enq Attended", "Follow-Ups", "Quotes", "Quoted Value", "Deals Won", "Won Value"]], body: [[recCount, r.sales?.enquiries || 0, r.sales?.followups || 0, r.sales?.quotesCount || 0, pdfRs(r.sales?.quotedVal || 0), r.sales?.wonCount || 0, pdfRs(r.sales?.wonVal || 0)]] });
-        doc.autoTable({ ...tblOpts, startY: doc.lastAutoTable.finalY + 5, head: [["Repairs Done", "Builds / QC", "On-Site Visits", "Pending Bench", "Service Collected"]], body: [[r.service?.completed || 0, r.service?.buildsQc || 0, r.service?.onsite || 0, r.service?.pending || 0, pdfRs(r.service?.collected || 0)]] });
-        doc.autoTable({ ...tblOpts, startY: doc.lastAutoTable.finalY + 5, head: [["Invoices", "Billed Total", "Ready Accessories", "UPI", "Cash", "Bank", "Pending Due"]], body: [[r.accounts?.invoicesCount || 0, pdfRs(r.accounts?.billedTotal || 0), pdfRs(r.accounts?.accessoriesSales || 0), pdfRs(r.accounts?.upi || 0), pdfRs(r.accounts?.cash || 0), pdfRs(r.accounts?.bank || 0), pdfRs(r.accounts?.pendingDue || 0)]] });
-
-        y = doc.lastAutoTable.finalY + 8;
-        doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(15, 23, 42);
-        doc.text("Highlights:", M, y);
-        doc.setFont("helvetica", "normal"); doc.setTextColor(51, 65, 85);
-        const hl = doc.splitTextToSize(cleanPdfText(r.highlights || "-"), CW);
-        doc.text(hl, M, y + 4.5);
-        y += 7 + hl.length * 4.2;
-
-        doc.setFont("helvetica", "bold"); doc.setTextColor(15, 23, 42);
-        doc.text("Stock / Next Plan:", M, y);
-        doc.setFont("helvetica", "normal"); doc.setTextColor(51, 65, 85);
-        doc.text(doc.splitTextToSize(cleanPdfText(r.blockers || "-"), CW), M, y + 4.5);
-
-        addPageNumbersFooter(doc, `${r.staffName} (${r.periodKey})`);
-        doc.save(filename);
-        if (typeof showToast === "function") showToast(`Downloaded ${filename}`, "emerald");
-      } catch (err) {
-        console.error("Report PDF error:", err);
-      }
-    };
-
-    // Helper for Multi-Page Ledger A4 PDFs (Petty Cash, Store Cash, Freelance)
-    async function exportLedgerTablePdf(title, accentRgb, head, body, filename) {
-      try {
-        await loadVectorPdfEngines();
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-        const M = 12, PW = 210;
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(14);
-        doc.setTextColor(15, 23, 42);
-        doc.text(title, M, 15);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8.2);
-        doc.setTextColor(100, 116, 139);
-        doc.text(`Generated: ${new Date().toLocaleString("en-IN")}`, M, 20.5);
-        doc.setDrawColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-        doc.setLineWidth(0.8);
-        doc.line(M, 23, PW - M, 23);
-
-        doc.autoTable({
-          startY: 27,
-          head: [head],
-          body: body.length ? body : [["No entries recorded"]],
-          margin: { left: M, right: M, top: 14, bottom: 16 },
-          theme: "grid",
-          styles: { font: "helvetica", fontSize: 8.2, cellPadding: 2.3, lineColor: [203, 213, 225] },
-          headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" }
-        });
-
-        addPageNumbersFooter(doc, title);
-        doc.save(filename);
-        if (typeof showToast === "function") showToast(`Downloaded ${filename}`, "emerald");
-      } catch (err) {
-        console.error("Ledger PDF error:", err);
-      }
-    }
-
-    // 4. Petty Cash Statement A4 Vector PDF
-    window.exportPettyCashPDF = function () {
-      const today = v496Today();
-      const rows = (state.pettyCash || []).map(p => [
-        p.voucher || "", p.dateIso || "", p.branch || "", cleanPdfText(p.paidByStaff || ""),
-        cleanPdfText(p.description || ""), `${p.type === "LOAD" ? "+" : "-"}${pdfRs(p.amount)}`,
-        p.type === "LOAD" ? "Loaded" : (p.reimbursed ? "Paid" : "Unpaid")
-      ]);
-      exportLedgerTablePdf("Media Faktory - Petty Cash & GPay Statement", [217, 119, 6], ["Voucher #", "Date", "Branch", "Staff", "Description", "Amount", "Status"], rows, `PettyCash_${today}_MF_${today.slice(0, 4)}.pdf`);
-    };
-
-    // 5. Store Cash Book A4 Vector PDF
-    window.exportStoreCashPDF = function () {
-      const today = v496Today();
-      const rows = (state.storeCash || []).map(c => [
-        c.refNo || "", c.dateIso || "", c.branch || "", c.type || "",
-        cleanPdfText(`${c.party || ""} (${c.purpose || ""})`), `${c.type === "CASH_IN" ? "+" : "-"}${pdfRs(c.amount)}`
-      ]);
-      exportLedgerTablePdf("Media Faktory - Store Cash & Bank Deposit Book", [5, 150, 105], ["Ref #", "Date", "Branch", "Type", "Party / Purpose", "Amount"], rows, `StoreCash_${today}_MF_${today.slice(0, 4)}.pdf`);
-    };
-
-    // 6. Freelance Payout Statement A4 Vector PDF
-    window.exportFreelancePDF = function () {
-      const today = v496Today();
-      const rows = (state.freelanceWork || []).map(f => [
-        f.dateIso || "", cleanPdfText(f.tech || ""), cleanPdfText(`${f.workType || ""} - ${f.details || ""}`),
-        pdfRs(f.amount), f.status === "PAID" ? `Paid (${f.payoutBatchId || ""})` : "Unpaid"
-      ]);
-      exportLedgerTablePdf("Media Faktory - Technician Freelance Payout Statement", [2, 132, 199], ["Date", "Technician", "Work Details", "Amount", "Status"], rows, `Freelance_${today}_MF_${today.slice(0, 4)}.pdf`);
-    };
-  }
+  };
+
+  window.exportStoreCashPDF = function () {
+    ensureAccountsStateAndDomReady();
+    const today = v496Today();
+    const rowsHtml = (state.storeCash || []).map(c =>
+      `<tr>
+        <td style="font-family:monospace;font-weight:700;">${v496Esc(c.refNo || "")}</td>
+        <td>${v496Esc(c.dateIso || "")}</td>
+        <td>${v496Esc(c.branch || "")}</td>
+        <td>${v496Esc(c.type || "")}</td>
+        <td>${v496Esc(c.party || "")} (${v496Esc(c.purpose || "")})</td>
+        <td style="text-align:right;font-family:monospace;font-weight:700;">${c.type === "CASH_IN" ? "+" : "-"}₹${v496Fmt(c.amount)}</td>
+      </tr>`
+    ).join("") || `<tr><td colspan="6" style="text-align:center;color:#64748b;">No entries recorded</td></tr>`;
+
+    openPrintableLedgerWindow(
+      `StoreCash_${today}_MF_${today.slice(0, 4)}`,
+      "Media Faktory — Store Cash & Bank Deposit Book",
+      "#059669",
+      ["Ref #", "Date", "Branch", "Type", "Party / Purpose", "Amount"],
+      rowsHtml
+    );
+  };
+
+  window.exportFreelancePDF = function () {
+    ensureAccountsStateAndDomReady();
+    const today = v496Today();
+    const rowsHtml = (state.freelanceWork || []).map(f =>
+      `<tr>
+        <td>${v496Esc(f.dateIso || "")}</td>
+        <td><strong>${v496Esc(f.tech || "")}</strong></td>
+        <td>${v496Esc(f.workType || "")} — ${v496Esc(f.details || "")}</td>
+        <td style="text-align:right;font-family:monospace;font-weight:700;">₹${v496Fmt(f.amount)}</td>
+        <td>${f.status === "PAID" ? "Paid (" + v496Esc(f.payoutBatchId || "") + ")" : "Unpaid"}</td>
+      </tr>`
+    ).join("") || `<tr><td colspan="5" style="text-align:center;color:#64748b;">No entries recorded</td></tr>`;
+
+    openPrintableLedgerWindow(
+      `Freelance_${today}_MF_${today.slice(0, 4)}`,
+      "Media Faktory — Technician Freelance Payout Statement",
+      "#0284c7",
+      ["Date", "Technician", "Work Details", "Amount", "Status"],
+      rowsHtml
+    );
+  };
 
   // =========================================================================
   // 7. CLEAN SINGLE INITIALIZATION
@@ -1876,7 +1284,6 @@
   function bootV496() {
     ensureAccountsStateAndDomReady();
     setupMobileAppEnhancements();
-    bindDirectA4PdfHandlers();
     try {
       window.initPettyCashForm();
       window.initStoreCashForm();
