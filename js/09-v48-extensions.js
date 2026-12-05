@@ -17,7 +17,7 @@
   let editingPrebuiltParts = [];
   let activeGeneratorMobPane = "parts";
 
-  // 1-CLICK COPY CUSTOMER PHONE NUMBER
+  // 1-CLICK COPY CUSTOMER PHONE NUMBER (USED IN ENQUIRIES & QUOTATIONS)
   window.copyCustomerPhoneNumber = function (rawPhone) {
     const cleanPhone = String(rawPhone || "").trim();
     if (!cleanPhone) return;
@@ -453,10 +453,312 @@
     });
   }
 
+  // 6. V4.9.2 — 1-CLICK DIRECT A4 PDF ENGINE (FORMAT: 1001_Rahul_Menon_MF_2026.pdf)
+  function sanitizePdfSegment(str, fallback = "Customer") {
+    const clean = String(str || "").trim().replace(/[^a-zA-Z0-9-]+/g, "_").replace(/^_+|_+$/g, "");
+    return clean || fallback;
+  }
+
+  function buildQuotePdfFilename(issuedRef, customerName, rawDate) {
+    const refStr = String(issuedRef || "").trim();
+    const fallbackYear = String(rawDate || "").slice(0, 4) || String(new Date().getFullYear());
+    let numPart = sanitizePdfSegment(refStr, "1001");
+    let yearPart = fallbackYear;
+    const m = refStr.match(/^MF-(\d{4})-(.+)$/i);
+    if (m) {
+      yearPart = m[1];
+      numPart = sanitizePdfSegment(m[2], "1001");
+    }
+    const custPart = sanitizePdfSegment(customerName, "Customer");
+    return `${numPart}_${custPart}_MF_${yearPart}.pdf`;
+  }
+
+  function loadHtml2PdfLibrary() {
+    if (typeof window.html2pdf === "function") return Promise.resolve(window.html2pdf);
+    if (window.__mfHtml2PdfPromise) return window.__mfHtml2PdfPromise;
+    window.__mfHtml2PdfPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+      s.onload = () => (typeof window.html2pdf === "function" ? resolve(window.html2pdf) : reject(new Error("html2pdf unavailable")));
+      s.onerror = () => reject(new Error("Failed to load html2pdf"));
+      document.head.appendChild(s);
+    });
+    return window.__mfHtml2PdfPromise;
+  }
+
+  window.mfDownloadA4Pdf = async function (innerHtml, cssText, filename) {
+    const safeFile = String(filename || "Media_Faktory_Document.pdf").endsWith(".pdf")
+      ? String(filename || "Media_Faktory_Document.pdf")
+      : `${filename}.pdf`;
+
+    if (typeof showToast === "function") showToast(`Generating A4 PDF: ${safeFile}...`, "emerald");
+
+    try {
+      const html2pdfLib = await loadHtml2PdfLibrary();
+      const host = document.createElement("div");
+      host.style.position = "fixed";
+      host.style.left = "-12000px";
+      host.style.top = "0";
+      host.style.width = "794px";
+      host.style.background = "#ffffff";
+      host.style.color = "#0f172a";
+      host.style.zIndex = "-1";
+      host.innerHTML = `<style>${cssText || ""}</style><div class="mf-a4-root" style="width:794px;box-sizing:border-box;background:#ffffff;color:#0f172a;padding:18px 22px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;">${innerHtml}</div>`;
+      document.body.appendChild(host);
+
+      const targetEl = host.querySelector(".mf-a4-root");
+      const imgs = Array.from(targetEl.querySelectorAll("img"));
+      await Promise.all(imgs.map(img => new Promise(res => {
+        if (img.complete) return res();
+        img.onload = res;
+        img.onerror = res;
+        setTimeout(res, 1800);
+      })));
+
+      await html2pdfLib().set({
+        margin: [6, 6, 6, 6],
+        filename: safeFile,
+        image: { type: "jpeg", quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, allowTaint: true, backgroundColor: "#ffffff", logging: false, windowWidth: 794 },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+      }).from(targetEl).save();
+
+      host.remove();
+      if (typeof showToast === "function") showToast(`Downloaded ${safeFile}`, "emerald");
+      return true;
+    } catch (err) {
+      console.warn("Direct A4 PDF fallback to print:", err);
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(safeFile.replace(/\.pdf$/i, ""))}</title><style>@page{size:A4 portrait;margin:10mm;}body{font-family:'Inter',sans-serif;color:#0f172a;margin:0;padding:16px;}${cssText || ""}</style></head><body>${innerHtml}</body></html>`);
+        win.document.close();
+        setTimeout(() => { try { win.focus(); win.print(); } catch {} }, 350);
+      }
+      return false;
+    }
+  };
+
+  function bindDirectA4PdfHandlers() {
+    // 1. Official Quotation A4 PDF -> 1001_Rahul_Menon_MF_2026.pdf
+    window.downloadOfficialPDF = function () {
+      const syncResult = typeof saveQuoteAndSyncAll === "function" ? saveQuoteAndSyncAll(true) : null;
+      const issuedRef = syncResult ? syncResult.issuedRefCode : (document.getElementById("refCodeInput")?.value.trim() || (typeof generateNextRefCode === "function" ? generateNextRefCode(getTodayIsoLocal()) : "MF-2026-1001"));
+      const docType = document.getElementById("docTypeInput")?.value || "Custom PC Build Quotation";
+      const rawDate = document.getElementById("quoteDateInput")?.value || (typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "");
+      const buildTitle = document.getElementById("buildTitleInput")?.value.trim() || "Custom PC Build";
+      const customerName = document.getElementById("customerNameInput")?.value.trim() || "Valued Customer";
+      const customerPhone = document.getElementById("customerPhoneInput")?.value.trim() || "";
+      const branch = document.getElementById("branchSelectInput")?.value || "Calicut";
+      const quoteValidity = document.getElementById("quoteValidityInput")?.value.trim() || "5 Days";
+      const useCaseKey = document.getElementById("useCaseSelect")?.value || "gaming";
+      const useCaseLabel = (typeof USE_CASE_PRESETS !== "undefined" && USE_CASE_PRESETS[useCaseKey]?.label) || "Custom System";
+      const quoteDate = typeof formatReadableDate === "function" ? formatReadableDate(rawDate) : rawDate;
+      const weekMeta = typeof getISOWeekMeta === "function" ? getISOWeekMeta(rawDate) : { weekKey: "" };
+      const showItemPrices = document.getElementById("showItemPricesToggle")?.checked !== false;
+
+      let totalFinal = 0;
+      const rowsHtml = (state.components || []).map((row, i) => {
+        const qty = Math.max(1, parseInt(row.qty, 10) || 1);
+        const unitFinal = calculateUnitFinalPrice(row);
+        const finalPrice = calculateFinalPrice(row);
+        totalFinal += finalPrice;
+        return `<tr>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:center;color:#64748b;">${i + 1}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;color:#1e293b;">${escapeHtml(row.category)}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">${escapeHtml(String(row.name || "").toUpperCase())}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;">${escapeHtml(row.warranty)}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:center;font-family:monospace;font-weight:700;color:#0f172a;">${qty}</td>
+          ${showItemPrices ? `<td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;color:#475569;">₹${formatINR(unitFinal)}</td><td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;font-weight:700;color:#0f172a;">₹${formatINR(finalPrice)}/-</td>` : ""}
+        </tr>`;
+      }).join("");
+
+      const highlightsHtml = (state.highlights || []).map(h => `<li style="margin-bottom:4px;color:#334155;"><strong>${escapeHtml(h.title)}:</strong> ${escapeHtml(h.desc)}</li>`).join("");
+      const upiUri = `upi://pay?pa=mediafaktorytech@ybl&pn=Media%20Faktory&am=${totalFinal}&cu=INR`;
+      const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=130x130&margin=4&data=${encodeURIComponent(upiUri)}`;
+
+      const cssText = `
+        .mf-hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #9d174d;padding-bottom:12px;margin-bottom:14px;}
+        .mf-brand-wrap{display:flex;align-items:flex-start;gap:12px;}
+        .mf-logo{width:56px;height:64px;border-radius:10px;background-color:#031618;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:1px solid #07262a;}
+        .mf-brand h2{margin:0;font-size:20px;color:#0f172a;font-weight:800;}
+        .mf-gst{display:inline-block;margin:3px 0 4px;font-size:10.5px;font-weight:700;color:#be185d;background:#fdf2f8;border:1px solid #fbcfe8;padding:2px 7px;border-radius:5px;font-family:monospace;}
+        .mf-brand p{margin:1px 0;font-size:10.5px;color:#475569;line-height:1.35;}
+        .mf-ref-badge{display:inline-block;background:linear-gradient(135deg,#be185d,#ea580c);color:#fff;font-family:monospace;font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:6px;margin-bottom:5px;}
+        .mf-meta{text-align:right;font-size:11px;color:#334155;}
+        .mf-meta p{margin:2px 0;}
+        .mf-ref-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#f8fafc;border:1px solid #cbd5e1;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:11px;}
+        .mf-ref-grid span{display:block;font-size:9px;text-transform:uppercase;color:#64748b;font-weight:700;margin-bottom:2px;}
+        .mf-title-bar{background:#0f172a;color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;border-left:5px solid #e11d48;}
+        .mf-title-bar h3{margin:0;font-size:13px;font-weight:700;}
+        .mf-title-bar span{font-size:10px;background:#be185d;padding:2px 8px;border-radius:999px;font-weight:600;}
+        .mf-tbl{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:11px;}
+        .mf-tbl th{background:#f1f5f9;color:#1e293b;font-weight:700;text-align:left;padding:7px 8px;border-bottom:2px solid #cbd5e1;}
+        .mf-total{text-align:right;font-size:15px;font-weight:800;color:#9d174d;margin-bottom:14px;padding:9px 14px;background:#fdf2f8;border-radius:8px;border:1px solid #f9a8d4;}
+        .mf-pay{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 14px;margin-bottom:12px;}
+        .mf-bank{width:100%;border-collapse:collapse;font-size:10.5px;}
+        .mf-bank td{padding:2px 5px;color:#334155;}
+        .mf-bank td.lbl{font-weight:700;color:#0f172a;width:105px;}
+        .mf-qr{text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;}
+        .mf-qr img{width:84px;height:84px;display:block;margin:0 auto 3px;}
+        .mf-footer{margin-top:14px;display:flex;justify-content:space-between;align-items:flex-end;font-size:10.5px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:10px;}
+      `;
+
+      const bodyHtml = `
+        <div class="mf-hdr">
+          <div class="mf-brand-wrap">
+            <div class="mf-logo">
+              <svg viewBox="0 0 100 112" width="56" height="64" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100" height="112" fill="#031618" />
+                <polygon points="14,11 14,76 27,85 27,36 52,51 89,26 89,11 52,36" fill="#ffffff" />
+                <polygon points="53,63 89,39 89,54 53,78" fill="#be185d" />
+                <polygon points="53,89 64,81 64,96 53,104" fill="#9d174d" />
+              </svg>
+            </div>
+            <div class="mf-brand">
+              <h2>Media Faktory</h2>
+              <div class="mf-gst">GSTIN: 32CWPPA4910C1Z3</div>
+              <p>VV Building, Makolath Lane, Opp Coronation Theatre, Calicut, Kerala - 673004</p>
+              <p><strong>Phone:</strong> 9446242476 / 9446242404 • <strong>Email:</strong> mediafaktory.in@gmail.com</p>
+            </div>
+          </div>
+          <div class="mf-meta">
+            <div class="mf-ref-badge">QUOTATION #: ${escapeHtml(issuedRef)}</div>
+            <p><strong>ORIGINAL FOR RECIPIENT</strong></p>
+            <p><strong>Date:</strong> ${escapeHtml(quoteDate)}</p>
+            <p><strong>Place of Supply:</strong> Kerala (32) • ${escapeHtml(weekMeta.weekKey)}</p>
+          </div>
+        </div>
+        <div class="mf-ref-grid">
+          <div><span>Quotation Reference ID</span><strong style="font-family:monospace;color:#be185d;">${escapeHtml(issuedRef)}</strong></div>
+          <div><span>Details of Buyer / Billed To</span><strong>${escapeHtml(customerName)}${customerPhone ? " • " + escapeHtml(customerPhone) : ""}</strong></div>
+          <div><span>Issuing Branch &amp; Validity</span><strong>${escapeHtml(branch)} Branch • ${escapeHtml(quoteValidity)}</strong></div>
+        </div>
+        <div class="mf-title-bar"><h3>${escapeHtml(docType)}: ${escapeHtml(buildTitle)}</h3><span>${escapeHtml(useCaseLabel)}</span></div>
+        <table class="mf-tbl">
+          <thead><tr>
+            <th style="width:30px;text-align:center;">Sr.</th><th style="width:105px;">Category</th><th>Component Specification</th>
+            <th style="width:72px;text-align:center;">Warranty</th><th style="width:36px;text-align:center;">Qty</th>
+            ${showItemPrices ? `<th style="width:84px;text-align:right;">Unit Rate</th><th style="width:94px;text-align:right;">Total</th>` : ""}
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="mf-total">Total Amount (All Inclusive of 18% GST): ₹${formatINR(totalFinal)}/-</div>
+        ${highlightsHtml ? `<div style="margin-bottom:12px;"><h4 style="font-size:11.5px;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin:0 0 6px;">System Workflow Highlights</h4><ul style="padding-left:16px;font-size:10.5px;margin:0;">${highlightsHtml}</ul></div>` : ""}
+        <div class="mf-pay">
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#0f172a;margin-bottom:4px;text-transform:uppercase;">Bank &amp; NEFT / RTGS / UPI Details</div>
+            <table class="mf-bank">
+              <tr><td class="lbl">Bank Name:</td><td><strong>Canara Bank</strong></td><td class="lbl">Account Name:</td><td><strong>Media Faktory</strong></td></tr>
+              <tr><td class="lbl">Branch:</td><td>Chalappuram</td><td class="lbl">Account No:</td><td><strong style="font-family:monospace;">125006331023</strong></td></tr>
+              <tr><td class="lbl">IFSC Code:</td><td><strong style="font-family:monospace;">CNRB0001144</strong></td><td class="lbl">UPI ID:</td><td><strong style="font-family:monospace;color:#be185d;">mediafaktorytech@ybl</strong></td></tr>
+            </table>
+          </div>
+          <div class="mf-qr">
+            <img src="${qrCodeUrl}" crossorigin="anonymous" alt="UPI QR" onerror="this.style.display='none'" />
+            <span style="display:block;font-size:9px;font-weight:700;color:#0f172a;">Scan to Pay UPI</span>
+          </div>
+        </div>
+        <div style="font-size:9.5px;color:#475569;background:#f8fafc;padding:8px 12px;border-radius:6px;border:1px solid #cbd5e1;line-height:1.4;">
+          <strong>Terms &amp; Conditions (Ref: ${escapeHtml(issuedRef)}):</strong> All prices include GST. Payment must be made in full before delivery. Warranty is covered directly by the respective manufacturer; claims require original invoice. Validity: <strong>${escapeHtml(quoteValidity)}</strong> | <strong>Fixed Price Sales - No Bargaining</strong>.
+        </div>
+        <div class="mf-footer">
+          <div><strong>Media Faktory</strong> • https://mediafaktory.in/ • Ref: ${escapeHtml(issuedRef)}</div>
+          <div style="text-align:right;"><div style="font-weight:700;color:#0f172a;">For Media Faktory</div><div>Authorised Signatory</div></div>
+        </div>
+      `;
+
+      const filename = buildQuotePdfFilename(issuedRef, customerName, rawDate);
+      window.mfDownloadA4Pdf(bodyHtml, cssText, filename);
+    };
+
+    // 2. Service & RMA Job Card A4 PDF -> SRV-101_Customer_MF_2026.pdf
+    window.printServiceJobCard = function (ticketId) {
+      const t = (state.serviceTickets || []).find(x => x.id === ticketId);
+      if (!t) return;
+      const balance = Math.max(0, (Number(t.chargeAmount) || 0) - (Number(t.advancePaid) || 0));
+      const yr = String(t.intakeDate || "").slice(0, 4) || String(new Date().getFullYear());
+      const m = String(t.ticketCode || "").match(/(\d+)$/);
+      const numPart = m ? `SRV-${m[1]}` : sanitizePdfSegment(t.ticketCode, "SRV");
+      const filename = `${numPart}_${sanitizePdfSegment(t.customer, "Customer")}_MF_${yr}.pdf`;
+
+      const cssText = `.s-hdr{display:flex;justify-content:space-between;border-bottom:3px solid #7e22ce;padding-bottom:12px;margin-bottom:14px;}.s-badge{background:#7e22ce;color:#fff;font-family:monospace;font-weight:800;padding:5px 10px;border-radius:6px;font-size:13px;}.s-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;font-size:11.5px;}.s-box{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px;}.s-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:14px;}.s-tbl th,.s-tbl td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left;}.s-tbl th{background:#f1f5f9;width:165px;}`;
+      const bodyHtml = `
+        <div class="s-hdr">
+          <div><h2 style="margin:0;font-size:19px;">Media Faktory — Service &amp; RMA Job Card</h2><p style="margin:3px 0 0;font-size:11px;color:#475569;">${escapeHtml(t.branch)} Branch • Phone: 9446242476 / 9446242404 • GSTIN: 32CWPPA4910C1Z3</p></div>
+          <div style="text-align:right;"><div class="s-badge">${escapeHtml(t.ticketCode)}</div><p style="margin:5px 0 0;font-size:11px;">Intake: <strong>${escapeHtml(formatReadableDate(t.intakeDate))}</strong></p></div>
+        </div>
+        <div class="s-grid">
+          <div class="s-box"><div style="font-size:9.5px;font-weight:700;color:#64748b;text-transform:uppercase;">Customer Details</div><strong>${escapeHtml(t.customer || "Customer")}</strong><br/>Phone: ${escapeHtml(t.phone || "—")}<br/>Location: ${escapeHtml(t.city || t.branch)}</div>
+          <div class="s-box"><div style="font-size:9.5px;font-weight:700;color:#64748b;text-transform:uppercase;">Assigned Specialist</div><strong>${escapeHtml(t.assignedTo)} (${escapeHtml((typeof TECH_ROLE_LABELS !== "undefined" && TECH_ROLE_LABELS[t.assignedTo]) || "")})</strong><br/>Type: ${escapeHtml(t.serviceType)}<br/>Warranty: ${escapeHtml(t.warrantyStatus)}${t.rmaDocket ? ` • RMA #: ${escapeHtml(t.rmaDocket)}` : ""}</div>
+        </div>
+        <table class="s-tbl">
+          <tr><th>Device / Model</th><td><strong>${escapeHtml(t.device)}</strong></td></tr>
+          <tr><th>Serial Number (S/N)</th><td style="font-family:monospace;">${escapeHtml(t.serialNumber || "Not Recorded")}</td></tr>
+          <tr><th>Accessories Received</th><td>${escapeHtml(t.accessories || "None")}</td></tr>
+          <tr><th>Reported Issue</th><td>${escapeHtml(t.issue)}</td></tr>
+          <tr><th>Diagnosis / Action</th><td>${escapeHtml(t.diagnosis || "Pending Technician Inspection")}</td></tr>
+          <tr><th>Status</th><td><strong>${escapeHtml(t.status)}</strong> (Expected: ${escapeHtml(formatReadableDate(t.dueDate) || "TBD")})</td></tr>
+          <tr><th>Charges &amp; Balance</th><td>Total: <strong>₹${formatINR(t.chargeAmount)}/-</strong> | Advance: <strong>₹${formatINR(t.advancePaid)}/-</strong> | Balance: <strong>₹${formatINR(balance)}/-</strong> (${escapeHtml(t.paymentStatus)})</td></tr>
+        </table>
+        <p style="font-size:10px;color:#475569;"><strong>Service Terms:</strong> Media Faktory is not responsible for customer data loss during diagnostics; please maintain a backup prior to service.</p>
+        <div style="display:flex;justify-content:space-between;margin-top:36px;font-size:11px;"><div>___________________________<br/>Customer Signature</div><div style="text-align:right;">___________________________<br/>Media Faktory Counter (${escapeHtml(t.loggedBy || "Staff")})</div></div>
+      `;
+      window.mfDownloadA4Pdf(bodyHtml, cssText, filename);
+    };
+
+    // 3. Staff Work Report A4 PDF -> Report_Daily_Shaheer_MF_2026.pdf
+    window.exportStaffReportPDF = function (r) {
+      if (!r) return;
+      const recCount = r.sales?.enquiriesReceived ?? r.sales?.enquiries ?? 0;
+      const yr = String(r.periodKey || "").slice(0, 4) || String(new Date().getFullYear());
+      const filename = `${sanitizePdfSegment(r.periodKey, "Report")}_${sanitizePdfSegment(r.staffName, "Staff")}_MF_${yr}.pdf`;
+      const cssText = `.r-tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:11px;}.r-tbl th,.r-tbl td{border:1px solid #cbd5e1;padding:6px 8px;text-align:center;}.r-tbl th{background:#f1f5f9;}`;
+      const bodyHtml = `
+        <h2 style="margin:0 0 6px;border-bottom:3px solid #e11d48;padding-bottom:8px;">Media Faktory — ${escapeHtml(String(r.frequency || "daily").toUpperCase())} WORK REPORT</h2>
+        <p style="font-size:11.5px;margin:6px 0 12px;"><strong>Staff:</strong> ${escapeHtml(r.staffName)} | <strong>Branch:</strong> ${escapeHtml(r.branch)} | <strong>Period:</strong> ${escapeHtml(r.periodKey)} | <strong>Shift:</strong> ${escapeHtml(r.attendance || "")}</p>
+        <table class="r-tbl"><tr><th>Enq Received</th><th>Enq Attended</th><th>Follow-Ups</th><th>Quotes</th><th>Quoted Value</th><th>Deals Won</th><th>Won Value</th></tr><tr><td>${recCount}</td><td>${r.sales?.enquiries || 0}</td><td>${r.sales?.followups || 0}</td><td>${r.sales?.quotesCount || 0}</td><td>₹${formatINR(r.sales?.quotedVal || 0)}</td><td>${r.sales?.wonCount || 0}</td><td>₹${formatINR(r.sales?.wonVal || 0)}</td></tr></table>
+        <table class="r-tbl"><tr><th>Repairs Done</th><th>Builds/QC</th><th>On-Site</th><th>Pending Bench</th><th>Service Collected</th></tr><tr><td>${r.service?.completed || 0}</td><td>${r.service?.buildsQc || 0}</td><td>${r.service?.onsite || 0}</td><td>${r.service?.pending || 0}</td><td>₹${formatINR(r.service?.collected || 0)}</td></tr></table>
+        <table class="r-tbl"><tr><th>Invoices</th><th>Billed Total</th><th>Ready Accessories</th><th>UPI</th><th>Cash</th><th>Bank</th><th>Pending Due</th></tr><tr><td>${r.accounts?.invoicesCount || 0}</td><td>₹${formatINR(r.accounts?.billedTotal || 0)}</td><td>₹${formatINR(r.accounts?.accessoriesSales || 0)}</td><td>₹${formatINR(r.accounts?.upi || 0)}</td><td>₹${formatINR(r.accounts?.cash || 0)}</td><td>₹${formatINR(r.accounts?.bank || 0)}</td><td>₹${formatINR(r.accounts?.pendingDue || 0)}</td></tr></table>
+        <p style="font-size:11.5px;"><strong>Highlights:</strong> ${escapeHtml(r.highlights || "—")}</p>
+        <p style="font-size:11.5px;"><strong>Stock / Next Plan:</strong> ${escapeHtml(r.blockers || "—")}</p>
+      `;
+      window.mfDownloadA4Pdf(bodyHtml, cssText, filename);
+    };
+
+    // 4. Petty Cash Statement A4 PDF
+    window.exportPettyCashPDF = function () {
+      const today = typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "2026";
+      const rowsHtml = (state.pettyCash || []).map(p => `<tr><td>${escapeHtml(p.voucher || "")}</td><td>${escapeHtml(p.dateIso || "")}</td><td>${escapeHtml(p.branch || "")}</td><td>${escapeHtml(p.paidByStaff || "")}</td><td>${escapeHtml(p.description || "")}</td><td style="text-align:right;font-family:monospace;font-weight:700;">${p.type === "LOAD" ? "+" : "-"}₹${formatINR(p.amount)}</td><td>${p.type === "LOAD" ? "Loaded" : (p.reimbursed ? "Paid" : "Unpaid")}</td></tr>`).join("");
+      const cssText = `.l-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;}.l-tbl th,.l-tbl td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;}.l-tbl th{background:#f1f5f9;}`;
+      const bodyHtml = `<h2 style="margin:0 0 4px;border-bottom:3px solid #d97706;padding-bottom:8px;">Media Faktory — Petty Cash &amp; GPay Statement</h2><p style="font-size:11px;color:#475569;">Generated: ${escapeHtml(new Date().toLocaleString("en-IN"))}</p><table class="l-tbl"><thead><tr><th>Voucher #</th><th>Date</th><th>Branch</th><th>Staff</th><th>Description</th><th style="text-align:right;">Amount</th><th>Status</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="7">No entries</td></tr>'}</tbody></table>`;
+      window.mfDownloadA4Pdf(bodyHtml, cssText, `PettyCash_${today}_MF_${today.slice(0, 4)}.pdf`);
+    };
+
+    // 5. Store Cash Book A4 PDF
+    window.exportStoreCashPDF = function () {
+      const today = typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "2026";
+      const rowsHtml = (state.storeCash || []).map(c => `<tr><td>${escapeHtml(c.refNo || "")}</td><td>${escapeHtml(c.dateIso || "")}</td><td>${escapeHtml(c.branch || "")}</td><td>${escapeHtml(c.type || "")}</td><td>${escapeHtml(c.party || "")} (${escapeHtml(c.purpose || "")})</td><td style="text-align:right;font-family:monospace;font-weight:700;">${c.type === "CASH_IN" ? "+" : "-"}₹${formatINR(c.amount)}</td></tr>`).join("");
+      const cssText = `.l-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;}.l-tbl th,.l-tbl td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;}.l-tbl th{background:#f1f5f9;}`;
+      const bodyHtml = `<h2 style="margin:0 0 4px;border-bottom:3px solid #059669;padding-bottom:8px;">Media Faktory — Store Cash &amp; Bank Deposit Book</h2><p style="font-size:11px;color:#475569;">Generated: ${escapeHtml(new Date().toLocaleString("en-IN"))}</p><table class="l-tbl"><thead><tr><th>Ref #</th><th>Date</th><th>Branch</th><th>Type</th><th>Party / Purpose</th><th style="text-align:right;">Amount</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="6">No entries</td></tr>'}</tbody></table>`;
+      window.mfDownloadA4Pdf(bodyHtml, cssText, `StoreCash_${today}_MF_${today.slice(0, 4)}.pdf`);
+    };
+
+    // 6. Freelance Payout Statement A4 PDF
+    window.exportFreelancePDF = function () {
+      const today = typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "2026";
+      const rowsHtml = (state.freelanceWork || []).map(f => `<tr><td>${escapeHtml(f.dateIso || "")}</td><td><strong>${escapeHtml(f.tech || "")}</strong></td><td>${escapeHtml(f.workType || "")} — ${escapeHtml(f.details || "")}</td><td style="text-align:right;font-family:monospace;font-weight:700;">₹${formatINR(f.amount)}</td><td>${f.status === "PAID" ? "Paid (" + escapeHtml(f.payoutBatchId || "") + ")" : "Unpaid"}</td></tr>`).join("");
+      const cssText = `.l-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;}.l-tbl th,.l-tbl td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;}.l-tbl th{background:#f1f5f9;}`;
+      const bodyHtml = `<h2 style="margin:0 0 4px;border-bottom:3px solid #0284c7;padding-bottom:8px;">Media Faktory — Technician Freelance Payout Statement</h2><p style="font-size:11px;color:#475569;">Generated: ${escapeHtml(new Date().toLocaleString("en-IN"))}</p><table class="l-tbl"><thead><tr><th>Date</th><th>Technician</th><th>Work Details</th><th style="text-align:right;">Amount</th><th>Status</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="5">No entries</td></tr>'}</tbody></table>`;
+      window.mfDownloadA4Pdf(bodyHtml, cssText, `Freelance_${today}_MF_${today.slice(0, 4)}.pdf`);
+    };
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { ensureAccountsStateAndDomReady(); setupMobileAppEnhancements(); });
+    document.addEventListener("DOMContentLoaded", () => { ensureAccountsStateAndDomReady(); setupMobileAppEnhancements(); bindDirectA4PdfHandlers(); });
   } else {
     ensureAccountsStateAndDomReady();
     setupMobileAppEnhancements();
+    bindDirectA4PdfHandlers();
   }
 })();
