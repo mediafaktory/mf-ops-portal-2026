@@ -490,8 +490,21 @@
   async function loadPdfEngines() {
     await Promise.all([
       loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js", () => typeof window.html2canvas === "function"),
-      loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", () => Boolean(window.jspdf && typeof window.jspdf.jsPDF === "function"))
+      loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", () => Boolean(window.jspdf && typeof window.jspdf.jsPDF === "function")),
+      loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js", () => typeof window.qrcode === "function").catch(() => {})
     ]);
+  }
+
+  function buildLocalQrDataUrl(text) {
+    try {
+      if (typeof window.qrcode === "function") {
+        const qr = window.qrcode(0, "M");
+        qr.addData(String(text || ""));
+        qr.make();
+        return qr.createDataURL(4, 2);
+      }
+    } catch (e) {}
+    return "";
   }
 
   window.mfDownloadA4Pdf = async function (innerHtml, cssText, filename) {
@@ -551,7 +564,7 @@
         if (img.complete && img.naturalWidth > 0) return res();
         img.onload = res;
         img.onerror = res;
-        setTimeout(res, 2000);
+        setTimeout(res, 1500);
       })));
       await new Promise(r => setTimeout(r, 120));
 
@@ -623,7 +636,7 @@
 
   function bindDirectA4PdfHandlers() {
     // 1. Official Quotation A4 PDF -> 1001_Rahul_Menon_MF_2026.pdf
-    window.downloadOfficialPDF = function () {
+    window.downloadOfficialPDF = async function () {
       const syncResult = typeof saveQuoteAndSyncAll === "function" ? saveQuoteAndSyncAll(true) : null;
       const issuedRef = syncResult ? syncResult.issuedRefCode : (document.getElementById("refCodeInput")?.value.trim() || (typeof generateNextRefCode === "function" ? generateNextRefCode(getTodayIsoLocal()) : "MF-2026-1001"));
       const docType = document.getElementById("docTypeInput")?.value || "Custom PC Build Quotation";
@@ -634,10 +647,14 @@
       const branch = document.getElementById("branchSelectInput")?.value || "Calicut";
       const quoteValidity = document.getElementById("quoteValidityInput")?.value.trim() || "5 Days";
       const useCaseKey = document.getElementById("useCaseSelect")?.value || "gaming";
-      const useCaseLabel = (typeof USE_CASE_PRESETS !== "undefined" && USE_CASE_PRESETS[useCaseKey]?.label) || "Custom System";
+      const rawUseCaseLabel = (typeof USE_CASE_PRESETS !== "undefined" && USE_CASE_PRESETS[useCaseKey]?.label) || "Custom System";
+      const useCaseLabel = String(rawUseCaseLabel).replace(/^[^\w]+/, "").trim() || "Custom System";
       const quoteDate = typeof formatReadableDate === "function" ? formatReadableDate(rawDate) : rawDate;
       const weekMeta = typeof getISOWeekMeta === "function" ? getISOWeekMeta(rawDate) : { weekKey: "" };
       const showItemPrices = document.getElementById("showItemPricesToggle")?.checked !== false;
+
+      // Ensure QR generator library is loaded before rendering HTML
+      await loadPdfEngines().catch(() => {});
 
       let totalFinal = 0;
       const rowsHtml = (state.components || []).map((row, i) => {
@@ -646,108 +663,182 @@
         const finalPrice = calculateFinalPrice(row);
         totalFinal += finalPrice;
         return `<tr>
-          <td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;text-align:center;color:#64748b;">${i + 1}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;font-weight:600;color:#1e293b;">${escapeHtml(row.category)}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;color:#334155;word-break:break-word;">${escapeHtml(String(row.name || "").toUpperCase())}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;white-space:nowrap;">${escapeHtml(row.warranty)}</td>
-          <td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;text-align:center;font-family:monospace;font-weight:700;color:#0f172a;">${qty}</td>
-          ${showItemPrices ? `<td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;color:#475569;white-space:nowrap;">₹${formatINR(unitFinal)}</td><td style="padding:5px 6px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;font-weight:700;color:#0f172a;white-space:nowrap;">₹${formatINR(finalPrice)}/-</td>` : ""}
+          <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;text-align:center;color:#64748b;vertical-align:middle;">${i + 1}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#1e293b;vertical-align:middle;white-space:nowrap;">${escapeHtml(row.category)}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;color:#334155;vertical-align:middle;word-break:break-word;">${escapeHtml(String(row.name || "").toUpperCase())}</td>
+          <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;vertical-align:middle;white-space:nowrap;">${escapeHtml(row.warranty)}</td>
+          <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;text-align:center;font-family:monospace;font-weight:700;color:#0f172a;vertical-align:middle;">${qty}</td>
+          ${showItemPrices ? `<td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;color:#475569;vertical-align:middle;white-space:nowrap;">₹${formatINR(unitFinal)}</td><td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;font-weight:700;color:#0f172a;vertical-align:middle;white-space:nowrap;">₹${formatINR(finalPrice)}/-</td>` : ""}
         </tr>`;
       }).join("");
 
-      const highlightsHtml = (state.highlights || []).map(h => `<li style="margin-bottom:3px;color:#334155;"><strong>${escapeHtml(h.title)}:</strong> ${escapeHtml(h.desc)}</li>`).join("");
+      const highlightsHtml = (state.highlights || []).map(h =>
+        `<li style="margin-bottom:4px;color:#334155;line-height:1.4;"><strong style="color:#0f172a;">${escapeHtml(h.title)}:</strong> ${escapeHtml(h.desc)}</li>`
+      ).join("");
+
       const upiUri = `upi://pay?pa=mediafaktorytech@ybl&pn=Media%20Faktory&am=${totalFinal}&cu=INR`;
-      const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=130x130&margin=4&data=${encodeURIComponent(upiUri)}`;
+      const localQrDataUrl = buildLocalQrDataUrl(upiUri);
+      const qrImgHtml = localQrDataUrl
+        ? `<img src="${localQrDataUrl}" alt="UPI QR" style="width:86px;height:86px;display:block;margin:0 auto 4px;" />`
+        : `<div style="width:86px;height:86px;line-height:86px;text-align:center;font-size:9px;color:#64748b;border:1px dashed #cbd5e1;margin:0 auto 4px;">UPI QR</div>`;
 
       const cssText = `
-        .mf-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:2.5px solid #9d174d;padding-bottom:10px;margin-bottom:10px;}
-        .mf-brand-wrap{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;}
-        .mf-logo{width:50px;height:56px;border-radius:8px;background-color:#031618;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:1px solid #07262a;}
-        .mf-brand h2{margin:0;font-size:18px;color:#0f172a;font-weight:800;line-height:1.15;}
-        .mf-gst{display:inline-block;margin:2px 0 3px;font-size:10px;font-weight:700;color:#be185d;background:#fdf2f8;border:1px solid #fbcfe8;padding:1px 6px;border-radius:4px;font-family:monospace;}
-        .mf-brand p{margin:1px 0;font-size:10px;color:#475569;line-height:1.3;}
-        .mf-ref-badge{display:inline-block;background:#be185d;color:#fff;font-family:monospace;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:5px;margin-bottom:4px;}
-        .mf-meta{text-align:right;font-size:10px;color:#334155;flex-shrink:0;}
-        .mf-meta p{margin:1.5px 0;}
-        .mf-ref-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#f8fafc;border:1px solid #cbd5e1;padding:8px 10px;border-radius:6px;margin-bottom:10px;font-size:10.5px;}
-        .mf-ref-grid span{display:block;font-size:8.5px;text-transform:uppercase;color:#64748b;font-weight:700;margin-bottom:1px;}
-        .mf-title-bar{background:#0f172a;color:#fff;padding:7px 10px;border-radius:6px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;border-left:4px solid #e11d48;}
-        .mf-title-bar h3{margin:0;font-size:12px;font-weight:700;}
-        .mf-title-bar span{font-size:9.5px;background:#be185d;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap;}
-        .mf-tbl{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:10px;}
-        .mf-tbl th{background:#f1f5f9;color:#1e293b;font-weight:700;text-align:left;padding:6px;border-bottom:1.5px solid #cbd5e1;}
-        .mf-total{text-align:right;font-size:14px;font-weight:800;color:#9d174d;margin-bottom:10px;padding:7px 12px;background:#fdf2f8;border-radius:6px;border:1px solid #f9a8d4;}
-        .mf-pay{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;margin-bottom:10px;break-inside:avoid;}
-        .mf-bank{width:100%;border-collapse:collapse;font-size:10px;}
-        .mf-bank td{padding:2px 4px;color:#334155;}
-        .mf-bank td.lbl{font-weight:700;color:#0f172a;width:92px;}
-        .mf-qr{text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:5px 7px;}
-        .mf-qr img{width:76px;height:76px;display:block;margin:0 auto 2px;}
-        .mf-footer{margin-top:10px;display:flex;justify-content:space-between;align-items:flex-end;font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:8px;break-inside:avoid;}
+        .mf-layout-tbl{width:100%;border-collapse:collapse;border:0;}
+        .mf-layout-tbl td{padding:0;vertical-align:top;}
+        .mf-hdr-wrap{border-bottom:3px solid #9d174d;padding-bottom:12px;margin-bottom:12px;}
+        .mf-logo{width:56px;height:62px;border-radius:8px;background-color:#031618;border:1px solid #07262a;overflow:hidden;}
+        .mf-brand h2{margin:0;font-size:20px;color:#0f172a;font-weight:800;line-height:1.15;}
+        .mf-gst{display:inline-block;margin:3px 0 4px;font-size:10.5px;font-weight:700;color:#be185d;background:#fdf2f8;border:1px solid #fbcfe8;padding:2px 7px;border-radius:4px;font-family:monospace;}
+        .mf-brand p{margin:1.5px 0;font-size:10.5px;color:#475569;line-height:1.35;}
+        .mf-ref-badge{display:inline-block;background:#be185d;color:#ffffff;font-family:monospace;font-size:12px;font-weight:800;padding:5px 11px;border-radius:5px;margin-bottom:5px;}
+        .mf-meta p{margin:2px 0;font-size:10.5px;color:#334155;text-align:right;}
+        .mf-ref-box{width:100%;border-collapse:separate;border-spacing:0;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;margin-bottom:12px;}
+        .mf-ref-box td{width:33.33%;padding:9px 12px;vertical-align:top;font-size:11px;color:#0f172a;}
+        .mf-ref-lbl{display:block;font-size:9px;text-transform:uppercase;letter-spacing:0.4px;color:#64748b;font-weight:700;margin-bottom:2px;}
+        .mf-title-tbl{width:100%;border-collapse:collapse;background:#0f172a;border-left:5px solid #e11d48;border-radius:6px;margin-bottom:12px;}
+        .mf-title-tbl td{padding:9px 12px;vertical-align:middle;}
+        .mf-tbl{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:10.5px;}
+        .mf-tbl th{background:#f1f5f9;color:#1e293b;font-weight:700;text-align:left;padding:7px 8px;border-bottom:2px solid #cbd5e1;}
+        .mf-total{text-align:right;font-size:15px;font-weight:800;color:#9d174d;margin-bottom:12px;padding:9px 14px;background:#fdf2f8;border-radius:7px;border:1px solid #f9a8d4;}
+        .mf-pay-box{width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;margin-bottom:10px;}
+        .mf-bank-tbl{width:100%;border-collapse:collapse;font-size:10.5px;}
+        .mf-bank-tbl td{padding:3px 6px;color:#334155;vertical-align:middle;}
+        .mf-bank-tbl td.lbl{font-weight:700;color:#0f172a;width:96px;white-space:nowrap;}
+        .mf-qr-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:7px;padding:7px 10px;text-align:center;width:118px;}
+        .mf-terms{font-size:9.5px;color:#475569;background:#f8fafc;padding:8px 12px;border-radius:6px;border:1px solid #cbd5e1;line-height:1.45;margin-bottom:12px;}
+        .mf-footer-tbl{width:100%;border-collapse:collapse;border-top:1px solid #e2e8f0;padding-top:8px;font-size:10px;color:#64748b;}
       `;
 
       const bodyHtml = `
-        <div class="mf-hdr">
-          <div class="mf-brand-wrap">
-            <div class="mf-logo">
-              <svg viewBox="0 0 100 112" width="50" height="56" xmlns="http://www.w3.org/2000/svg">
-                <rect width="100" height="112" fill="#031618" />
-                <polygon points="14,11 14,76 27,85 27,36 52,51 89,26 89,11 52,36" fill="#ffffff" />
-                <polygon points="53,63 89,39 89,54 53,78" fill="#be185d" />
-                <polygon points="53,89 64,81 64,96 53,104" fill="#9d174d" />
-              </svg>
-            </div>
-            <div class="mf-brand">
-              <h2>Media Faktory</h2>
-              <div class="mf-gst">GSTIN: 32CWPPA4910C1Z3</div>
-              <p>VV Building, Makolath Lane, Opp Coronation Theatre, Calicut, Kerala - 673004</p>
-              <p><strong>Phone:</strong> 9446242476 / 9446242404 • <strong>Email:</strong> mediafaktory.in@gmail.com</p>
-            </div>
-          </div>
-          <div class="mf-meta">
-            <div class="mf-ref-badge">QUOTATION #: ${escapeHtml(issuedRef)}</div>
-            <p><strong>ORIGINAL FOR RECIPIENT</strong></p>
-            <p><strong>Date:</strong> ${escapeHtml(quoteDate)}</p>
-            <p><strong>Place of Supply:</strong> Kerala (32) • ${escapeHtml(weekMeta.weekKey)}</p>
-          </div>
+        <div class="mf-hdr-wrap">
+          <table class="mf-layout-tbl">
+            <tr>
+              <td style="width:66px;padding-right:12px;">
+                <div class="mf-logo">
+                  <svg viewBox="0 0 100 112" width="56" height="62" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100" height="112" fill="#031618" />
+                    <polygon points="14,11 14,76 27,85 27,36 52,51 89,26 89,11 52,36" fill="#ffffff" />
+                    <polygon points="53,63 89,39 89,54 53,78" fill="#be185d" />
+                    <polygon points="53,89 64,81 64,96 53,104" fill="#9d174d" />
+                  </svg>
+                </div>
+              </td>
+              <td class="mf-brand">
+                <h2>Media Faktory</h2>
+                <div class="mf-gst">GSTIN: 32CWPPA4910C1Z3</div>
+                <p>VV Building, Makolath Lane, Opp Coronation Theatre</p>
+                <p>Calicut, Kerala - 673004</p>
+                <p><strong>Phone:</strong> 9446242476 / 9446242404</p>
+                <p><strong>Email:</strong> mediafaktory.in@gmail.com &bull; <strong>Web:</strong> https://mediafaktory.in/</p>
+              </td>
+              <td class="mf-meta" style="width:235px;text-align:right;">
+                <div class="mf-ref-badge">QUOTATION #: ${escapeHtml(issuedRef)}</div>
+                <p><strong style="color:#0f172a;">ORIGINAL FOR RECIPIENT</strong></p>
+                <p><strong>Quotation Date:</strong> ${escapeHtml(quoteDate)}</p>
+                <p><strong>Place of Supply:</strong> Kerala (32)</p>
+                <p><strong>Batch / Week:</strong> ${escapeHtml(weekMeta.weekKey)}</p>
+              </td>
+            </tr>
+          </table>
         </div>
-        <div class="mf-ref-grid">
-          <div><span>Quotation Reference ID</span><strong style="font-family:monospace;color:#be185d;">${escapeHtml(issuedRef)}</strong></div>
-          <div><span>Details of Buyer / Billed To</span><strong>${escapeHtml(customerName)}${customerPhone ? " • " + escapeHtml(customerPhone) : ""}</strong></div>
-          <div><span>Issuing Branch &amp; Validity</span><strong>${escapeHtml(branch)} Branch • ${escapeHtml(quoteValidity)}</strong></div>
-        </div>
-        <div class="mf-title-bar"><h3>${escapeHtml(docType)}: ${escapeHtml(buildTitle)}</h3><span>${escapeHtml(useCaseLabel)}</span></div>
+
+        <table class="mf-ref-box">
+          <tr>
+            <td>
+              <span class="mf-ref-lbl">Quotation Reference ID</span>
+              <strong style="font-family:monospace;color:#be185d;font-size:11.5px;">${escapeHtml(issuedRef)}</strong>
+            </td>
+            <td>
+              <span class="mf-ref-lbl">Details of Buyer / Billed To</span>
+              <strong>${escapeHtml(customerName)}${customerPhone ? " &bull; " + escapeHtml(customerPhone) : ""}</strong>
+            </td>
+            <td>
+              <span class="mf-ref-lbl">Issuing Branch &amp; Validity</span>
+              <strong>${escapeHtml(branch)} Branch &bull; ${escapeHtml(quoteValidity)}</strong>
+            </td>
+          </tr>
+        </table>
+
+        <table class="mf-title-tbl">
+          <tr>
+            <td style="color:#ffffff;font-size:12.5px;font-weight:700;">${escapeHtml(docType)}: ${escapeHtml(buildTitle)}</td>
+            <td style="text-align:right;white-space:nowrap;">
+              <span style="display:inline-block;background:#be185d;color:#ffffff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;">${escapeHtml(useCaseLabel)}</span>
+            </td>
+          </tr>
+        </table>
+
         <table class="mf-tbl">
-          <thead><tr>
-            <th style="width:26px;text-align:center;">Sr.</th><th style="width:94px;">Category</th><th>Component Specification</th>
-            <th style="width:62px;text-align:center;">Warranty</th><th style="width:30px;text-align:center;">Qty</th>
-            ${showItemPrices ? `<th style="width:74px;text-align:right;">Unit Rate</th><th style="width:84px;text-align:right;">Total</th>` : ""}
-          </tr></thead>
+          <thead>
+            <tr>
+              <th style="width:28px;text-align:center;">Sr.</th>
+              <th style="width:98px;">Category</th>
+              <th>Name of Product / Component Specification</th>
+              <th style="width:66px;text-align:center;">Warranty</th>
+              <th style="width:34px;text-align:center;">Qty</th>
+              ${showItemPrices ? `<th style="width:82px;text-align:right;">Unit Rate</th><th style="width:96px;text-align:right;">Total (Incl. GST)</th>` : ""}
+            </tr>
+          </thead>
           <tbody>${rowsHtml}</tbody>
         </table>
+
         <div class="mf-total">Total Amount (All Inclusive of 18% GST): ₹${formatINR(totalFinal)}/-</div>
-        ${highlightsHtml ? `<div style="margin-bottom:10px;"><h4 style="font-size:10.5px;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:2px;margin:0 0 5px;">System Workflow Highlights</h4><ul style="padding-left:15px;font-size:9.5px;margin:0;">${highlightsHtml}</ul></div>` : ""}
-        <div class="mf-pay">
-          <div>
-            <div style="font-size:10px;font-weight:800;color:#0f172a;margin-bottom:3px;text-transform:uppercase;">Bank &amp; NEFT / RTGS / UPI Details</div>
-            <table class="mf-bank">
-              <tr><td class="lbl">Bank Name:</td><td><strong>Canara Bank</strong></td><td class="lbl">Account Name:</td><td><strong>Media Faktory</strong></td></tr>
-              <tr><td class="lbl">Branch:</td><td>Chalappuram</td><td class="lbl">Account No:</td><td><strong style="font-family:monospace;">125006331023</strong></td></tr>
-              <tr><td class="lbl">IFSC Code:</td><td><strong style="font-family:monospace;">CNRB0001144</strong></td><td class="lbl">UPI ID:</td><td><strong style="font-family:monospace;color:#be185d;">mediafaktorytech@ybl</strong></td></tr>
-            </table>
+
+        ${highlightsHtml ? `
+          <div style="margin-bottom:12px;">
+            <div style="font-size:11.5px;font-weight:800;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin:0 0 6px;">System Workflow Highlights</div>
+            <ul style="padding-left:16px;font-size:10px;margin:0;">${highlightsHtml}</ul>
           </div>
-          <div class="mf-qr">
-            <img src="${qrCodeUrl}" crossorigin="anonymous" alt="UPI QR" onerror="this.style.display='none'" />
-            <span style="display:block;font-size:8.5px;font-weight:700;color:#0f172a;">Scan to Pay UPI</span>
-          </div>
+        ` : ""}
+
+        <table class="mf-pay-box">
+          <tr>
+            <td style="padding:10px 12px;vertical-align:middle;">
+              <div style="font-size:10.5px;font-weight:800;color:#0f172a;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.3px;">Bank &amp; NEFT / RTGS / UPI Details</div>
+              <table class="mf-bank-tbl">
+                <tr>
+                  <td class="lbl">Bank Name:</td><td><strong>Canara Bank</strong></td>
+                  <td class="lbl">Account Name:</td><td><strong>Media Faktory</strong></td>
+                </tr>
+                <tr>
+                  <td class="lbl">Branch:</td><td>Chalappuram</td>
+                  <td class="lbl">Account Number:</td><td><strong style="font-family:monospace;font-size:11px;">125006331023</strong></td>
+                </tr>
+                <tr>
+                  <td class="lbl">IFSC Code:</td><td><strong style="font-family:monospace;">CNRB0001144</strong></td>
+                  <td class="lbl">UPI ID:</td><td><strong style="font-family:monospace;color:#be185d;">mediafaktorytech@ybl</strong></td>
+                </tr>
+              </table>
+            </td>
+            <td style="padding:10px 12px 10px 4px;width:130px;vertical-align:middle;text-align:right;">
+              <div class="mf-qr-card">
+                ${qrImgHtml}
+                <div style="font-size:9px;font-weight:700;color:#0f172a;line-height:1.2;">Scan to Pay via UPI</div>
+                <div style="font-family:monospace;font-size:8px;color:#64748b;margin-top:1px;">mediafaktorytech@ybl</div>
+              </div>
+            </td>
+          </tr>
+        </table>
+
+        <div class="mf-terms">
+          <strong style="color:#0f172a;">Terms &amp; Conditions (Ref: ${escapeHtml(issuedRef)}):</strong><br/>
+          &bull; All prices include GST. Payment must be made in full before delivery.<br/>
+          &bull; Warranty is covered directly by the respective manufacturer; claims require the original invoice.<br/>
+          &bull; Quotation validity: <strong style="color:#0f172a;">${escapeHtml(quoteValidity)}</strong> | <strong style="color:#0f172a;">Fixed Price Sales - No Bargaining</strong>. Delivery is subject to stock availability.
         </div>
-        <div style="font-size:9px;color:#475569;background:#f8fafc;padding:6px 10px;border-radius:5px;border:1px solid #cbd5e1;line-height:1.35;break-inside:avoid;">
-          <strong>Terms &amp; Conditions (Ref: ${escapeHtml(issuedRef)}):</strong> All prices include GST. Payment must be made in full before delivery. Warranty is covered directly by the respective manufacturer; claims require original invoice. Validity: <strong>${escapeHtml(quoteValidity)}</strong> | <strong>Fixed Price Sales - No Bargaining</strong>.
-        </div>
-        <div class="mf-footer">
-          <div><strong>Media Faktory</strong> • https://mediafaktory.in/ • Ref: ${escapeHtml(issuedRef)}</div>
-          <div style="text-align:right;"><div style="font-weight:700;color:#0f172a;">For Media Faktory</div><div>Authorised Signatory</div></div>
-        </div>
+
+        <table class="mf-footer-tbl">
+          <tr>
+            <td style="padding-top:8px;">
+              <strong style="color:#334155;">Media Faktory</strong> &bull; https://mediafaktory.in/ &bull; mediafaktory.in@gmail.com<br/>
+              Ref: ${escapeHtml(issuedRef)} &bull; Place of Supply: Kerala (32)
+            </td>
+            <td style="padding-top:8px;text-align:right;">
+              <div style="font-weight:700;color:#0f172a;">For Media Faktory</div>
+              <div>Authorised Signatory</div>
+            </td>
+          </tr>
+        </table>
       `;
 
       const filename = buildQuotePdfFilename(issuedRef, customerName, rawDate);
