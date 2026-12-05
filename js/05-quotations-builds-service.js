@@ -194,7 +194,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#334155]">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm sm:text-base font-extrabold text-white">${escapeHtml(latest.customerName || "Walk-In / Unnamed Customer")}</span>
-                ${latest.customerPhone ? `<span class="text-xs font-mono text-emerald-300 bg-[#0f172a] px-2 py-0.5 rounded-md border border-[#334155]">${escapeHtml(latest.customerPhone)}</span>` : ""}
+                ${latest.customerPhone ? `<button type="button" onclick="copyCustomerPhoneNumber('${escapeHtml(latest.customerPhone)}')" title="Click to copy customer phone number" class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-300 bg-[#0f172a] hover:bg-emerald-950/60 px-2.5 py-0.5 rounded-md border border-[#334155] hover:border-emerald-500/50 cursor-pointer transition"><svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg><span>${escapeHtml(latest.customerPhone)}</span></button>` : ""}
                 ${latest.createdBy ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0f172a] text-cyan-300 border border-[#334155]">👤 By ${escapeHtml(latest.createdBy)}</span>` : ""}
                 <span class="text-[11px] text-slate-400">• ${escapeHtml(latest.branch || "Calicut")}</span>
                 ${revCount > 1 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/35">${revCount} Versions</span>` : ""}
