@@ -1,13 +1,14 @@
 /**
  * ============================================================================
- * MEDIA FAKTORY V4.9 — STANDALONE DROP-IN EXTENSION MODULE
+ * MEDIA FAKTORY V4.9.6 — COMPLETE STANDALONE DROP-IN EXTENSION MODULE
  * ============================================================================
  *  1. Direct Edit Modal for Pre-Built PC Sets (4. Pre-Built PCs)
  *  2. 1-Click Push Pending Enquiries to Google Sheet (1. Enquiries)
  *  3. 1-Click Copy Customer Phone Number across Enquiries & Quotations
  *  4. 1-Tap Freelance Work-Type Chips (Rate left blank for manual entry)
- *  5. Initializes & activates Petty Cash, Store Cash & Freelance sub-tabs
+ *  5. Complete Self-Contained Petty Cash, Store Cash & Freelance Controller
  *  6. Mobile-First App UI + Capacitor Android/iOS Native Bridge
+ *  7. Native Vector A4 PDF Engine (Auto Multi-Page, 1001_Customer_MF_2026.pdf)
  */
 
 (function () {
@@ -17,7 +18,9 @@
   let editingPrebuiltParts = [];
   let activeGeneratorMobPane = "parts";
 
-  // 1-CLICK COPY CUSTOMER PHONE NUMBER (USED IN ENQUIRIES & QUOTATIONS)
+  // =========================================================================
+  // 1. 1-CLICK COPY PHONE & 1-TAP FREELANCE WORK-TYPE CHIPS
+  // =========================================================================
   window.copyCustomerPhoneNumber = function (rawPhone) {
     const cleanPhone = String(rawPhone || "").trim();
     if (!cleanPhone) return;
@@ -30,7 +33,6 @@
     }
   };
 
-  // 1-TAP FREELANCE WORK-TYPE CHIPS (NO PRESET RATE — FOCUSES AMOUNT INPUT)
   window.selectFreelanceWorkTypePreset = function (workTypeLabel) {
     const sel = document.getElementById("flWorkTypeInput");
     if (sel) {
@@ -45,7 +47,9 @@
     if (typeof showToast === "function") showToast(`Selected "${workTypeLabel}" — enter payout amount.`, "emerald");
   };
 
-  // 1. PRE-BUILT PC SET EDITOR MODAL
+  // =========================================================================
+  // 2. PRE-BUILT PC SET EDITOR MODAL
+  // =========================================================================
   function ensurePrebuiltEditModalExists() {
     if (document.getElementById("prebuiltEditModal")) return;
     const modalHtml = `
@@ -146,12 +150,12 @@
     const cats = (typeof CATEGORIES !== "undefined" ? CATEGORIES : ["Processor", "Motherboard", "RAM", "Storage (SSD)", "Storage (HDD)", "Graphics Card", "CPU Cooler", "Power Supply", "Cabinet", "Other"]).filter(c => typeof isCategoryExternal === "function" ? !isCategoryExternal(c) : true);
     const wars = typeof WARRANTIES !== "undefined" ? WARRANTIES : ["1 Year", "2 Years", "3 Years", "5 Years", "10 Years", "Lifetime"];
     container.innerHTML = editingPrebuiltParts.map((row, idx) => {
-      const catOpts = cats.map(c => `<option value="${escapeHtml(c)}" ${row.category === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
-      const warOpts = wars.map(w => `<option value="${escapeHtml(w)}" ${row.warranty === w ? "selected" : ""}>${escapeHtml(w)}</option>`).join("");
+      const catOpts = cats.map(c => `<option value="${v496Esc(c)}" ${row.category === c ? "selected" : ""}>${v496Esc(c)}</option>`).join("");
+      const warOpts = wars.map(w => `<option value="${v496Esc(w)}" ${row.warranty === w ? "selected" : ""}>${v496Esc(w)}</option>`).join("");
       return `
         <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5 grid grid-cols-12 gap-2 items-center">
           <div class="col-span-6 sm:col-span-2"><select onchange="updatePrebuiltEditPart(${idx}, 'category', this.value)" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] text-slate-200 outline-none">${catOpts}</select></div>
-          <div class="col-span-12 sm:col-span-4 order-first sm:order-none"><input type="text" value="${escapeHtml(row.name)}" placeholder="Component Name (ALL-CAPS)" oninput="updatePrebuiltEditPart(${idx}, 'name', this.value)" class="w-full bg-[#1e293b] border border-[#334155] focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-[11px] text-white uppercase outline-none" /></div>
+          <div class="col-span-12 sm:col-span-4 order-first sm:order-none"><input type="text" value="${v496Esc(row.name)}" placeholder="Component Name (ALL-CAPS)" oninput="updatePrebuiltEditPart(${idx}, 'name', this.value)" class="w-full bg-[#1e293b] border border-[#334155] focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-[11px] text-white uppercase outline-none" /></div>
           <div class="col-span-4 sm:col-span-2"><select onchange="updatePrebuiltEditPart(${idx}, 'warranty', this.value)" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] text-slate-300 outline-none">${warOpts}</select></div>
           <div class="col-span-3 sm:col-span-1"><input type="number" min="1" max="99" value="${row.qty || 1}" oninput="updatePrebuiltEditPart(${idx}, 'qty', Math.max(1, parseInt(this.value) || 1))" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] font-mono text-white text-center outline-none" /></div>
           <div class="col-span-5 sm:col-span-2"><input type="number" min="0" step="any" value="${row.basePrice}" oninput="updatePrebuiltEditPart(${idx}, 'basePrice', parseFloat(this.value) || 0)" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] font-mono text-amber-300 outline-none" /></div>
@@ -193,12 +197,11 @@
       target28 += (c.isNetPrice ? Math.round(unitBase) : Math.round(unitBase * 1.28)) * qty;
       quotePrice += (c.isNetPrice || margin === 0 ? Math.round(unitBase) : Math.round(unitBase * (1 + margin / 100))) * qty;
     });
-    const fmt = typeof formatINR === "function" ? formatINR : (n) => String(n);
     const setEl = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    setEl("pbeLiveBase", `₹${fmt(Math.round(baseCost))}`);
-    setEl("pbeLiveFloor24", `₹${fmt(Math.round(floor24))}`);
-    setEl("pbeLiveTarget28", `₹${fmt(Math.round(target28))}`);
-    setEl("pbeLiveQuotePrice", `₹${fmt(Math.round(quotePrice))}/-`);
+    setEl("pbeLiveBase", `₹${v496Fmt(Math.round(baseCost))}`);
+    setEl("pbeLiveFloor24", `₹${v496Fmt(Math.round(floor24))}`);
+    setEl("pbeLiveTarget28", `₹${v496Fmt(Math.round(target28))}`);
+    setEl("pbeLiveQuotePrice", `₹${v496Fmt(Math.round(quotePrice))}/-`);
     return { coreBaseCost: Math.round(baseCost), coreFloor24Price: Math.round(floor24), coreTarget28Price: Math.round(target28), coreQuotePrice: Math.round(quotePrice), marginUsed: margin };
   };
 
@@ -261,7 +264,9 @@
     };
   }
 
-  // 2. 1-CLICK PUSH PENDING ENQUIRIES TO GOOGLE SHEET
+  // =========================================================================
+  // 3. 1-CLICK PUSH PENDING ENQUIRIES TO GOOGLE SHEET
+  // =========================================================================
   window.pushSingleEnquiryToSheet = async function (enqId, btnEl) {
     if (!state.sheetSyncUrl) { if (typeof showToast === "function") showToast("Google Sheet Web App URL is not configured.", "amber"); return; }
     const enq = (state.enquiries || []).find(e => e.id === enqId);
@@ -303,8 +308,9 @@
     };
   }
 
- // ... existing code ...
-  // 3. COMPLETE PETTY CASH, STORE CASH & FREELANCE CONTROLLER (V4.9.6 SELF-CONTAINED OVERRIDE)
+  // =========================================================================
+  // 4. COMPLETE PETTY CASH, STORE CASH & FREELANCE CONTROLLER (V4.9.6)
+  // =========================================================================
   const V496_PC_EXPENSE_CATS = [
     "Courier / Shipping", "Tea / Refreshments", "Local Transport / Fuel",
     "Office Supplies / Stationery", "Spares / Consumables",
@@ -396,7 +402,7 @@
     return `${prefix}${String(maxSeq + 1).padStart(3, "0")}`;
   }
 
-  // --- A. PETTY CASH & GPAY HANDLERS ---
+  // --- A. PETTY CASH & GPAY ---
   window.syncPettyCashRoleUI = function () {
     const canLoad = v496CanManageAccounts();
     const loadBtn = document.getElementById("pcModeBtn_LOAD");
@@ -623,7 +629,21 @@
     }).join("");
   };
 
-  // --- B. STORE CASH & BANK DEPOSIT HANDLERS ---
+  window.exportPettyCashCSV = function () {
+    ensureAccountsStateAndDomReady();
+    const headers = ["Voucher #", "Date", "Branch", "Type", "Category", "Paid By", "Source", "Description", "Amount", "Status", "Settled Via"];
+    const rows = (state.pettyCash || []).map(p => [p.voucher, p.dateIso, p.branch, p.type, p.category, p.paidByStaff, p.paymentSource, p.description, p.amount, p.reimbursed ? "Paid" : "Unpaid", p.settledVia || ""]);
+    if (typeof downloadCSVFile === "function") downloadCSVFile(`Media_Faktory_Petty_Cash_${v496Today()}.csv`, headers, rows);
+  };
+
+  window.copyPettyCashWhatsApp = function () {
+    ensureAccountsStateAndDomReady();
+    const lines = ["*Media Faktory — Petty Cash & Vouchers Summary*", ""];
+    (state.pettyCash || []).slice(0, 15).forEach(p => lines.push(`• *${p.voucher}* (${p.dateIso}): ${p.description} — *${p.type === "LOAD" ? "+" : "-"}₹${v496Fmt(p.amount)}* [${p.type === "LOAD" ? "Loaded" : (p.reimbursed ? "Paid" : "Unpaid to " + p.paidByStaff)}]`));
+    if (typeof copyTextToClipboard === "function") copyTextToClipboard(lines.join("\n"), "Petty Cash summary copied for WhatsApp!");
+  };
+
+  // --- B. STORE CASH & BANK DEPOSIT LEDGER ---
   window.toggleStoreCashAutoPetty = function () {
     const purp = document.getElementById("scPurposeInput")?.value || "";
     const wrap = document.getElementById("scAutoPettyWrap");
@@ -826,7 +846,14 @@
     if (typeof downloadCSVFile === "function") downloadCSVFile(`Media_Faktory_Store_Cash_${v496Today()}.csv`, headers, rows);
   };
 
-  // --- C. FREELANCE WORK & WEEKLY PAYOUTS HANDLERS ---
+  window.copyStoreCashWhatsApp = function () {
+    ensureAccountsStateAndDomReady();
+    const lines = ["*Media Faktory — Store Cash & Bank Deposit Summary*", ""];
+    (state.storeCash || []).slice(0, 15).forEach(c => lines.push(`• *${c.refNo}* (${c.dateIso}): ${c.party} (${c.purpose}) — *${c.type === "CASH_IN" ? "+" : "-"}₹${v496Fmt(c.amount)}*`));
+    if (typeof copyTextToClipboard === "function") copyTextToClipboard(lines.join("\n"), "Store Cash summary copied for WhatsApp!");
+  };
+
+  // --- C. FREELANCE WORK & WEEKLY PAYOUTS ---
   window.initFreelanceForm = function () {
     const dInp = document.getElementById("flDateInput");
     if (dInp && !dInp.value) dInp.value = v496Today();
@@ -1002,6 +1029,7 @@
     if (typeof downloadCSVFile === "function") downloadCSVFile(`Media_Faktory_Freelance_Payouts_${v496Today()}.csv`, headers, rows);
   };
 
+  // --- D. TAB 8 SUB-TAB SWITCHER ---
   window.switchReportsSubTab = function (subTab) {
     ensureAccountsStateAndDomReady();
     const normalized = subTab === "reports" ? "work" : (subTab === "store_cash" ? "storecash" : subTab);
@@ -1043,28 +1071,10 @@
     } catch (err) { console.warn("Sub-tab render recovered:", err); }
   };
   window.switchReportSubTab = window.switchReportsSubTab;
-// ... existing code ...
-  function bootV496() {
-    ensureAccountsStateAndDomReady();
-    setupMobileAppEnhancements();
-    bindDirectA4PdfHandlers();
-    try {
-      window.initPettyCashForm();
-      window.initStoreCashForm();
-      window.initFreelanceForm();
-      window.renderPettyCashLedger();
-      window.renderStoreCashLedger();
-      window.renderFreelanceLedger();
-    } catch (err) {}
-  }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bootV496);
-  } else {
-    bootV496();
-  }
-})();
-  // 4. MOBILE-FIRST APP UI CONTROLS
+  // =========================================================================
+  // 5. MOBILE-FIRST APP UI CONTROLS & CAPACITOR NATIVE BRIDGE
+  // =========================================================================
   window.setGeneratorMobilePane = function (pane) {
     activeGeneratorMobPane = pane === "preview" ? "preview" : "parts";
     const mainEl = document.getElementById("workspace_generator");
@@ -1122,7 +1132,6 @@
     }
   });
 
-  // 5. CAPACITOR NATIVE ANDROID & IPHONE BRIDGE
   const Cap = window.Capacitor;
   const isNative = Boolean(Cap && typeof Cap.isNativePlatform === "function" && Cap.isNativePlatform());
   window.MFNative = {
@@ -1148,491 +1157,9 @@
     });
   }
 
-  // 6. V4.9.2 — 1-CLICK DIRECT A4 PDF ENGINE (FORMAT: 1001_Rahul_Menon_MF_2026.pdf)
-  function sanitizePdfSegment(str, fallback = "Customer") {
-    const clean = String(str || "").trim().replace(/[^a-zA-Z0-9-]+/g, "_").replace(/^_+|_+$/g, "");
-    return clean || fallback;
-  }
-
-  function buildQuotePdfFilename(issuedRef, customerName, rawDate) {
-    const refStr = String(issuedRef || "").trim();
-    const fallbackYear = String(rawDate || "").slice(0, 4) || String(new Date().getFullYear());
-    let numPart = sanitizePdfSegment(refStr, "1001");
-    let yearPart = fallbackYear;
-    const m = refStr.match(/^MF-(\d{4})-(.+)$/i);
-    if (m) {
-      yearPart = m[1];
-      numPart = sanitizePdfSegment(m[2], "1001");
-    }
-    const custPart = sanitizePdfSegment(customerName, "Customer");
-    return `${numPart}_${custPart}_MF_${yearPart}.pdf`;
-  }
-
-  function loadScriptOnce(src, checkFn) {
-    if (checkFn()) return Promise.resolve();
-    window.__mfScriptPromises = window.__mfScriptPromises || {};
-    if (window.__mfScriptPromises[src]) return window.__mfScriptPromises[src];
-    window.__mfScriptPromises[src] = new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.onload = () => (checkFn() ? resolve() : reject(new Error("Library did not initialize: " + src)));
-      s.onerror = () => reject(new Error("Failed to load script: " + src));
-      document.head.appendChild(s);
-    });
-    return window.__mfScriptPromises[src];
-  }
-
-  async function loadPdfEngines() {
-    await Promise.all([
-      loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js", () => typeof window.html2canvas === "function"),
-      loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", () => Boolean(window.jspdf && typeof window.jspdf.jsPDF === "function")),
-      loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js", () => typeof window.qrcode === "function").catch(() => {})
-    ]);
-  }
-
-  function buildLocalQrDataUrl(text) {
-    try {
-      if (typeof window.qrcode === "function") {
-        const qr = window.qrcode(0, "M");
-        qr.addData(String(text || ""));
-        qr.make();
-        return qr.createDataURL(4, 2);
-      }
-    } catch (e) {}
-    return "";
-  }
-
-  window.mfDownloadA4Pdf = async function (innerHtml, cssText, filename) {
-    const safeFile = String(filename || "Media_Faktory_Document.pdf").endsWith(".pdf")
-      ? String(filename || "Media_Faktory_Document.pdf")
-      : `${filename}.pdf`;
-
-    if (typeof showToast === "function") showToast(`Generating A4 PDF: ${safeFile}...`, "emerald");
-
-    let iframe = null;
-    try {
-      await loadPdfEngines();
-
-      // Render inside an isolated 794px (exact A4 width @ 96 DPI) iframe at (0,0)
-      // Prevents parent Tailwind styles and screen-width centering offsets from clipping the left edge
-      iframe = document.createElement("iframe");
-      iframe.setAttribute("aria-hidden", "true");
-      iframe.style.cssText = "position:fixed;top:0;left:0;width:794px;height:1123px;border:0;opacity:0.001;pointer-events:none;z-index:-9999;background:#ffffff;";
-      document.body.appendChild(iframe);
-
-      const iDoc = iframe.contentDocument || iframe.contentWindow.document;
-      iDoc.open();
-      iDoc.write(`<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 794px;
-      background: #ffffff;
-      color: #0f172a;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      line-height: 1.38;
-    }
-    .mf-a4-sheet {
-      width: 794px;
-      padding: 28px 32px;
-      background: #ffffff;
-      color: #0f172a;
-    }
-    ${cssText || ""}
-  </style>
-</head>
-<body>
-  <div class="mf-a4-sheet">${innerHtml}</div>
-</body>
-</html>`);
-      iDoc.close();
-
-      // Wait for layout & any embedded images (e.g., UPI QR) to load cleanly
-      const imgs = Array.from(iDoc.querySelectorAll("img"));
-      await Promise.all(imgs.map(img => new Promise(res => {
-        if (img.complete && img.naturalWidth > 0) return res();
-        img.onload = res;
-        img.onerror = res;
-        setTimeout(res, 1500);
-      })));
-      await new Promise(r => setTimeout(r, 120));
-
-      const sheetEl = iDoc.querySelector(".mf-a4-sheet");
-      const contentHeight = Math.max(sheetEl.scrollHeight, sheetEl.offsetHeight, 100);
-      iframe.style.height = (contentHeight + 40) + "px";
-
-      const canvas = await window.html2canvas(sheetEl, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: false,
-        backgroundColor: "#ffffff",
-        logging: false,
-        width: 794,
-        height: contentHeight,
-        windowWidth: 794,
-        windowHeight: contentHeight,
-        x: 0,
-        y: 0,
-        scrollX: 0,
-        scrollY: 0
-      });
-
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-      const pdfW = 210;
-      const pdfH = 297;
-      const imgData = canvas.toDataURL("image/jpeg", 0.96);
-      const imgH = (canvas.height * pdfW) / canvas.width;
-
-      if (imgH <= pdfH) {
-        pdf.addImage(imgData, "JPEG", 0, 0, pdfW, imgH);
-      } else if (imgH <= pdfH * 1.18) {
-        // Fit slightly tall single-page quotes cleanly onto 1 A4 sheet
-        const fitScale = pdfH / imgH;
-        const fitW = pdfW * fitScale;
-        const offsetX = (pdfW - fitW) / 2;
-        pdf.addImage(imgData, "JPEG", offsetX, 0, fitW, pdfH);
-      } else {
-        // Multi-page ledgers (Petty Cash / Store Cash / Freelance)
-        let heightLeft = imgH;
-        let position = 0;
-        pdf.addImage(imgData, "JPEG", 0, position, pdfW, imgH);
-        heightLeft -= pdfH;
-        while (heightLeft > 2) {
-          position -= pdfH;
-          pdf.addPage();
-          pdf.addImage(imgData, "JPEG", 0, position, pdfW, imgH);
-          heightLeft -= pdfH;
-        }
-      }
-
-      pdf.save(safeFile);
-      if (typeof showToast === "function") showToast(`Downloaded ${safeFile}`, "emerald");
-      return true;
-    } catch (err) {
-      console.warn("Direct A4 PDF fallback to print:", err);
-      const win = window.open("", "_blank");
-      if (win) {
-        win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(safeFile.replace(/\.pdf$/i, ""))}</title><style>@page{size:A4 portrait;margin:10mm;}body{font-family:'Inter',sans-serif;color:#0f172a;margin:0;padding:16px;}${cssText || ""}</style></head><body>${innerHtml}</body></html>`);
-        win.document.close();
-        setTimeout(() => { try { win.focus(); win.print(); } catch {} }, 350);
-      }
-      return false;
-    } finally {
-      if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
-    }
-  };
-
-  function bindDirectA4PdfHandlers() {
-    // 1. Official Quotation A4 PDF -> 1001_Rahul_Menon_MF_2026.pdf
-    window.downloadOfficialPDF = async function () {
-      const syncResult = typeof saveQuoteAndSyncAll === "function" ? saveQuoteAndSyncAll(true) : null;
-      const issuedRef = syncResult ? syncResult.issuedRefCode : (document.getElementById("refCodeInput")?.value.trim() || (typeof generateNextRefCode === "function" ? generateNextRefCode(getTodayIsoLocal()) : "MF-2026-1001"));
-      const docType = document.getElementById("docTypeInput")?.value || "Custom PC Build Quotation";
-      const rawDate = document.getElementById("quoteDateInput")?.value || (typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "");
-      const buildTitle = document.getElementById("buildTitleInput")?.value.trim() || "Custom PC Build";
-      const customerName = document.getElementById("customerNameInput")?.value.trim() || "Valued Customer";
-      const customerPhone = document.getElementById("customerPhoneInput")?.value.trim() || "";
-      const branch = document.getElementById("branchSelectInput")?.value || "Calicut";
-      const quoteValidity = document.getElementById("quoteValidityInput")?.value.trim() || "5 Days";
-      const useCaseKey = document.getElementById("useCaseSelect")?.value || "gaming";
-      const rawUseCaseLabel = (typeof USE_CASE_PRESETS !== "undefined" && USE_CASE_PRESETS[useCaseKey]?.label) || "Custom System";
-      const useCaseLabel = String(rawUseCaseLabel).replace(/^[^\w]+/, "").trim() || "Custom System";
-      const quoteDate = typeof formatReadableDate === "function" ? formatReadableDate(rawDate) : rawDate;
-      const weekMeta = typeof getISOWeekMeta === "function" ? getISOWeekMeta(rawDate) : { weekKey: "" };
-      const showItemPrices = document.getElementById("showItemPricesToggle")?.checked !== false;
-
-      // Ensure QR generator library is loaded before rendering HTML
-      await loadPdfEngines().catch(() => {});
-
-      let totalFinal = 0;
-      const rowsHtml = (state.components || []).map((row, i) => {
-        const qty = Math.max(1, parseInt(row.qty, 10) || 1);
-        const unitFinal = calculateUnitFinalPrice(row);
-        const finalPrice = calculateFinalPrice(row);
-        totalFinal += finalPrice;
-        return `<tr>
-          <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;text-align:center;color:#64748b;vertical-align:middle;">${i + 1}</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#1e293b;vertical-align:middle;white-space:nowrap;">${escapeHtml(row.category)}</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;color:#334155;vertical-align:middle;word-break:break-word;">${escapeHtml(String(row.name || "").toUpperCase())}</td>
-          <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;vertical-align:middle;white-space:nowrap;">${escapeHtml(row.warranty)}</td>
-          <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;text-align:center;font-family:monospace;font-weight:700;color:#0f172a;vertical-align:middle;">${qty}</td>
-          ${showItemPrices ? `<td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;color:#475569;vertical-align:middle;white-space:nowrap;">₹${formatINR(unitFinal)}</td><td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;font-weight:700;color:#0f172a;vertical-align:middle;white-space:nowrap;">₹${formatINR(finalPrice)}/-</td>` : ""}
-        </tr>`;
-      }).join("");
-
-      const highlightsHtml = (state.highlights || []).map(h =>
-        `<li style="margin-bottom:4px;color:#334155;line-height:1.4;"><strong style="color:#0f172a;">${escapeHtml(h.title)}:</strong> ${escapeHtml(h.desc)}</li>`
-      ).join("");
-
-      const upiUri = `upi://pay?pa=mediafaktorytech@ybl&pn=Media%20Faktory&am=${totalFinal}&cu=INR`;
-      const localQrDataUrl = buildLocalQrDataUrl(upiUri);
-      const qrImgHtml = localQrDataUrl
-        ? `<img src="${localQrDataUrl}" alt="UPI QR" style="width:86px;height:86px;display:block;margin:0 auto 4px;" />`
-        : `<div style="width:86px;height:86px;line-height:86px;text-align:center;font-size:9px;color:#64748b;border:1px dashed #cbd5e1;margin:0 auto 4px;">UPI QR</div>`;
-
-      const cssText = `
-        .mf-layout-tbl{width:100%;border-collapse:collapse;border:0;}
-        .mf-layout-tbl td{padding:0;vertical-align:top;}
-        .mf-hdr-wrap{border-bottom:3px solid #9d174d;padding-bottom:12px;margin-bottom:12px;}
-        .mf-logo{width:56px;height:62px;border-radius:8px;background-color:#031618;border:1px solid #07262a;overflow:hidden;}
-        .mf-brand h2{margin:0;font-size:20px;color:#0f172a;font-weight:800;line-height:1.15;}
-        .mf-gst{display:inline-block;margin:3px 0 4px;font-size:10.5px;font-weight:700;color:#be185d;background:#fdf2f8;border:1px solid #fbcfe8;padding:2px 7px;border-radius:4px;font-family:monospace;}
-        .mf-brand p{margin:1.5px 0;font-size:10.5px;color:#475569;line-height:1.35;}
-        .mf-ref-badge{display:inline-block;background:#be185d;color:#ffffff;font-family:monospace;font-size:12px;font-weight:800;padding:5px 11px;border-radius:5px;margin-bottom:5px;}
-        .mf-meta p{margin:2px 0;font-size:10.5px;color:#334155;text-align:right;}
-        .mf-ref-box{width:100%;border-collapse:separate;border-spacing:0;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;margin-bottom:12px;}
-        .mf-ref-box td{width:33.33%;padding:9px 12px;vertical-align:top;font-size:11px;color:#0f172a;}
-        .mf-ref-lbl{display:block;font-size:9px;text-transform:uppercase;letter-spacing:0.4px;color:#64748b;font-weight:700;margin-bottom:2px;}
-        .mf-title-tbl{width:100%;border-collapse:collapse;background:#0f172a;border-left:5px solid #e11d48;border-radius:6px;margin-bottom:12px;}
-        .mf-title-tbl td{padding:9px 12px;vertical-align:middle;}
-        .mf-tbl{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:10.5px;}
-        .mf-tbl th{background:#f1f5f9;color:#1e293b;font-weight:700;text-align:left;padding:7px 8px;border-bottom:2px solid #cbd5e1;}
-        .mf-total{text-align:right;font-size:15px;font-weight:800;color:#9d174d;margin-bottom:12px;padding:9px 14px;background:#fdf2f8;border-radius:7px;border:1px solid #f9a8d4;}
-        .mf-pay-box{width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;margin-bottom:10px;}
-        .mf-bank-tbl{width:100%;border-collapse:collapse;font-size:10.5px;}
-        .mf-bank-tbl td{padding:3px 6px;color:#334155;vertical-align:middle;}
-        .mf-bank-tbl td.lbl{font-weight:700;color:#0f172a;width:96px;white-space:nowrap;}
-        .mf-qr-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:7px;padding:7px 10px;text-align:center;width:118px;}
-        .mf-terms{font-size:9.5px;color:#475569;background:#f8fafc;padding:8px 12px;border-radius:6px;border:1px solid #cbd5e1;line-height:1.45;margin-bottom:12px;}
-        .mf-footer-tbl{width:100%;border-collapse:collapse;border-top:1px solid #e2e8f0;padding-top:8px;font-size:10px;color:#64748b;}
-      `;
-
-      const bodyHtml = `
-        <div class="mf-hdr-wrap">
-          <table class="mf-layout-tbl">
-            <tr>
-              <td style="width:66px;padding-right:12px;">
-                <div class="mf-logo">
-                  <svg viewBox="0 0 100 112" width="56" height="62" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="100" height="112" fill="#031618" />
-                    <polygon points="14,11 14,76 27,85 27,36 52,51 89,26 89,11 52,36" fill="#ffffff" />
-                    <polygon points="53,63 89,39 89,54 53,78" fill="#be185d" />
-                    <polygon points="53,89 64,81 64,96 53,104" fill="#9d174d" />
-                  </svg>
-                </div>
-              </td>
-              <td class="mf-brand">
-                <h2>Media Faktory</h2>
-                <div class="mf-gst">GSTIN: 32CWPPA4910C1Z3</div>
-                <p>VV Building, Makolath Lane, Opp Coronation Theatre</p>
-                <p>Calicut, Kerala - 673004</p>
-                <p><strong>Phone:</strong> 9446242476 / 9446242404</p>
-                <p><strong>Email:</strong> mediafaktory.in@gmail.com &bull; <strong>Web:</strong> https://mediafaktory.in/</p>
-              </td>
-              <td class="mf-meta" style="width:235px;text-align:right;">
-                <div class="mf-ref-badge">QUOTATION #: ${escapeHtml(issuedRef)}</div>
-                <p><strong style="color:#0f172a;">ORIGINAL FOR RECIPIENT</strong></p>
-                <p><strong>Quotation Date:</strong> ${escapeHtml(quoteDate)}</p>
-                <p><strong>Place of Supply:</strong> Kerala (32)</p>
-                <p><strong>Batch / Week:</strong> ${escapeHtml(weekMeta.weekKey)}</p>
-              </td>
-            </tr>
-          </table>
-        </div>
-
-        <table class="mf-ref-box">
-          <tr>
-            <td>
-              <span class="mf-ref-lbl">Quotation Reference ID</span>
-              <strong style="font-family:monospace;color:#be185d;font-size:11.5px;">${escapeHtml(issuedRef)}</strong>
-            </td>
-            <td>
-              <span class="mf-ref-lbl">Details of Buyer / Billed To</span>
-              <strong>${escapeHtml(customerName)}${customerPhone ? " &bull; " + escapeHtml(customerPhone) : ""}</strong>
-            </td>
-            <td>
-              <span class="mf-ref-lbl">Issuing Branch &amp; Validity</span>
-              <strong>${escapeHtml(branch)} Branch &bull; ${escapeHtml(quoteValidity)}</strong>
-            </td>
-          </tr>
-        </table>
-
-        <table class="mf-title-tbl">
-          <tr>
-            <td style="color:#ffffff;font-size:12.5px;font-weight:700;">${escapeHtml(docType)}: ${escapeHtml(buildTitle)}</td>
-            <td style="text-align:right;white-space:nowrap;">
-              <span style="display:inline-block;background:#be185d;color:#ffffff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;">${escapeHtml(useCaseLabel)}</span>
-            </td>
-          </tr>
-        </table>
-
-        <table class="mf-tbl">
-          <thead>
-            <tr>
-              <th style="width:28px;text-align:center;">Sr.</th>
-              <th style="width:98px;">Category</th>
-              <th>Name of Product / Component Specification</th>
-              <th style="width:66px;text-align:center;">Warranty</th>
-              <th style="width:34px;text-align:center;">Qty</th>
-              ${showItemPrices ? `<th style="width:82px;text-align:right;">Unit Rate</th><th style="width:96px;text-align:right;">Total (Incl. GST)</th>` : ""}
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-
-        <div class="mf-total">Total Amount (All Inclusive of 18% GST): ₹${formatINR(totalFinal)}/-</div>
-
-        ${highlightsHtml ? `
-          <div style="margin-bottom:12px;">
-            <div style="font-size:11.5px;font-weight:800;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin:0 0 6px;">System Workflow Highlights</div>
-            <ul style="padding-left:16px;font-size:10px;margin:0;">${highlightsHtml}</ul>
-          </div>
-        ` : ""}
-
-        <table class="mf-pay-box">
-          <tr>
-            <td style="padding:10px 12px;vertical-align:middle;">
-              <div style="font-size:10.5px;font-weight:800;color:#0f172a;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.3px;">Bank &amp; NEFT / RTGS / UPI Details</div>
-              <table class="mf-bank-tbl">
-                <tr>
-                  <td class="lbl">Bank Name:</td><td><strong>Canara Bank</strong></td>
-                  <td class="lbl">Account Name:</td><td><strong>Media Faktory</strong></td>
-                </tr>
-                <tr>
-                  <td class="lbl">Branch:</td><td>Chalappuram</td>
-                  <td class="lbl">Account Number:</td><td><strong style="font-family:monospace;font-size:11px;">125006331023</strong></td>
-                </tr>
-                <tr>
-                  <td class="lbl">IFSC Code:</td><td><strong style="font-family:monospace;">CNRB0001144</strong></td>
-                  <td class="lbl">UPI ID:</td><td><strong style="font-family:monospace;color:#be185d;">mediafaktorytech@ybl</strong></td>
-                </tr>
-              </table>
-            </td>
-            <td style="padding:10px 12px 10px 4px;width:130px;vertical-align:middle;text-align:right;">
-              <div class="mf-qr-card">
-                ${qrImgHtml}
-                <div style="font-size:9px;font-weight:700;color:#0f172a;line-height:1.2;">Scan to Pay via UPI</div>
-                <div style="font-family:monospace;font-size:8px;color:#64748b;margin-top:1px;">mediafaktorytech@ybl</div>
-              </div>
-            </td>
-          </tr>
-        </table>
-
-        <div class="mf-terms">
-          <strong style="color:#0f172a;">Terms &amp; Conditions (Ref: ${escapeHtml(issuedRef)}):</strong><br/>
-          &bull; All prices include GST. Payment must be made in full before delivery.<br/>
-          &bull; Warranty is covered directly by the respective manufacturer; claims require the original invoice.<br/>
-          &bull; Quotation validity: <strong style="color:#0f172a;">${escapeHtml(quoteValidity)}</strong> | <strong style="color:#0f172a;">Fixed Price Sales - No Bargaining</strong>. Delivery is subject to stock availability.
-        </div>
-
-        <table class="mf-footer-tbl">
-          <tr>
-            <td style="padding-top:8px;">
-              <strong style="color:#334155;">Media Faktory</strong> &bull; https://mediafaktory.in/ &bull; mediafaktory.in@gmail.com<br/>
-              Ref: ${escapeHtml(issuedRef)} &bull; Place of Supply: Kerala (32)
-            </td>
-            <td style="padding-top:8px;text-align:right;">
-              <div style="font-weight:700;color:#0f172a;">For Media Faktory</div>
-              <div>Authorised Signatory</div>
-            </td>
-          </tr>
-        </table>
-      `;
-
-      const filename = buildQuotePdfFilename(issuedRef, customerName, rawDate);
-      window.mfDownloadA4Pdf(bodyHtml, cssText, filename);
-    };
-
-    // 2. Service & RMA Job Card A4 PDF -> SRV-101_Customer_MF_2026.pdf
-    window.printServiceJobCard = function (ticketId) {
-      const t = (state.serviceTickets || []).find(x => x.id === ticketId);
-      if (!t) return;
-      const balance = Math.max(0, (Number(t.chargeAmount) || 0) - (Number(t.advancePaid) || 0));
-      const yr = String(t.intakeDate || "").slice(0, 4) || String(new Date().getFullYear());
-      const m = String(t.ticketCode || "").match(/(\d+)$/);
-      const numPart = m ? `SRV-${m[1]}` : sanitizePdfSegment(t.ticketCode, "SRV");
-      const filename = `${numPart}_${sanitizePdfSegment(t.customer, "Customer")}_MF_${yr}.pdf`;
-
-      const cssText = `.s-hdr{display:flex;justify-content:space-between;border-bottom:3px solid #7e22ce;padding-bottom:12px;margin-bottom:14px;}.s-badge{background:#7e22ce;color:#fff;font-family:monospace;font-weight:800;padding:5px 10px;border-radius:6px;font-size:13px;}.s-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;font-size:11.5px;}.s-box{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px;}.s-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:14px;}.s-tbl th,.s-tbl td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left;}.s-tbl th{background:#f1f5f9;width:165px;}`;
-      const bodyHtml = `
-        <div class="s-hdr">
-          <div><h2 style="margin:0;font-size:19px;">Media Faktory — Service &amp; RMA Job Card</h2><p style="margin:3px 0 0;font-size:11px;color:#475569;">${escapeHtml(t.branch)} Branch • Phone: 9446242476 / 9446242404 • GSTIN: 32CWPPA4910C1Z3</p></div>
-          <div style="text-align:right;"><div class="s-badge">${escapeHtml(t.ticketCode)}</div><p style="margin:5px 0 0;font-size:11px;">Intake: <strong>${escapeHtml(formatReadableDate(t.intakeDate))}</strong></p></div>
-        </div>
-        <div class="s-grid">
-          <div class="s-box"><div style="font-size:9.5px;font-weight:700;color:#64748b;text-transform:uppercase;">Customer Details</div><strong>${escapeHtml(t.customer || "Customer")}</strong><br/>Phone: ${escapeHtml(t.phone || "—")}<br/>Location: ${escapeHtml(t.city || t.branch)}</div>
-          <div class="s-box"><div style="font-size:9.5px;font-weight:700;color:#64748b;text-transform:uppercase;">Assigned Specialist</div><strong>${escapeHtml(t.assignedTo)} (${escapeHtml((typeof TECH_ROLE_LABELS !== "undefined" && TECH_ROLE_LABELS[t.assignedTo]) || "")})</strong><br/>Type: ${escapeHtml(t.serviceType)}<br/>Warranty: ${escapeHtml(t.warrantyStatus)}${t.rmaDocket ? ` • RMA #: ${escapeHtml(t.rmaDocket)}` : ""}</div>
-        </div>
-        <table class="s-tbl">
-          <tr><th>Device / Model</th><td><strong>${escapeHtml(t.device)}</strong></td></tr>
-          <tr><th>Serial Number (S/N)</th><td style="font-family:monospace;">${escapeHtml(t.serialNumber || "Not Recorded")}</td></tr>
-          <tr><th>Accessories Received</th><td>${escapeHtml(t.accessories || "None")}</td></tr>
-          <tr><th>Reported Issue</th><td>${escapeHtml(t.issue)}</td></tr>
-          <tr><th>Diagnosis / Action</th><td>${escapeHtml(t.diagnosis || "Pending Technician Inspection")}</td></tr>
-          <tr><th>Status</th><td><strong>${escapeHtml(t.status)}</strong> (Expected: ${escapeHtml(formatReadableDate(t.dueDate) || "TBD")})</td></tr>
-          <tr><th>Charges &amp; Balance</th><td>Total: <strong>₹${formatINR(t.chargeAmount)}/-</strong> | Advance: <strong>₹${formatINR(t.advancePaid)}/-</strong> | Balance: <strong>₹${formatINR(balance)}/-</strong> (${escapeHtml(t.paymentStatus)})</td></tr>
-        </table>
-        <p style="font-size:10px;color:#475569;"><strong>Service Terms:</strong> Media Faktory is not responsible for customer data loss during diagnostics; please maintain a backup prior to service.</p>
-        <div style="display:flex;justify-content:space-between;margin-top:36px;font-size:11px;"><div>___________________________<br/>Customer Signature</div><div style="text-align:right;">___________________________<br/>Media Faktory Counter (${escapeHtml(t.loggedBy || "Staff")})</div></div>
-      `;
-      window.mfDownloadA4Pdf(bodyHtml, cssText, filename);
-    };
-
-    // 3. Staff Work Report A4 PDF -> Report_Daily_Shaheer_MF_2026.pdf
-    window.exportStaffReportPDF = function (r) {
-      if (!r) return;
-      const recCount = r.sales?.enquiriesReceived ?? r.sales?.enquiries ?? 0;
-      const yr = String(r.periodKey || "").slice(0, 4) || String(new Date().getFullYear());
-      const filename = `${sanitizePdfSegment(r.periodKey, "Report")}_${sanitizePdfSegment(r.staffName, "Staff")}_MF_${yr}.pdf`;
-      const cssText = `.r-tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:11px;}.r-tbl th,.r-tbl td{border:1px solid #cbd5e1;padding:6px 8px;text-align:center;}.r-tbl th{background:#f1f5f9;}`;
-      const bodyHtml = `
-        <h2 style="margin:0 0 6px;border-bottom:3px solid #e11d48;padding-bottom:8px;">Media Faktory — ${escapeHtml(String(r.frequency || "daily").toUpperCase())} WORK REPORT</h2>
-        <p style="font-size:11.5px;margin:6px 0 12px;"><strong>Staff:</strong> ${escapeHtml(r.staffName)} | <strong>Branch:</strong> ${escapeHtml(r.branch)} | <strong>Period:</strong> ${escapeHtml(r.periodKey)} | <strong>Shift:</strong> ${escapeHtml(r.attendance || "")}</p>
-        <table class="r-tbl"><tr><th>Enq Received</th><th>Enq Attended</th><th>Follow-Ups</th><th>Quotes</th><th>Quoted Value</th><th>Deals Won</th><th>Won Value</th></tr><tr><td>${recCount}</td><td>${r.sales?.enquiries || 0}</td><td>${r.sales?.followups || 0}</td><td>${r.sales?.quotesCount || 0}</td><td>₹${formatINR(r.sales?.quotedVal || 0)}</td><td>${r.sales?.wonCount || 0}</td><td>₹${formatINR(r.sales?.wonVal || 0)}</td></tr></table>
-        <table class="r-tbl"><tr><th>Repairs Done</th><th>Builds/QC</th><th>On-Site</th><th>Pending Bench</th><th>Service Collected</th></tr><tr><td>${r.service?.completed || 0}</td><td>${r.service?.buildsQc || 0}</td><td>${r.service?.onsite || 0}</td><td>${r.service?.pending || 0}</td><td>₹${formatINR(r.service?.collected || 0)}</td></tr></table>
-        <table class="r-tbl"><tr><th>Invoices</th><th>Billed Total</th><th>Ready Accessories</th><th>UPI</th><th>Cash</th><th>Bank</th><th>Pending Due</th></tr><tr><td>${r.accounts?.invoicesCount || 0}</td><td>₹${formatINR(r.accounts?.billedTotal || 0)}</td><td>₹${formatINR(r.accounts?.accessoriesSales || 0)}</td><td>₹${formatINR(r.accounts?.upi || 0)}</td><td>₹${formatINR(r.accounts?.cash || 0)}</td><td>₹${formatINR(r.accounts?.bank || 0)}</td><td>₹${formatINR(r.accounts?.pendingDue || 0)}</td></tr></table>
-        <p style="font-size:11.5px;"><strong>Highlights:</strong> ${escapeHtml(r.highlights || "—")}</p>
-        <p style="font-size:11.5px;"><strong>Stock / Next Plan:</strong> ${escapeHtml(r.blockers || "—")}</p>
-      `;
-      window.mfDownloadA4Pdf(bodyHtml, cssText, filename);
-    };
-
-    // 4. Petty Cash Statement A4 PDF
-    window.exportPettyCashPDF = function () {
-      const today = typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "2026";
-      const rowsHtml = (state.pettyCash || []).map(p => `<tr><td>${escapeHtml(p.voucher || "")}</td><td>${escapeHtml(p.dateIso || "")}</td><td>${escapeHtml(p.branch || "")}</td><td>${escapeHtml(p.paidByStaff || "")}</td><td>${escapeHtml(p.description || "")}</td><td style="text-align:right;font-family:monospace;font-weight:700;">${p.type === "LOAD" ? "+" : "-"}₹${formatINR(p.amount)}</td><td>${p.type === "LOAD" ? "Loaded" : (p.reimbursed ? "Paid" : "Unpaid")}</td></tr>`).join("");
-      const cssText = `.l-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;}.l-tbl th,.l-tbl td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;}.l-tbl th{background:#f1f5f9;}`;
-      const bodyHtml = `<h2 style="margin:0 0 4px;border-bottom:3px solid #d97706;padding-bottom:8px;">Media Faktory — Petty Cash &amp; GPay Statement</h2><p style="font-size:11px;color:#475569;">Generated: ${escapeHtml(new Date().toLocaleString("en-IN"))}</p><table class="l-tbl"><thead><tr><th>Voucher #</th><th>Date</th><th>Branch</th><th>Staff</th><th>Description</th><th style="text-align:right;">Amount</th><th>Status</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="7">No entries</td></tr>'}</tbody></table>`;
-      window.mfDownloadA4Pdf(bodyHtml, cssText, `PettyCash_${today}_MF_${today.slice(0, 4)}.pdf`);
-    };
-
-    // 5. Store Cash Book A4 PDF
-    window.exportStoreCashPDF = function () {
-      const today = typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "2026";
-      const rowsHtml = (state.storeCash || []).map(c => `<tr><td>${escapeHtml(c.refNo || "")}</td><td>${escapeHtml(c.dateIso || "")}</td><td>${escapeHtml(c.branch || "")}</td><td>${escapeHtml(c.type || "")}</td><td>${escapeHtml(c.party || "")} (${escapeHtml(c.purpose || "")})</td><td style="text-align:right;font-family:monospace;font-weight:700;">${c.type === "CASH_IN" ? "+" : "-"}₹${formatINR(c.amount)}</td></tr>`).join("");
-      const cssText = `.l-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;}.l-tbl th,.l-tbl td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;}.l-tbl th{background:#f1f5f9;}`;
-      const bodyHtml = `<h2 style="margin:0 0 4px;border-bottom:3px solid #059669;padding-bottom:8px;">Media Faktory — Store Cash &amp; Bank Deposit Book</h2><p style="font-size:11px;color:#475569;">Generated: ${escapeHtml(new Date().toLocaleString("en-IN"))}</p><table class="l-tbl"><thead><tr><th>Ref #</th><th>Date</th><th>Branch</th><th>Type</th><th>Party / Purpose</th><th style="text-align:right;">Amount</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="6">No entries</td></tr>'}</tbody></table>`;
-      window.mfDownloadA4Pdf(bodyHtml, cssText, `StoreCash_${today}_MF_${today.slice(0, 4)}.pdf`);
-    };
-
-    // 6. Freelance Payout Statement A4 PDF
-    window.exportFreelancePDF = function () {
-      const today = typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "2026";
-      const rowsHtml = (state.freelanceWork || []).map(f => `<tr><td>${escapeHtml(f.dateIso || "")}</td><td><strong>${escapeHtml(f.tech || "")}</strong></td><td>${escapeHtml(f.workType || "")} — ${escapeHtml(f.details || "")}</td><td style="text-align:right;font-family:monospace;font-weight:700;">₹${formatINR(f.amount)}</td><td>${f.status === "PAID" ? "Paid (" + escapeHtml(f.payoutBatchId || "") + ")" : "Unpaid"}</td></tr>`).join("");
-      const cssText = `.l-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;}.l-tbl th,.l-tbl td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;}.l-tbl th{background:#f1f5f9;}`;
-      const bodyHtml = `<h2 style="margin:0 0 4px;border-bottom:3px solid #0284c7;padding-bottom:8px;">Media Faktory — Technician Freelance Payout Statement</h2><p style="font-size:11px;color:#475569;">Generated: ${escapeHtml(new Date().toLocaleString("en-IN"))}</p><table class="l-tbl"><thead><tr><th>Date</th><th>Technician</th><th>Work Details</th><th style="text-align:right;">Amount</th><th>Status</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="5">No entries</td></tr>'}</tbody></table>`;
-      window.mfDownloadA4Pdf(bodyHtml, cssText, `Freelance_${today}_MF_${today.slice(0, 4)}.pdf`);
-    };
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { ensureAccountsStateAndDomReady(); setupMobileAppEnhancements(); bindDirectA4PdfHandlers(); });
-  } else {
-    ensureAccountsStateAndDomReady();
-    setupMobileAppEnhancements();
-    bindDirectA4PdfHandlers();
-  }
-})();
-
-// ... existing code ...
-  // 6. V4.9.5 — NATIVE VECTOR A4 PDF ENGINE (AUTO MULTI-PAGE, FORMAT: 1001_Rahul_Menon_MF_2026.pdf)
+  // =========================================================================
+  // 6. NATIVE VECTOR A4 PDF ENGINE (AUTO MULTI-PAGE, 1001_Customer_MF_2026.pdf)
+  // =========================================================================
   function sanitizePdfSegment(str, fallback = "Customer") {
     const clean = String(str || "").trim().replace(/[^a-zA-Z0-9-]+/g, "_").replace(/^_+|_+$/g, "");
     return clean || fallback;
@@ -1735,8 +1262,7 @@
   }
 
   function pdfRs(num) {
-    const fn = typeof formatINR === "function" ? formatINR : (n) => String(Math.round(Number(n) || 0));
-    return `Rs. ${fn(num)}`;
+    return `Rs. ${v496Fmt(num)}`;
   }
 
   function cleanPdfText(str) {
@@ -1765,9 +1291,9 @@
     // 1. Official Quotation A4 Vector PDF -> 1001_Rahul_Menon_MF_2026.pdf
     window.downloadOfficialPDF = async function () {
       const syncResult = typeof saveQuoteAndSyncAll === "function" ? saveQuoteAndSyncAll(true) : null;
-      const issuedRef = syncResult ? syncResult.issuedRefCode : (document.getElementById("refCodeInput")?.value.trim() || (typeof generateNextRefCode === "function" ? generateNextRefCode(getTodayIsoLocal()) : "MF-2026-1001"));
+      const issuedRef = syncResult ? syncResult.issuedRefCode : (document.getElementById("refCodeInput")?.value.trim() || (typeof generateNextRefCode === "function" ? generateNextRefCode(v496Today()) : "MF-2026-1001"));
       const docType = document.getElementById("docTypeInput")?.value || "Custom PC Build Quotation";
-      const rawDate = document.getElementById("quoteDateInput")?.value || (typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "");
+      const rawDate = document.getElementById("quoteDateInput")?.value || v496Today();
       const buildTitle = document.getElementById("buildTitleInput")?.value.trim() || "Custom PC Build";
       const customerName = document.getElementById("customerNameInput")?.value.trim() || "Valued Customer";
       const customerPhone = document.getElementById("customerPhoneInput")?.value.trim() || "";
@@ -1789,10 +1315,9 @@
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
 
-        const M = 12;          // Left & right margin (mm)
-        const PW = 210;        // A4 width (mm)
-        const PH = 297;        // A4 height (mm)
-        const CW = PW - M * 2; // 186mm usable content width
+        const M = 12;
+        const PW = 210;
+        const CW = PW - M * 2;
         const BOTTOM_SAFE = 284;
         let y = 12;
 
@@ -1811,17 +1336,14 @@
           }
         };
 
-        // --- A. TOP HEADER ---
-        if (logoPng) {
-          doc.addImage(logoPng, "PNG", M, y, 16, 18);
-        }
+        // Top Header
+        if (logoPng) doc.addImage(logoPng, "PNG", M, y, 16, 18);
         const brandX = logoPng ? M + 19 : M;
         doc.setFont("helvetica", "bold");
         doc.setFontSize(16);
         doc.setTextColor(15, 23, 42);
         doc.text("Media Faktory", brandX, y + 5.2);
 
-        // GSTIN pill
         doc.setFillColor(253, 242, 248);
         doc.setDrawColor(251, 207, 232);
         doc.setLineWidth(0.25);
@@ -1839,7 +1361,6 @@
         doc.text("Phone: 9446242476 / 9446242404", brandX, y + 23.4);
         doc.text("Email: mediafaktory.in@gmail.com  |  Web: https://mediafaktory.in/", brandX, y + 27.2);
 
-        // Right-aligned Quotation # badge (auto-sized width so REV numbers NEVER wrap)
         const badgeText = `QUOTATION #: ${issuedRef}`;
         doc.setFont("courier", "bold");
         doc.setFontSize(9.5);
@@ -1859,18 +1380,15 @@
         doc.setTextColor(51, 65, 85);
         doc.text(`Quotation Date: ${quoteDate}`, PW - M, y + 16.5, { align: "right" });
         doc.text("Place of Supply: Kerala (32)", PW - M, y + 20.5, { align: "right" });
-        if (weekMeta.weekKey) {
-          doc.text(`Batch / Week: ${weekMeta.weekKey}`, PW - M, y + 24.5, { align: "right" });
-        }
+        if (weekMeta.weekKey) doc.text(`Batch / Week: ${weekMeta.weekKey}`, PW - M, y + 24.5, { align: "right" });
 
-        // Crimson divider
         y += 30.5;
         doc.setDrawColor(157, 23, 77);
         doc.setLineWidth(0.9);
         doc.line(M, y, PW - M, y);
         y += 4.5;
 
-        // --- B. 3-COLUMN BUYER / REF CARD ---
+        // 3-Column Buyer / Ref Card
         const colW = CW / 3;
         const buyerLine = customerPhone ? `${customerName} | ${customerPhone}` : customerName;
         const buyerWrapped = doc.splitTextToSize(cleanPdfText(buyerLine), colW - 6);
@@ -1902,7 +1420,7 @@
         doc.text(branchWrapped, M + colW * 2 + 3.5, y + 10);
         y += cardH + 4;
 
-        // --- C. DARK TITLE BAR ---
+        // Dark Title Bar
         doc.setFillColor(15, 23, 42);
         doc.roundedRect(M, y, CW, 10, 1.8, 1.8, "F");
         doc.setFillColor(225, 29, 72);
@@ -1911,10 +1429,8 @@
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);
         doc.setTextColor(255, 255, 255);
-        const titleText = cleanPdfText(`${docType}: ${buildTitle}`);
-        doc.text(titleText, M + 5, y + 6.4);
+        doc.text(cleanPdfText(`${docType}: ${buildTitle}`), M + 5, y + 6.4);
 
-        // Use-Case pill on right
         doc.setFontSize(8);
         const ucW = Math.max(22, doc.getTextWidth(useCaseLabel) + 7);
         const ucX = PW - M - ucW - 3;
@@ -1924,7 +1440,7 @@
         doc.text(useCaseLabel, ucX + ucW / 2, y + 6, { align: "center" });
         y += 13;
 
-        // --- D. COMPONENTS TABLE (AUTO-PAGINATED VECTOR TABLE) ---
+        // Components Table
         let totalFinal = 0;
         const tableHead = showItemPrices
           ? [["Sr.", "Category", "Name of Product / Component Specification", "Warranty", "Qty", "Unit Rate", "Total (Incl. GST)"]]
@@ -1991,7 +1507,7 @@
 
         y = doc.lastAutoTable.finalY + 4;
 
-        // --- E. TOTAL AMOUNT BAR ---
+        // Total Amount Bar
         ensureSpace(14);
         doc.setFillColor(253, 242, 248);
         doc.setDrawColor(249, 168, 212);
@@ -2003,15 +1519,14 @@
         doc.text(`Total Amount (All Inclusive of 18% GST): ${pdfRs(totalFinal)}/-`, PW - M - 4, y + 7.2, { align: "right" });
         y += 16;
 
-        // --- F. SYSTEM WORKFLOW HIGHLIGHTS ---
+        // System Workflow Highlights
         const highlights = (state.highlights || []).filter(h => h && (h.title || h.desc));
         if (highlights.length > 0) {
-          // Estimate height of highlights block
           doc.setFont("helvetica", "normal");
           doc.setFontSize(8.5);
           const hlLines = highlights.map(h => {
             const full = cleanPdfText(`${h.title ? h.title + ": " : ""}${h.desc || ""}`);
-            return { title: cleanPdfText(h.title || ""), lines: doc.splitTextToSize(`- ${full}`, CW - 4) };
+            return { lines: doc.splitTextToSize(`- ${full}`, CW - 4) };
           });
           const hlHeight = 8 + hlLines.reduce((s, item) => s + item.lines.length * 4 + 1.5, 0);
           ensureSpace(Math.min(hlHeight, 55));
@@ -2036,7 +1551,7 @@
           y += 3;
         }
 
-        // --- G. BANK & NEFT / RTGS / UPI QR BOX ---
+        // Bank & UPI QR Box
         ensureSpace(36);
         const payBoxH = 33;
         doc.setFillColor(248, 250, 252);
@@ -2073,7 +1588,6 @@
           by += 6.2;
         });
 
-        // Local UPI QR Code box on right
         const qrCardW = 30;
         const qrCardX = PW - M - qrCardW - 3;
         const qrCardY = y + 2.5;
@@ -2083,9 +1597,7 @@
 
         const upiUri = `upi://pay?pa=mediafaktorytech@ybl&pn=Media%20Faktory&am=${totalFinal}&cu=INR`;
         const qrDataUrl = buildLocalQrDataUrl(upiUri);
-        if (qrDataUrl) {
-          doc.addImage(qrDataUrl, "GIF", qrCardX + 5, qrCardY + 1.5, 20, 20);
-        }
+        if (qrDataUrl) doc.addImage(qrDataUrl, "GIF", qrCardX + 5, qrCardY + 1.5, 20, 20);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(6.8);
         doc.setTextColor(15, 23, 42);
@@ -2096,7 +1608,7 @@
         doc.text("mediafaktorytech@ybl", qrCardX + qrCardW / 2, qrCardY + 26.5, { align: "center" });
         y += payBoxH + 4.5;
 
-        // --- H. TERMS & CONDITIONS + AUTHORISED SIGNATORY ---
+        // Terms & Signatory
         ensureSpace(34);
         const termsLines = [
           `- All prices include GST. Payment must be made in full before delivery.`,
@@ -2114,12 +1626,9 @@
         doc.setFont("helvetica", "normal");
         doc.setFontSize(7.6);
         doc.setTextColor(71, 85, 105);
-        termsLines.forEach((line, idx) => {
-          doc.text(line, M + 3.5, y + 9.2 + idx * 3.8);
-        });
+        termsLines.forEach((line, idx) => doc.text(line, M + 3.5, y + 9.2 + idx * 3.8));
         y += 24;
 
-        // Footer Signatory
         doc.setDrawColor(226, 232, 240);
         doc.setLineWidth(0.3);
         doc.line(M, y, PW - M, y);
@@ -2151,7 +1660,7 @@
       }
     };
 
-    // 2. Service & RMA Job Card A4 Vector PDF -> SRV-101_Customer_MF_2026.pdf
+    // 2. Service & RMA Job Card A4 Vector PDF
     window.printServiceJobCard = async function (ticketId) {
       const t = (state.serviceTickets || []).find(x => x.id === ticketId);
       if (!t) return;
@@ -2331,7 +1840,7 @@
 
     // 4. Petty Cash Statement A4 Vector PDF
     window.exportPettyCashPDF = function () {
-      const today = typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "2026";
+      const today = v496Today();
       const rows = (state.pettyCash || []).map(p => [
         p.voucher || "", p.dateIso || "", p.branch || "", cleanPdfText(p.paidByStaff || ""),
         cleanPdfText(p.description || ""), `${p.type === "LOAD" ? "+" : "-"}${pdfRs(p.amount)}`,
@@ -2342,7 +1851,7 @@
 
     // 5. Store Cash Book A4 Vector PDF
     window.exportStoreCashPDF = function () {
-      const today = typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "2026";
+      const today = v496Today();
       const rows = (state.storeCash || []).map(c => [
         c.refNo || "", c.dateIso || "", c.branch || "", c.type || "",
         cleanPdfText(`${c.party || ""} (${c.purpose || ""})`), `${c.type === "CASH_IN" ? "+" : "-"}${pdfRs(c.amount)}`
@@ -2352,7 +1861,7 @@
 
     // 6. Freelance Payout Statement A4 Vector PDF
     window.exportFreelancePDF = function () {
-      const today = typeof getTodayIsoLocal === "function" ? getTodayIsoLocal() : "2026";
+      const today = v496Today();
       const rows = (state.freelanceWork || []).map(f => [
         f.dateIso || "", cleanPdfText(f.tech || ""), cleanPdfText(`${f.workType || ""} - ${f.details || ""}`),
         pdfRs(f.amount), f.status === "PAID" ? `Paid (${f.payoutBatchId || ""})` : "Unpaid"
@@ -2361,11 +1870,28 @@
     };
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { ensureAccountsStateAndDomReady(); setupMobileAppEnhancements(); bindDirectA4PdfHandlers(); });
-  } else {
+  // =========================================================================
+  // 7. CLEAN SINGLE INITIALIZATION
+  // =========================================================================
+  function bootV496() {
     ensureAccountsStateAndDomReady();
     setupMobileAppEnhancements();
     bindDirectA4PdfHandlers();
+    try {
+      window.initPettyCashForm();
+      window.initStoreCashForm();
+      window.initFreelanceForm();
+      window.renderPettyCashLedger();
+      window.renderStoreCashLedger();
+      window.renderFreelanceLedger();
+    } catch (err) {
+      console.warn("Accounts init recovered:", err);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootV496);
+  } else {
+    bootV496();
   }
 })();
