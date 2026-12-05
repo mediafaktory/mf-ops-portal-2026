@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * MEDIA FAKTORY V4.9.7 — COMPLETE STANDALONE DROP-IN EXTENSION MODULE
+ * MEDIA FAKTORY V4.9.8 — COMPLETE STANDALONE DROP-IN EXTENSION MODULE
  * ============================================================================
  *  1. Direct Edit Modal for Pre-Built PC Sets (4. Pre-Built PCs)
  *  2. 1-Click Push Pending Enquiries to Google Sheet (1. Enquiries)
@@ -10,6 +10,8 @@
  *  6. Mobile-First App UI + Capacitor Android/iOS Native Bridge
  *  7. Browser Print-to-PDF for Petty Cash, Store Cash & Freelance (keeps
  *     original Print-to-PDF untouched for Quotes, Service & Staff Reports)
+ *  8. Global Outline SVG Icon Engine (Replaces all UI emojis with crisp
+ *     main-tab style outline vector icons)
  */
 
 (function () {
@@ -1279,7 +1281,199 @@
   };
 
   // =========================================================================
-  // 7. CLEAN SINGLE INITIALIZATION
+  // 7. GLOBAL OUTLINE SVG ICON ENGINE (MATCHES MAIN TAB VECTOR STYLE)
+  // =========================================================================
+  const MF_SVG_BASE = 'class="mf-ui-icon inline-block w-3.5 h-3.5 mr-1 -mt-0.5 align-middle shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"';
+
+  const MF_SVG_PATHS = {
+    doc: '<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>',
+    receipt: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    eye: '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/>',
+    edit: '<path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+    phone: '<path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>',
+    message: '<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>',
+    printer: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    wrench: '<path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>',
+    cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+    bank: '<path d="M3 10h18M5 10V7l7-4 7 4v3M4 19h16M6 10v9m4-9v9m4-9v9m4-9v9"/>',
+    mobile: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/>',
+    chart: '<path d="M4 19V5m5 14v-7m5 7V9m5 10V4"/>',
+    trend: '<path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    check: '<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/>',
+    alert: '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
+    flame: '<path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 008 0c0-2-1-4-2.5-5.5.5 2-1 3-1 3S15 5 12 2z"/><path d="M8.5 14.5A4.5 4.5 0 0012 21a4.5 4.5 0 004.5-4.5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>',
+    snow: '<path d="M12 2v20M4.93 4.93l14.14 14.14M2 12h20M4.93 19.07L19.07 4.93"/>',
+    pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>',
+    user: '<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    refresh: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>',
+    download: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',
+    upload: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/>',
+    sparkle: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/><path d="M5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9L5 17z"/>',
+    link: '<path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>',
+    key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6M15.5 7.5l3 3"/>',
+    logout: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
+    zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    box: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+    monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    save: '<path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+    dotRed: '<circle cx="12" cy="12" r="5" fill="#f87171" stroke="none"/>',
+    dotAmber: '<circle cx="12" cy="12" r="5" fill="#fbbf24" stroke="none"/>',
+    dotGreen: '<circle cx="12" cy="12" r="5" fill="#34d399" stroke="none"/>',
+    dotBlue: '<circle cx="12" cy="12" r="5" fill="#38bdf8" stroke="none"/>',
+    dotPurple: '<circle cx="12" cy="12" r="5" fill="#c084fc" stroke="none"/>'
+  };
+
+  const MF_EMOJI_MAP = {
+    "📋": "doc", "📑": "doc", "📝": "doc", "📄": "doc",
+    "🧾": "receipt",
+    "👁️": "eye", "👁": "eye",
+    "✏️": "edit", "✏": "edit",
+    "📞": "phone",
+    "📲": "message", "💬": "message",
+    "🖨️": "printer", "🖨": "printer",
+    "🛠️": "wrench", "🛠": "wrench", "🔧": "wrench", "⚙️": "wrench", "⚙": "wrench",
+    "💵": "cash", "💸": "cash",
+    "💳": "card",
+    "🏦": "bank",
+    "📱": "mobile",
+    "📊": "chart",
+    "📈": "trend",
+    "📅": "calendar", "📆": "calendar", "🗓️": "calendar", "🗓": "calendar",
+    "⏳": "clock", "⏱️": "clock", "⏱": "clock",
+    "✅": "check",
+    "⚠️": "alert", "⚠": "alert",
+    "🔥": "flame",
+    "🌤️": "sun", "🌤": "sun",
+    "❄️": "snow", "❄": "snow",
+    "📍": "pin",
+    "👤": "user",
+    "🔄": "refresh", "🔁": "refresh",
+    "📥": "download",
+    "📤": "upload",
+    "🧹": "sparkle", "✨": "sparkle", "🎉": "sparkle",
+    "🔗": "link",
+    "🔑": "key",
+    "🚪": "logout",
+    "⚡": "zap",
+    "📦": "box", "🏪": "box",
+    "🖥️": "monitor", "🖥": "monitor", "💻": "monitor",
+    "➕": "plus",
+    "➖": "minus",
+    "💾": "save",
+    "🔴": "dotRed",
+    "🟡": "dotAmber",
+    "🟢": "dotGreen",
+    "🔵": "dotBlue",
+    "🟣": "dotPurple",
+    "🎮": "monitor", "🎬": "monitor", "📐": "edit", "📸": "monitor", "💼": "doc", "🚗": "pin", "🌓": "clock", "🏖️": "sun", "🏖": "sun"
+  };
+
+  const MF_EMOJI_KEYS = Object.keys(MF_EMOJI_MAP).sort((a, b) => b.length - a.length);
+  const MF_EMOJI_REGEX = new RegExp("(" + MF_EMOJI_KEYS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\s*", "g");
+
+  let mfIconScanScheduled = false;
+  let mfIsReplacingIcons = false;
+
+  function mfCleanOptionLabels(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll("option").forEach(opt => {
+      const txt = opt.textContent || "";
+      if (MF_EMOJI_REGEX.test(txt)) {
+        MF_EMOJI_REGEX.lastIndex = 0;
+        opt.textContent = txt.replace(MF_EMOJI_REGEX, "").trim();
+      }
+      MF_EMOJI_REGEX.lastIndex = 0;
+    });
+  }
+
+  function mfReplaceEmojisInTree(root) {
+    if (!root || mfIsReplacingIcons) return;
+    mfIsReplacingIcons = true;
+    try {
+      mfCleanOptionLabels(root);
+
+      const skipTags = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "SELECT", "OPTION", "CODE", "PRE", "SVG", "NOSCRIPT"]);
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.nodeValue || !node.parentElement) return NodeFilter.FILTER_REJECT;
+          const parent = node.parentElement;
+          if (skipTags.has(parent.tagName)) return NodeFilter.FILTER_REJECT;
+          if (parent.closest && parent.closest("#visualPreviewContainer, svg, code, pre")) return NodeFilter.FILTER_REJECT;
+          MF_EMOJI_REGEX.lastIndex = 0;
+          return MF_EMOJI_REGEX.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        }
+      });
+
+      const textNodes = [];
+      let current;
+      while ((current = walker.nextNode())) {
+        textNodes.push(current);
+      }
+
+      textNodes.forEach(node => {
+        const text = node.nodeValue;
+        MF_EMOJI_REGEX.lastIndex = 0;
+        const frag = document.createDocumentFragment();
+        let lastIdx = 0;
+        let match;
+
+        while ((match = MF_EMOJI_REGEX.exec(text)) !== null) {
+          if (match.index > lastIdx) {
+            frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+          }
+          const iconKey = MF_EMOJI_MAP[match[1]];
+          const pathMarkup = iconKey ? MF_SVG_PATHS[iconKey] : "";
+          if (pathMarkup) {
+            const tpl = document.createElement("template");
+            tpl.innerHTML = `<svg ${MF_SVG_BASE}>${pathMarkup}</svg>`;
+            frag.appendChild(tpl.content.firstChild);
+          }
+          lastIdx = match.index + match[0].length;
+        }
+
+        if (lastIdx < text.length) {
+          frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+        }
+
+        if (node.parentNode) {
+          node.parentNode.replaceChild(frag, node);
+        }
+      });
+    } finally {
+      mfIsReplacingIcons = false;
+    }
+  }
+
+  function scheduleMfIconRefresh() {
+    if (mfIconScanScheduled || mfIsReplacingIcons) return;
+    mfIconScanScheduled = true;
+    requestAnimationFrame(() => {
+      mfIconScanScheduled = false;
+      mfReplaceEmojisInTree(document.body);
+    });
+  }
+
+  function initMfSvgIconEngine() {
+    mfReplaceEmojisInTree(document.body);
+    if (typeof MutationObserver === "function" && !window.__MF_ICON_OBSERVER__) {
+      window.__MF_ICON_OBSERVER__ = new MutationObserver(() => {
+        if (!mfIsReplacingIcons) scheduleMfIconRefresh();
+      });
+      window.__MF_ICON_OBSERVER__.observe(document.body, {
+        childList: true,
+        subtree: true
+      });
+    }
+  }
+
+  // =========================================================================
+  // 8. CLEAN SINGLE INITIALIZATION
   // =========================================================================
   function bootV496() {
     ensureAccountsStateAndDomReady();
@@ -1294,6 +1488,7 @@
     } catch (err) {
       console.warn("Accounts init recovered:", err);
     }
+    initMfSvgIconEngine();
   }
 
   if (document.readyState === "loading") {
