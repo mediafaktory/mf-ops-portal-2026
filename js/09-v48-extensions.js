@@ -473,17 +473,25 @@
     return `${numPart}_${custPart}_MF_${yearPart}.pdf`;
   }
 
-  function loadHtml2PdfLibrary() {
-    if (typeof window.html2pdf === "function") return Promise.resolve(window.html2pdf);
-    if (window.__mfHtml2PdfPromise) return window.__mfHtml2PdfPromise;
-    window.__mfHtml2PdfPromise = new Promise((resolve, reject) => {
+  function loadScriptOnce(src, checkFn) {
+    if (checkFn()) return Promise.resolve();
+    window.__mfScriptPromises = window.__mfScriptPromises || {};
+    if (window.__mfScriptPromises[src]) return window.__mfScriptPromises[src];
+    window.__mfScriptPromises[src] = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-      s.onload = () => (typeof window.html2pdf === "function" ? resolve(window.html2pdf) : reject(new Error("html2pdf unavailable")));
-      s.onerror = () => reject(new Error("Failed to load html2pdf"));
+      s.src = src;
+      s.onload = () => (checkFn() ? resolve() : reject(new Error("Library did not initialize: " + src)));
+      s.onerror = () => reject(new Error("Failed to load script: " + src));
       document.head.appendChild(s);
     });
-    return window.__mfHtml2PdfPromise;
+    return window.__mfScriptPromises[src];
+  }
+
+  async function loadPdfEngines() {
+    await Promise.all([
+      loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js", () => typeof window.html2canvas === "function"),
+      loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", () => Boolean(window.jspdf && typeof window.jspdf.jsPDF === "function"))
+    ]);
   }
 
   window.mfDownloadA4Pdf = async function (innerHtml, cssText, filename) {
@@ -493,44 +501,110 @@
 
     if (typeof showToast === "function") showToast(`Generating A4 PDF: ${safeFile}...`, "emerald");
 
+    let iframe = null;
     try {
-      const html2pdfLib = await loadHtml2PdfLibrary();
+      await loadPdfEngines();
 
-      // Build a detached 730px A4-proportioned root so html2pdf mounts it at exact (0,0) with zero scroll/offset clipping
-      const wrapper = document.createElement("div");
-      wrapper.className = "mf-a4-root";
-      wrapper.style.cssText = "width:730px;max-width:730px;margin:0;padding:4px 6px;box-sizing:border-box;background:#ffffff;color:#0f172a;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:left;line-height:1.35;";
-      wrapper.innerHTML = `<style>.mf-a4-root,.mf-a4-root *{box-sizing:border-box;}${cssText || ""}</style>${innerHtml}`;
+      // Render inside an isolated 794px (exact A4 width @ 96 DPI) iframe at (0,0)
+      // Prevents parent Tailwind styles and screen-width centering offsets from clipping the left edge
+      iframe = document.createElement("iframe");
+      iframe.setAttribute("aria-hidden", "true");
+      iframe.style.cssText = "position:fixed;top:0;left:0;width:794px;height:1123px;border:0;opacity:0.001;pointer-events:none;z-index:-9999;background:#ffffff;";
+      document.body.appendChild(iframe);
 
-      // Preload any external images (e.g., UPI QR code) before capture
-      const imgUrls = Array.from(wrapper.querySelectorAll("img")).map(img => img.getAttribute("src")).filter(Boolean);
-      await Promise.all(imgUrls.map(src => new Promise(res => {
-        const pre = new Image();
-        pre.crossOrigin = "anonymous";
-        pre.onload = res;
-        pre.onerror = res;
-        pre.src = src;
-        setTimeout(res, 1800);
+      const iDoc = iframe.contentDocument || iframe.contentWindow.document;
+      iDoc.open();
+      iDoc.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 794px;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.38;
+    }
+    .mf-a4-sheet {
+      width: 794px;
+      padding: 28px 32px;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    ${cssText || ""}
+  </style>
+</head>
+<body>
+  <div class="mf-a4-sheet">${innerHtml}</div>
+</body>
+</html>`);
+      iDoc.close();
+
+      // Wait for layout & any embedded images (e.g., UPI QR) to load cleanly
+      const imgs = Array.from(iDoc.querySelectorAll("img"));
+      await Promise.all(imgs.map(img => new Promise(res => {
+        if (img.complete && img.naturalWidth > 0) return res();
+        img.onload = res;
+        img.onerror = res;
+        setTimeout(res, 2000);
       })));
+      await new Promise(r => setTimeout(r, 120));
 
-      await html2pdfLib().set({
-        margin: [8, 8, 8, 8],
-        filename: safeFile,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: "#ffffff",
-          logging: false,
-          scrollX: 0,
-          scrollY: 0,
-          width: 730,
-          windowWidth: 730
-        },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css", "legacy"] }
-      }).from(wrapper).save();
+      const sheetEl = iDoc.querySelector(".mf-a4-sheet");
+      const contentHeight = Math.max(sheetEl.scrollHeight, sheetEl.offsetHeight, 100);
+      iframe.style.height = (contentHeight + 40) + "px";
 
+      const canvas = await window.html2canvas(sheetEl, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#ffffff",
+        logging: false,
+        width: 794,
+        height: contentHeight,
+        windowWidth: 794,
+        windowHeight: contentHeight,
+        x: 0,
+        y: 0,
+        scrollX: 0,
+        scrollY: 0
+      });
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      const pdfW = 210;
+      const pdfH = 297;
+      const imgData = canvas.toDataURL("image/jpeg", 0.96);
+      const imgH = (canvas.height * pdfW) / canvas.width;
+
+      if (imgH <= pdfH) {
+        pdf.addImage(imgData, "JPEG", 0, 0, pdfW, imgH);
+      } else if (imgH <= pdfH * 1.18) {
+        // Fit slightly tall single-page quotes cleanly onto 1 A4 sheet
+        const fitScale = pdfH / imgH;
+        const fitW = pdfW * fitScale;
+        const offsetX = (pdfW - fitW) / 2;
+        pdf.addImage(imgData, "JPEG", offsetX, 0, fitW, pdfH);
+      } else {
+        // Multi-page ledgers (Petty Cash / Store Cash / Freelance)
+        let heightLeft = imgH;
+        let position = 0;
+        pdf.addImage(imgData, "JPEG", 0, position, pdfW, imgH);
+        heightLeft -= pdfH;
+        while (heightLeft > 2) {
+          position -= pdfH;
+          pdf.addPage();
+          pdf.addImage(imgData, "JPEG", 0, position, pdfW, imgH);
+          heightLeft -= pdfH;
+        }
+      }
+
+      pdf.save(safeFile);
       if (typeof showToast === "function") showToast(`Downloaded ${safeFile}`, "emerald");
       return true;
     } catch (err) {
@@ -542,6 +616,8 @@
         setTimeout(() => { try { win.focus(); win.print(); } catch {} }, 350);
       }
       return false;
+    } finally {
+      if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
     }
   };
 
