@@ -1,36 +1,10 @@
 /* ============================================================================
-   MEDIA FAKTORY V4.8 — MOBILE-FIRST APP UI LAYER (< 1024px)
+   MEDIA FAKTORY — MOBILE LAYOUT RULES (< 1024px). Header rules moved to app.css in v5.
    Transforms wide desktop tables & stacked forms into a native mobile app feel
    while keeping 22-inch counter monitors 100% untouched.
    ============================================================================ */
 
 @media (max-width: 1023px) {
-  body {
-    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
-  }
-
-  #mobileBottomNav {
-    padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px)) !important;
-  }
-
-  header.sticky nav {
-    display: none !important;
-  }
-
-  header.sticky > div {
-    padding-top: 0.55rem !important;
-    padding-bottom: 0.55rem !important;
-  }
-
-  header.sticky h1 {
-    font-size: 0.92rem !important;
-    line-height: 1.2 !important;
-  }
-
-  header.sticky p {
-    display: none !important;
-  }
-
   input[type="text"],
   input[type="number"],
   input[type="url"],
@@ -105,8 +79,8 @@
   }
 
   #workspace_master tbody tr {
-    background: #0f172a;
-    border: 1px solid #334155;
+    background: rgb(var(--inset));
+    border: 1px solid rgb(var(--line));
     border-radius: 1rem;
     margin: 0.65rem;
     padding: 0.75rem;

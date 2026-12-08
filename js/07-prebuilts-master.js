@@ -77,13 +77,13 @@
       const canManagePb = hasPermission("canManagePrebuilts");
 
       const dupSection = duplicateGroups.length === 0
-        ? `<div class="p-3 rounded-xl bg-[#0f172a] border border-emerald-500/30 text-emerald-300">✅ No duplicate Pre-Built PCs with identical components found.</div>`
-        : `<div class="bg-[#0f172a] border border-amber-500/35 rounded-xl p-3.5 space-y-2.5">
+        ? `<div class="p-3 rounded-xl bg-inset border border-emerald-500/30 text-emerald-300">✅ No duplicate Pre-Built PCs with identical components found.</div>`
+        : `<div class="bg-inset border border-amber-500/35 rounded-xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="font-bold text-amber-300">🔁 Same-Component Duplicate Groups (${duplicateGroups.length})</span>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="closeModal('prebuiltCleanupModal'); document.getElementById('prebuiltHealthFilter').value='SIMILAR'; renderPrebuiltSets();"
-                  class="px-2.5 py-1 rounded-lg bg-[#1e293b] hover:bg-slate-700 text-cyan-300 border border-[#334155] font-semibold cursor-pointer">
+                  class="px-2.5 py-1 rounded-lg bg-surface hover:bg-slate-700 text-cyan-300 border border-line font-semibold cursor-pointer">
                   Filter in List
                 </button>
                 ${canManagePb ? `<button type="button" onclick="purgeDuplicatePrebuiltSets()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold cursor-pointer">Keep Newest &amp; Remove Dups</button>` : ""}
@@ -91,22 +91,22 @@
             </div>
             <div class="space-y-2 max-h-40 overflow-y-auto pr-1">
               ${duplicateGroups.map(grp => `
-                <div class="p-2 rounded-lg bg-[#1e293b] border border-[#334155]">
+                <div class="p-2 rounded-lg bg-surface border border-line">
                   <div class="text-white font-bold">Keep: ${escapeHtml(grp[0].buildName || grp[0].title)} (₹${formatINR(grp[0].coreQuotePrice)}/-)</div>
-                  <div class="text-[10px] text-slate-400 mt-0.5">Identical Specs: ${grp.slice(1).map(x => `${x.buildName || x.refCode} (₹${formatINR(x.coreQuotePrice)}/-)`).join(" • ")}</div>
+                  <div class="text-[11.5px] text-slate-400 mt-0.5">Identical Specs: ${grp.slice(1).map(x => `${escapeHtml(x.buildName || x.refCode)} (₹${formatINR(x.coreQuotePrice)}/-)`).join(" • ")}</div>
                 </div>
               `).join("")}
             </div>
           </div>`;
 
       const staleSection = staleItems.length === 0
-        ? `<div class="p-3 rounded-xl bg-[#0f172a] border border-emerald-500/30 text-emerald-300">✅ No unused Pre-Built PCs older than 3 months found.</div>`
-        : `<div class="bg-[#0f172a] border border-purple-500/35 rounded-xl p-3.5 space-y-2.5">
+        ? `<div class="p-3 rounded-xl bg-inset border border-emerald-500/30 text-emerald-300">✅ No unused Pre-Built PCs older than 3 months found.</div>`
+        : `<div class="bg-inset border border-purple-500/35 rounded-xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="font-bold text-purple-300">⏳ Unused &gt; 3 Months Old (${staleItems.length})</span>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="closeModal('prebuiltCleanupModal'); document.getElementById('prebuiltHealthFilter').value='STALE_3M'; renderPrebuiltSets();"
-                  class="px-2.5 py-1 rounded-lg bg-[#1e293b] hover:bg-slate-700 text-purple-200 border border-[#334155] font-semibold cursor-pointer">
+                  class="px-2.5 py-1 rounded-lg bg-surface hover:bg-slate-700 text-purple-200 border border-line font-semibold cursor-pointer">
                   Filter in List
                 </button>
                 ${canManagePb ? `<button type="button" onclick="purgeStaleUnusedPrebuiltSets()" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold cursor-pointer">Remove All Unused &gt;3M</button>` : ""}
@@ -114,24 +114,24 @@
             </div>
             <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
               ${staleItems.map(s => `
-                <div class="flex items-center justify-between p-2 rounded-lg bg-[#1e293b] border border-[#334155]">
+                <div class="flex items-center justify-between p-2 rounded-lg bg-surface border border-line">
                   <span class="text-white font-semibold truncate">${escapeHtml(s.buildName || s.title)}</span>
-                  <span class="text-[10px] font-mono text-slate-400 shrink-0 ml-2">Created: ${escapeHtml(s.quoteDate || "—")} • Never Loaded</span>
+                  <span class="text-[11.5px] font-mono text-slate-400 shrink-0 ml-2">Created: ${escapeHtml(s.quoteDate || "—")} • Never Loaded</span>
                 </div>
               `).join("")}
             </div>
           </div>`;
 
       bodyEl.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-[11px] text-slate-300">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-inset border border-line text-[12.5px] text-slate-300">
           <span>🗓️ <strong>Auto-Clean Schedule:</strong> Every Monday at <strong>11:00 AM</strong></span>
           <span class="font-mono text-cyan-300">Last Auto-Run: ${escapeHtml(lastCleanedLabel)}</span>
         </div>
         ${dupSection}
         ${staleSection}
-        <div class="flex items-center justify-between pt-2 border-t border-[#334155]">
+        <div class="flex items-center justify-between pt-2 border-t border-line">
           ${canManagePb && (duplicateGroups.length > 0 || staleItems.length > 0)
-            ? `<button type="button" onclick="runOneClickWeeklyPrebuiltCleanup()" class="px-4 py-2 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer">✨ Auto-Clean All (Dups + &gt;3M Unused)</button>`
+            ? `<button type="button" onclick="runOneClickWeeklyPrebuiltCleanup()" class="px-4 py-2 rounded-xl font-bold bg-brand-600 hover:bg-brand-500 text-onbrand shadow cursor-pointer">✨ Auto-Clean All (Dups + &gt;3M Unused)</button>`
             : `<span></span>`}
           <button type="button" onclick="closeModal('prebuiltCleanupModal')" class="px-4 py-2 rounded-xl font-semibold bg-slate-700 hover:bg-slate-600 text-white cursor-pointer">Close</button>
         </div>
@@ -231,7 +231,7 @@
 
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="bg-[#1e293b] border border-dashed border-[#334155] rounded-2xl p-10 text-center">
+          <div class="bg-surface border border-dashed border-line rounded-2xl p-10 text-center">
             <p class="text-sm font-semibold text-slate-300 mb-1">No Pre-Built PC Sets match your filter.</p>
             <p class="text-xs text-slate-400">Whenever you click <strong class="text-emerald-400">Copy for WhatsApp</strong> or <strong class="text-cyan-400">PDF Quote</strong>, external peripherals are stripped and the core PC automatically saves here in standard component order.</p>
           </div>
@@ -254,62 +254,62 @@
       const cardsHtml = sortedItems.map(s => {
         const orderedCore = sortComponentsByStandardOrder(s.coreComponents || []);
         const coreList = orderedCore.map(c =>
-          `<div class="flex items-center justify-between gap-2 text-[11px] py-1 border-b border-[#334155]/60 last:border-none">
+          `<div class="flex items-center justify-between gap-2 text-[12.5px] py-1 border-b border-line/60 last:border-none">
             <span class="text-slate-400 font-medium shrink-0">${escapeHtml(c.category)}</span>
             <span class="text-slate-100 truncate text-right">${(c.qty || 1) > 1 ? c.qty + "x " : ""}${escapeHtml(c.name)}</span>
           </div>`
         ).join("");
 
         const strippedBadge = (s.strippedExternalNames && s.strippedExternalNames.length > 0)
-          ? `<div class="mt-2 text-[10px] text-purple-300 bg-purple-950/40 border border-purple-500/30 rounded-lg px-2 py-1">
+          ? `<div class="mt-2 text-[11.5px] text-purple-300 bg-purple-950/40 border border-purple-500/30 rounded-lg px-2 py-1">
               Stripped External: ${escapeHtml(s.strippedExternalNames.join(", "))}
             </div>`
           : "";
 
         const statusFlags = [];
         if (duplicateIds.has(s.id)) {
-          statusFlags.push(`<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">🔁 Same Specs</span>`);
+          statusFlags.push(`<span class="px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">🔁 Same Specs</span>`);
         }
         if (staleIds.has(s.id)) {
-          statusFlags.push(`<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">⏳ Unused &gt;3M</span>`);
+          statusFlags.push(`<span class="px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">⏳ Unused &gt;3M</span>`);
         }
 
         const deleteBtnHtml = canManagePb
-          ? `<button type="button" onclick="deletePrebuiltSet('${s.id}')" class="p-2 rounded-xl bg-[#0f172a] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] transition cursor-pointer" title="Delete Set">✕</button>`
+          ? `<button type="button" onclick="deletePrebuiltSet('${s.id}')" class="p-2 rounded-xl bg-inset hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-line transition cursor-pointer" title="Delete Set">✕</button>`
           : "";
 
         return `
-          <div class="perf-card bg-[#1e293b] border border-[#334155] hover:border-cyan-500/50 rounded-2xl p-4 flex flex-col justify-between shadow-lg transition">
+          <div class="perf-card bg-surface border border-line hover:border-cyan-500/50 rounded-2xl p-4 flex flex-col justify-between shadow-lg transition">
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  ${s.buildNumber ? `<span class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-mono text-[11px] font-extrabold border border-cyan-500/40">Build #${s.buildNumber}</span>` : ""}
-                  <span class="px-2 py-0.5 rounded-md bg-[#0f172a] text-amber-300 font-mono text-[10px] font-bold border border-[#334155]">${escapeHtml(s.refCode)}</span>
+                  ${s.buildNumber ? `<span class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-mono text-[12.5px] font-extrabold border border-cyan-500/40">Build #${s.buildNumber}</span>` : ""}
+                  <span class="px-2 py-0.5 rounded-md bg-inset text-amber-300 font-mono text-[11.5px] font-bold border border-line">${escapeHtml(s.refCode)}</span>
                   ${statusFlags.join("")}
                 </div>
-                <span class="text-[10px] font-semibold text-slate-300">${escapeHtml(s.useCaseLabel || "")}</span>
+                <span class="text-[11.5px] font-semibold text-slate-300">${escapeHtml(s.useCaseLabel || "")}</span>
               </div>
 
               <h4 class="text-sm font-bold text-white mb-2.5">${escapeHtml(s.buildName || s.title)}</h4>
 
-              <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5 mb-3">
+              <div class="bg-inset border border-line rounded-xl p-2.5 mb-3">
                 ${coreList}
               </div>
               ${strippedBadge}
             </div>
 
-            <div class="pt-3 mt-3 border-t border-[#334155]">
+            <div class="pt-3 mt-3 border-t border-line">
               <div class="grid grid-cols-3 gap-1.5 text-center mb-3">
-                <div class="bg-[#0f172a] rounded-lg p-1.5 border border-[#334155]">
-                  <span class="block text-[9px] text-slate-400 uppercase">Base Cost</span>
-                  <span class="text-[11px] font-mono font-bold text-slate-200">₹${formatINR(s.coreBaseCost)}</span>
+                <div class="bg-inset rounded-lg p-1.5 border border-line">
+                  <span class="block text-[10.5px] text-slate-400 uppercase">Base Cost</span>
+                  <span class="text-[12.5px] font-mono font-bold text-slate-200">₹${formatINR(s.coreBaseCost)}</span>
                 </div>
-                <div class="bg-[#0f172a] rounded-lg p-1.5 border border-[#334155]">
-                  <span class="block text-[9px] text-slate-400 uppercase">24% Floor</span>
-                  <span class="text-[11px] font-mono font-bold text-amber-300">₹${formatINR(s.coreFloor24Price)}</span>
+                <div class="bg-inset rounded-lg p-1.5 border border-line">
+                  <span class="block text-[10.5px] text-slate-400 uppercase">24% Floor</span>
+                  <span class="text-[12.5px] font-mono font-bold text-amber-300">₹${formatINR(s.coreFloor24Price)}</span>
                 </div>
                 <div class="bg-emerald-950/60 rounded-lg p-1.5 border border-emerald-500/40">
-                  <span class="block text-[9px] text-emerald-300 uppercase">Quote Price</span>
+                  <span class="block text-[10.5px] text-emerald-300 uppercase">Quote Price</span>
                   <span class="text-xs font-mono font-extrabold text-emerald-300">₹${formatINR(s.coreQuotePrice)}/-</span>
                 </div>
               </div>
@@ -434,17 +434,6 @@
           refCode = generateNextRefCode(quoteDate);
         }
       }
-      // V42_QUOTE_COLLISION_GUARD: Never overwrite another customer's quote on same refCode
-      if (exactRefExists && !state.editingQuoteBaseCode) {
-        const existingCust = String(exactRefExists.customerName || "").trim().toLowerCase();
-        const incomingCust = String(customerName || "").trim().toLowerCase();
-        const existingPh = normalizePhoneKey(exactRefExists.customerPhone);
-        const incomingPh = normalizePhoneKey(customerPhone);
-        const isDifferentCustomer = (existingCust && incomingCust && existingCust !== incomingCust) || (existingPh && incomingPh && existingPh !== incomingPh) || (exactRefExists.createdBy && currentUser && exactRefExists.createdBy !== currentUser.displayName);
-        if (isDifferentCustomer) {
-          refCode = generateNextRefCode(quoteDate);
-        }
-      }
       if (state.editingQuoteBaseCode) {
         if (exactRefExists) {
           refCode = getNextRevisionCodeForBase(state.editingQuoteBaseCode);
@@ -526,20 +515,29 @@
           coreQuotePrice += calculateFinalPrice(c);
         });
 
-        const existingPrebuiltIdx = state.prebuiltSets.findIndex(s => s.refCode === refCode);
+        // FIX v5.0: match by quote number OR identical parts. Before, every revision (REV1, REV2...)
+        // added another catalog entry with the same parts, which the Monday clean-up then deleted.
+        let existingPrebuiltIdx = state.prebuiltSets.findIndex(s => s.refCode === refCode);
+        let matchedBySpecs = false;
+        if (existingPrebuiltIdx < 0) {
+          const newSig = buildPrebuiltComponentSignature(coreComponents);
+          existingPrebuiltIdx = state.prebuiltSets.findIndex(s => buildPrebuiltComponentSignature(s.coreComponents) === newSig);
+          matchedBySpecs = existingPrebuiltIdx >= 0;
+        }
+        const specMatchSet = matchedBySpecs ? state.prebuiltSets[existingPrebuiltIdx] : null;
         const buildNumber = existingPrebuiltIdx >= 0 && state.prebuiltSets[existingPrebuiltIdx].buildNumber
           ? state.prebuiltSets[existingPrebuiltIdx].buildNumber
           : generateNextPrebuiltBuildNumber();
 
         const cleanBaseTitle = title.replace(/^Build\s*#?\d+\s*[—\-:]\s*/i, "").trim();
-        const buildName = `Build #${buildNumber} — ${cleanBaseTitle}`;
+        const buildName = specMatchSet && specMatchSet.buildName ? specMatchSet.buildName : `Build #${buildNumber} — ${cleanBaseTitle}`;
         assignedBuildLabel = `Build #${buildNumber}`;
 
         const prebuiltRecord = {
           id: existingPrebuiltIdx >= 0 ? state.prebuiltSets[existingPrebuiltIdx].id : ("pb_" + nowTs + "_" + Math.random().toString(36).slice(2, 6)),
           buildNumber,
           buildName,
-          refCode,
+          refCode: specMatchSet ? (specMatchSet.refCode || refCode) : refCode,
           title: buildName,
           useCase,
           useCaseLabel: USE_CASE_PRESETS[useCase]?.label || "Custom PC",
@@ -663,13 +661,13 @@
       const nameInput = document.getElementById("manualMergeFinalNameInput");
 
       listEl.innerHTML = selectedItems.map((item, idx) => `
-        <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#0f172a] border ${idx === 0 ? 'border-cyan-500/60' : 'border-[#334155]'} cursor-pointer hover:border-cyan-400">
+        <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-inset border ${idx === 0 ? 'border-cyan-500/60' : 'border-line'} cursor-pointer hover:border-cyan-400">
           <div class="flex items-center gap-2.5 min-w-0">
             <input type="radio" name="manualMergePrimaryRadio" value="${item.id}" ${idx === 0 ? "checked" : ""}
               onchange="onManualMergePrimaryChanged('${item.id}')" class="accent-cyan-500 cursor-pointer" />
             <div class="min-w-0">
               <div class="text-xs font-bold text-white truncate">${escapeHtml(item.name)}</div>
-              <div class="text-[10px] text-slate-400">${escapeHtml(item.category)} • ${escapeHtml(item.warranty)} • Updated: ${escapeHtml(item.lastUpdated || "—")}</div>
+              <div class="text-[11.5px] text-slate-400">${escapeHtml(item.category)} • ${escapeHtml(item.warranty)} • Updated: ${escapeHtml(item.lastUpdated || "—")}</div>
             </div>
           </div>
           <span class="font-mono text-xs font-bold text-amber-300 shrink-0">₹${formatINR(item.gettingPrice)}</span>
@@ -788,7 +786,7 @@
         const target28 = item.isNetPrice ? item.gettingPrice : Math.round(item.gettingPrice * 1.28);
         const isChecked = selectedSet.has(item.id);
 
-        let updateBadge = `<span class="text-[11px] text-slate-400 font-mono">${escapeHtml(item.lastUpdated || "—")}</span>`;
+        let updateBadge = `<span class="text-[12.5px] text-slate-400 font-mono">${escapeHtml(item.lastUpdated || "—")}</span>`;
         if (item.previousPrice && item.previousPrice !== item.gettingPrice) {
           const isUp = item.gettingPrice > item.previousPrice;
           const badgeColors = isUp
@@ -796,17 +794,17 @@
             : "bg-emerald-500/15 text-emerald-300 border-emerald-500/35";
           updateBadge = `
             <div class="flex flex-col gap-0.5">
-              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${badgeColors}">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11.5px] font-mono font-bold border ${badgeColors}">
                 Price Updated: ₹${formatINR(item.previousPrice)} → ₹${formatINR(item.gettingPrice)} (${item.lastDelta || ""})
               </span>
-              <span class="text-[10px] text-slate-500 font-mono">${escapeHtml(item.lastUpdated || "")}</span>
+              <span class="text-[11.5px] text-slate-500 font-mono">${escapeHtml(item.lastUpdated || "")}</span>
             </div>
           `;
         }
 
         const adminButtons = canEditMaster
-          ? `<button type="button" onclick="openEditMasterItemModal('${item.id}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#0f172a] hover:bg-slate-700 text-slate-200 border border-[#334155] transition cursor-pointer">Edit</button>
-             <button type="button" onclick="deleteMasterItem('${item.id}')" class="p-1 rounded-lg bg-[#0f172a] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] transition cursor-pointer" title="Delete">✕</button>`
+          ? `<button type="button" onclick="openEditMasterItemModal('${item.id}')" class="px-2 py-1 rounded-lg text-[12.5px] font-semibold bg-inset hover:bg-slate-700 text-slate-200 border border-line transition cursor-pointer">Edit</button>
+             <button type="button" onclick="deleteMasterItem('${item.id}')" class="p-1 rounded-lg bg-inset hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-line transition cursor-pointer" title="Delete">✕</button>`
           : "";
 
         return `
@@ -820,20 +818,20 @@
             <td class="py-3 px-4 font-medium text-white max-w-md">${escapeHtml(item.name)}</td>
             <td class="py-3 px-4 whitespace-nowrap">
               ${item.isExternal
-                ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">External</span>`
-                : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Core PC</span>`}
+                ? `<span class="px-2 py-0.5 rounded text-[11.5px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">External</span>`
+                : `<span class="px-2 py-0.5 rounded text-[11.5px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Core PC</span>`}
             </td>
             <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${escapeHtml(item.warranty)}</td>
             <td class="py-3 px-4 font-mono font-bold text-amber-300 whitespace-nowrap">
-              ₹${formatINR(item.gettingPrice)} ${item.isNetPrice ? '<span class="text-[10px] text-sky-400">(Net)</span>' : '<span class="text-[10px] text-slate-400">+GST</span>'}
+              ₹${formatINR(item.gettingPrice)} ${item.isNetPrice ? '<span class="text-[11.5px] text-sky-400">(Net)</span>' : '<span class="text-[11.5px] text-slate-400">+GST</span>'}
             </td>
-            <td class="py-3 px-4 font-mono text-[11px] whitespace-nowrap">
+            <td class="py-3 px-4 font-mono text-[12.5px] whitespace-nowrap">
               <span class="text-slate-300">₹${formatINR(floor24)}</span> <span class="text-slate-500">/</span> <span class="text-emerald-300 font-semibold">₹${formatINR(target28)}</span>
             </td>
             <td class="py-3 px-4">${updateBadge}</td>
             <td class="py-3 px-4 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
-                <button type="button" onclick="addMasterItemToQuote('${item.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer" title="Add to active Quote">
+                <button type="button" onclick="addMasterItemToQuote('${item.id}')" class="px-2.5 py-1 rounded-lg text-[12.5px] font-bold bg-brand-600 hover:bg-brand-500 text-onbrand transition cursor-pointer" title="Add to active Quote">
                   + Quote
                 </button>
                 ${adminButtons}
@@ -844,7 +842,7 @@
       }).join("");
 
       const moreRow = items.length > limit
-        ? `<tr><td colspan="9" class="p-3 text-center"><button type="button" onclick="showMoreListItems('master', 60)" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-amber-300 border border-[#334155] cursor-pointer">Load More Components (${items.length - limit} remaining)</button></td></tr>`
+        ? `<tr><td colspan="9" class="p-3 text-center"><button type="button" onclick="showMoreListItems('master', 60)" class="px-4 py-2 rounded-xl text-xs font-bold bg-inset hover:bg-slate-800 text-amber-300 border border-line cursor-pointer">Load More Components (${items.length - limit} remaining)</button></td></tr>`
         : "";
 
       tbody.innerHTML = rowsHtml + moreRow;
@@ -876,18 +874,18 @@
       }
 
       listEl.innerHTML = matches.map(item => `
-        <div class="bg-[#0f172a] border border-[#334155] hover:border-cyan-500/50 rounded-xl p-3 flex items-center justify-between gap-3">
+        <div class="bg-inset border border-line hover:border-cyan-500/50 rounded-xl p-3 flex items-center justify-between gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#1e293b] text-slate-300 border border-[#334155]">${escapeHtml(item.category)}</span>
-              <span class="text-[10px] text-slate-400">${escapeHtml(item.warranty)}</span>
+              <span class="text-[11.5px] font-bold uppercase px-1.5 py-0.5 rounded bg-surface text-slate-300 border border-line">${escapeHtml(item.category)}</span>
+              <span class="text-[11.5px] text-slate-400">${escapeHtml(item.warranty)}</span>
             </div>
             <div class="text-xs font-semibold text-white truncate mt-1">${escapeHtml(item.name)}</div>
           </div>
           <div class="flex items-center gap-3 shrink-0">
             <div class="text-right">
               <div class="text-xs font-mono font-bold text-amber-300">₹${formatINR(item.gettingPrice)}</div>
-              <div class="text-[10px] text-slate-400">${item.isNetPrice ? 'Net' : 'Base'}</div>
+              <div class="text-[11.5px] text-slate-400">${item.isNetPrice ? 'Net' : 'Base'}</div>
             </div>
             <button type="button" onclick="addMasterItemToQuote('${item.id}', true)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer">
               + Insert
@@ -1030,7 +1028,7 @@
           existing.isNetPrice = isNetPrice;
           existing.isExternal = isExternal;
           existing.stockQty = stockQty;
-          existing.lastUpdated = new Date().toISOString().split("T")[0];
+          existing.lastUpdated = getTodayIsoLocal(); // FIX v5.0: was UTC, so entries before 5:30 AM IST got yesterday's date
           existing.updatedAt = Date.now();
         }
       } else {
@@ -1092,7 +1090,7 @@
         m.lastUpdated || ""
       ]);
 
-      downloadCSVFile(`Media_Faktory_Master_Price_Sheet_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
+      downloadCSVFile(`Media_Faktory_Master_Price_Sheet_${getTodayIsoLocal()}.csv`, headers, rows);
     }
 
     // =========================================================================
@@ -1145,7 +1143,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Media_Faktory_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.download = `Media_Faktory_Backup_${getTodayIsoLocal()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

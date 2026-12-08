@@ -64,7 +64,7 @@
         if (Math.abs(pillVal - margin) < 0.05) {
           btn.className = "margin-pill px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-amber-500 text-slate-950 border-amber-400 shadow";
         } else {
-          btn.className = "margin-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer bg-[#0f172a] text-slate-300 border-[#334155] hover:border-slate-500";
+          btn.className = "margin-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer bg-inset text-slate-300 border-line hover:border-slate-500";
         }
       });
 
@@ -287,24 +287,24 @@
       }
 
       dropdown.innerHTML = `
-        <div class="px-2.5 py-1 bg-[#1e293b] border-b border-[#334155] flex items-center justify-between text-[10px] text-slate-400">
+        <div class="px-2.5 py-1 bg-surface border-b border-line flex items-center justify-between text-[11.5px] text-slate-400">
           <span>Master Price Sheet Matches (${matches.length})</span>
           <button type="button" onmousedown="closeAllRowAutocompletes()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
         </div>
-        <div class="max-h-52 overflow-y-auto divide-y divide-[#334155]/70">
+        <div class="max-h-52 overflow-y-auto divide-y divide-line/70">
           ${matches.map(({ item: m, directHit, simScore }) => `
             <button type="button" onmousedown="selectMasterItemForRow('${rowId}', '${m.id}')"
               class="w-full text-left px-3 py-2 hover:bg-cyan-950/60 flex items-center justify-between gap-2 transition cursor-pointer">
               <div class="min-w-0">
                 <div class="text-xs font-semibold text-white truncate">
                   ${escapeHtml(m.name)}
-                  ${!directHit && simScore >= 0.78 ? `<span class="ml-1 px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300">Did you mean?</span>` : ""}
+                  ${!directHit && simScore >= 0.78 ? `<span class="ml-1 px-1.5 py-0.2 rounded text-[10.5px] font-bold bg-amber-500/20 text-amber-300">Did you mean?</span>` : ""}
                 </div>
-                <div class="text-[10px] text-slate-400">${escapeHtml(m.category)} • ${escapeHtml(m.warranty)}</div>
+                <div class="text-[11.5px] text-slate-400">${escapeHtml(m.category)} • ${escapeHtml(m.warranty)}</div>
               </div>
               <div class="text-right shrink-0">
                 <div class="text-xs font-mono font-bold text-amber-300">₹${formatINR(m.gettingPrice)}</div>
-                <div class="text-[9px] text-slate-400">${m.isNetPrice ? 'Net' : '+GST'}</div>
+                <div class="text-[10.5px] text-slate-400">${m.isNetPrice ? 'Net' : '+GST'}</div>
               </div>
             </button>
           `).join("")}
@@ -341,9 +341,9 @@
 
       if (state.components.length === 0) {
         container.innerHTML = `
-          <div class="text-center py-8 px-4 rounded-xl border border-dashed border-[#334155] bg-[#0f172a]/50">
+          <div class="text-center py-8 px-4 rounded-xl border border-dashed border-line bg-inset/50">
             <p class="text-xs text-slate-400 mb-2">No components added yet.</p>
-            <button type="button" onclick="addEmptyRow()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+            <button type="button" onclick="addEmptyRow()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-onbrand transition cursor-pointer">
               + Add First Component
             </button>
           </div>
@@ -358,21 +358,21 @@
         const ext = Boolean(row.isExternal);
 
         return `
-          <div class="bg-[#0f172a] border ${ext ? 'border-purple-500/40' : (row.isNetPrice ? 'border-sky-500/40' : 'border-[#334155]')} hover:border-slate-500 rounded-xl p-3 transition" data-row-id="${row.id}">
+          <div class="bg-inset border ${ext ? 'border-purple-500/40' : (row.isNetPrice ? 'border-sky-500/40' : 'border-line')} hover:border-slate-500 rounded-xl p-3 transition" data-row-id="${row.id}">
             <div class="grid grid-cols-12 gap-2.5 items-center">
               <div class="col-span-6 sm:col-span-3">
-                <label class="block text-[10px] font-medium text-slate-400 uppercase mb-1">Category</label>
+                <label class="block text-[11.5px] font-medium text-slate-400 uppercase mb-1">Category</label>
                 <select onchange="updateRowField('${row.id}', 'category', this.value)"
-                  class="w-full bg-[#1e293b] border border-[#334155] focus:border-emerald-500 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-200 outline-none">
+                  class="w-full bg-surface border border-line focus:border-brand-500 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-200 outline-none">
                   ${catOptions}
                 </select>
               </div>
 
               <div class="col-span-12 sm:col-span-6 order-first sm:order-none relative">
                 <div class="flex items-center justify-between mb-1">
-                  <label class="text-[10px] font-medium text-slate-400 uppercase">Component Name & Specs <span class="text-cyan-400 normal-case">(ALL-CAPS • Master Search)</span></label>
+                  <label class="text-[11.5px] font-medium text-slate-400 uppercase">Component Name & Specs <span class="text-cyan-400 normal-case">(ALL-CAPS • Master Search)</span></label>
                   <button type="button" onclick="updateRowField('${row.id}', 'isExternal', !${ext})"
-                    class="px-1.5 py-0.2 rounded text-[10px] font-bold border cursor-pointer ${ext ? 'bg-purple-500/20 text-purple-300 border-purple-500/40' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'}"
+                    class="px-1.5 py-0.2 rounded text-[11.5px] font-bold border cursor-pointer ${ext ? 'bg-purple-500/20 text-purple-300 border-purple-500/40' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'}"
                     title="Toggle Core PC vs External Peripheral">
                     ${ext ? 'External Peripheral' : 'Core PC'}
                   </button>
@@ -381,41 +381,41 @@
                   onfocus="openRowMasterAutocomplete('${row.id}', this.value)"
                   onblur="setTimeout(closeAllRowAutocompletes, 180)"
                   oninput="updateRowField('${row.id}', 'name', this.value); debouncedRowAutocomplete('${row.id}', this.value);"
-                  class="w-full bg-[#1e293b] border border-[#334155] focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-xs text-white uppercase placeholder-slate-500 outline-none" />
-                <div id="row_ac_${row.id}" class="row-master-ac-dropdown hidden absolute left-0 right-0 top-full mt-1 z-40 bg-[#0f172a] border border-cyan-500/50 rounded-xl shadow-2xl overflow-hidden"></div>
+                  class="w-full bg-surface border border-line focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-xs text-white uppercase placeholder-slate-500 outline-none" />
+                <div id="row_ac_${row.id}" class="row-master-ac-dropdown hidden absolute left-0 right-0 top-full mt-1 z-40 bg-inset border border-cyan-500/50 rounded-xl shadow-2xl overflow-hidden"></div>
               </div>
 
               <div class="col-span-6 sm:col-span-3">
-                <label class="block text-[10px] font-medium text-slate-400 uppercase mb-1">Warranty</label>
+                <label class="block text-[11.5px] font-medium text-slate-400 uppercase mb-1">Warranty</label>
                 <select onchange="updateRowField('${row.id}', 'warranty', this.value)"
-                  class="w-full bg-[#1e293b] border border-[#334155] focus:border-emerald-500 rounded-lg px-2 py-1.5 text-xs text-slate-300 outline-none">
+                  class="w-full bg-surface border border-line focus:border-brand-500 rounded-lg px-2 py-1.5 text-xs text-slate-300 outline-none">
                   ${warOptions}
                 </select>
               </div>
 
               <div class="col-span-3 sm:col-span-2">
-                <label class="block text-[10px] font-medium text-slate-400 uppercase mb-1">Qty</label>
+                <label class="block text-[11.5px] font-medium text-slate-400 uppercase mb-1">Qty</label>
                 <input type="number" min="1" max="99" value="${row.qty || 1}"
                   oninput="updateRowField('${row.id}', 'qty', Math.max(1, parseInt(this.value) || 1))"
-                  class="w-full bg-[#1e293b] border border-[#334155] focus:border-emerald-500 rounded-lg px-2 py-1.5 text-xs font-mono text-white outline-none" />
+                  class="w-full bg-surface border border-line focus:border-brand-500 rounded-lg px-2 py-1.5 text-xs font-mono text-white outline-none" />
               </div>
 
               <div class="col-span-5 sm:col-span-4">
                 <div class="flex items-center justify-between mb-1">
-                  <label class="text-[10px] font-medium text-slate-400 uppercase">${row.isNetPrice ? 'Fixed Net (₹)' : 'Base Cost (₹)'}</label>
+                  <label class="text-[11.5px] font-medium text-slate-400 uppercase">${row.isNetPrice ? 'Fixed Net (₹)' : 'Base Cost (₹)'}</label>
                   <label class="inline-flex items-center gap-1 cursor-pointer" title="Check if this price is already tax-inclusive / fixed net customer price">
                     <input type="checkbox" ${row.isNetPrice ? "checked" : ""} onchange="updateRowField('${row.id}', 'isNetPrice', this.checked)"
                       class="w-3 h-3 accent-sky-500 rounded cursor-pointer" />
-                    <span class="text-[10px] font-semibold ${row.isNetPrice ? 'text-sky-400' : 'text-slate-400'}">Net</span>
+                    <span class="text-[11.5px] font-semibold ${row.isNetPrice ? 'text-sky-400' : 'text-slate-400'}">Net</span>
                   </label>
                 </div>
                 <input type="number" step="any" min="0" value="${row.basePrice}"
                   oninput="updateRowField('${row.id}', 'basePrice', parseFloat(this.value) || 0)"
-                  class="w-full bg-[#1e293b] border border-[#334155] focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-100 outline-none" />
+                  class="w-full bg-surface border border-line focus:border-brand-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-100 outline-none" />
               </div>
 
               <div class="col-span-4 sm:col-span-3">
-                <label class="block text-[10px] font-medium text-emerald-400 uppercase mb-1">Customer Total</label>
+                <label class="block text-[11.5px] font-medium text-emerald-400 uppercase mb-1">Customer Total</label>
                 <div id="final_price_${row.id}" class="bg-emerald-950/50 border border-emerald-500/30 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-emerald-300 truncate">
                   ₹${formatINR(finalPrice)}/-
                 </div>
@@ -427,15 +427,15 @@
                   +
                 </button>
                 <button type="button" onclick="moveRow(${idx}, -1)" ${idx === 0 ? "disabled" : ""}
-                  class="p-1.5 rounded-lg bg-[#1e293b] hover:bg-slate-700 disabled:opacity-30 text-slate-300 border border-[#334155] transition cursor-pointer" title="Move Up">
+                  class="p-1.5 rounded-lg bg-surface hover:bg-slate-700 disabled:opacity-30 text-slate-300 border border-line transition cursor-pointer" title="Move Up">
                   ▲
                 </button>
                 <button type="button" onclick="moveRow(${idx}, 1)" ${idx === state.components.length - 1 ? "disabled" : ""}
-                  class="p-1.5 rounded-lg bg-[#1e293b] hover:bg-slate-700 disabled:opacity-30 text-slate-300 border border-[#334155] transition cursor-pointer" title="Move Down">
+                  class="p-1.5 rounded-lg bg-surface hover:bg-slate-700 disabled:opacity-30 text-slate-300 border border-line transition cursor-pointer" title="Move Down">
                   ▼
                 </button>
                 <button type="button" onclick="deleteRow('${row.id}')"
-                  class="p-1.5 rounded-lg bg-[#1e293b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] transition cursor-pointer" title="Remove">
+                  class="p-1.5 rounded-lg bg-surface hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-line transition cursor-pointer" title="Remove">
                   ✕
                 </button>
               </div>

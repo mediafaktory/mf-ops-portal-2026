@@ -461,9 +461,9 @@
               const winnerName = standardizeAllCapsComponentName(winner.name, winner.category, true);
               const dupNames = grp.slice(1).map(d => `${d.name} (₹${formatINR(d.gettingPrice)})`).join(" + ");
               return `
-                <div class="p-2 rounded-lg bg-[#1e293b] border border-[#334155]">
-                  <div class="text-[11px] font-bold text-emerald-300">Keep Latest: ${escapeHtml(winnerName)} — ₹${formatINR(winner.gettingPrice)}</div>
-                  <div class="text-[10px] text-slate-400 mt-0.5">Merge &amp; Remove: ${escapeHtml(dupNames)}</div>
+                <div class="p-2 rounded-lg bg-surface border border-line">
+                  <div class="text-[12.5px] font-bold text-emerald-300">Keep Latest: ${escapeHtml(winnerName)} — ₹${formatINR(winner.gettingPrice)}</div>
+                  <div class="text-[11.5px] text-slate-400 mt-0.5">Merge &amp; Remove: ${escapeHtml(dupNames)}</div>
                 </div>
               `;
             }).join("")}
@@ -473,7 +473,7 @@
 
       summaryEl.innerHTML = `
         ${clustersHtml}
-        <div class="pt-2 mt-2 border-t border-[#334155] text-[11px] text-slate-300">
+        <div class="pt-2 mt-2 border-t border-line text-[12.5px] text-slate-300">
           • <strong>${nonCapsCount}</strong> Master Sheet item(s) will be formatted to strict <strong>ALL-CAPS</strong>.<br/>
           • Different storage sizes (e.g., <code>1TB</code> vs <code>2TB</code>), RAM sizes, wattages &amp; models are <strong>never</strong> merged.<br/>
           • All <strong>Saved Quotes</strong> and <strong>Pre-Built PC Sets</strong> keep their exact historical prices and totals.

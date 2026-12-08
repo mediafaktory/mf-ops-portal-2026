@@ -57,8 +57,8 @@
     if (document.getElementById("prebuiltEditModal")) return;
     const modalHtml = `
       <div id="prebuiltEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-        <div class="bg-[#1e293b] border border-cyan-500/40 rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
-          <div class="px-5 py-4 border-b border-[#334155] flex items-center justify-between gap-3 bg-[#0f172a]">
+        <div class="bg-surface border border-cyan-500/40 rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+          <div class="px-5 py-4 border-b border-line flex items-center justify-between gap-3 bg-inset">
             <div class="flex items-center gap-2 min-w-0">
               <span id="pbeBuildNumBadge" class="px-2.5 py-0.5 rounded-md font-mono text-xs font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Build #1</span>
               <h3 class="text-sm sm:text-base font-bold text-white truncate">Edit Pre-Built PC Set</h3>
@@ -71,11 +71,11 @@
               <div class="sm:col-span-6">
                 <label class="block font-semibold text-slate-300 mb-1">Build Title *</label>
                 <input type="text" id="pbeTitleInput" placeholder="e.g., Ryzen 5 7600X + RX 9060 XT Gaming PC"
-                  class="w-full bg-[#0f172a] border border-[#334155] focus:border-cyan-400 rounded-xl px-3 py-2 text-white outline-none" />
+                  class="w-full bg-inset border border-line focus:border-cyan-400 rounded-xl px-3 py-2 text-white outline-none" />
               </div>
               <div class="sm:col-span-3">
                 <label class="block font-semibold text-slate-300 mb-1">Use-Case</label>
-                <select id="pbeUseCaseInput" class="w-full bg-[#0f172a] border border-[#334155] focus:border-cyan-400 rounded-xl px-2.5 py-2 text-cyan-200 font-semibold outline-none">
+                <select id="pbeUseCaseInput" class="w-full bg-inset border border-line focus:border-cyan-400 rounded-xl px-2.5 py-2 text-cyan-200 font-semibold outline-none">
                   <option value="gaming">Gaming</option>
                   <option value="vfx">VFX &amp; 3D Rendering</option>
                   <option value="autocad">AutoCAD &amp; Drafting</option>
@@ -87,14 +87,14 @@
               <div class="sm:col-span-3">
                 <label class="block font-semibold text-slate-300 mb-1">Markup % (Profit+GST)</label>
                 <input type="number" id="pbeMarginInput" step="0.5" min="0" value="26" oninput="recalcPrebuiltEditTotals()"
-                  class="w-full bg-[#0f172a] border border-amber-500/40 rounded-xl px-3 py-2 text-amber-300 font-mono font-bold outline-none" />
+                  class="w-full bg-inset border border-amber-500/40 rounded-xl px-3 py-2 text-amber-300 font-mono font-bold outline-none" />
               </div>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-[#0f172a] border border-[#334155] rounded-xl p-3">
-              <div><div class="text-[10px] text-slate-400 uppercase font-semibold">Core Base Cost</div><div id="pbeLiveBase" class="text-sm font-mono font-bold text-slate-200 mt-0.5">₹0</div></div>
-              <div><div class="text-[10px] text-amber-400 uppercase font-semibold">24% Floor Price</div><div id="pbeLiveFloor24" class="text-sm font-mono font-bold text-amber-300 mt-0.5">₹0</div></div>
-              <div><div class="text-[10px] text-cyan-400 uppercase font-semibold">28% Target Price</div><div id="pbeLiveTarget28" class="text-sm font-mono font-bold text-cyan-300 mt-0.5">₹0</div></div>
-              <div><div class="text-[10px] text-emerald-400 uppercase font-semibold">Catalog Quote Price</div><div id="pbeLiveQuotePrice" class="text-sm font-mono font-extrabold text-emerald-300 mt-0.5">₹0/-</div></div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-inset border border-line rounded-xl p-3">
+              <div><div class="text-[11.5px] text-slate-400 uppercase font-semibold">Core Base Cost</div><div id="pbeLiveBase" class="text-sm font-mono font-bold text-slate-200 mt-0.5">₹0</div></div>
+              <div><div class="text-[11.5px] text-amber-400 uppercase font-semibold">24% Floor Price</div><div id="pbeLiveFloor24" class="text-sm font-mono font-bold text-amber-300 mt-0.5">₹0</div></div>
+              <div><div class="text-[11.5px] text-cyan-400 uppercase font-semibold">28% Target Price</div><div id="pbeLiveTarget28" class="text-sm font-mono font-bold text-cyan-300 mt-0.5">₹0</div></div>
+              <div><div class="text-[11.5px] text-emerald-400 uppercase font-semibold">Catalog Quote Price</div><div id="pbeLiveQuotePrice" class="text-sm font-mono font-extrabold text-emerald-300 mt-0.5">₹0/-</div></div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span class="font-bold text-slate-300 uppercase tracking-wider">Core PC Components (Auto-Sorted Standard Order)</span>
@@ -105,10 +105,10 @@
             </div>
             <div id="pbePartsContainer" class="space-y-2"></div>
           </div>
-          <div class="px-5 py-3.5 border-t border-[#334155] bg-[#0f172a] flex items-center justify-between gap-2">
-            <span class="text-[11px] text-slate-400">Updates existing Build # without creating duplicates</span>
+          <div class="px-5 py-3.5 border-t border-line bg-inset flex items-center justify-between gap-2">
+            <span class="text-[12.5px] text-slate-400">Updates existing Build # without creating duplicates</span>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="closeModal('prebuiltEditModal')" class="px-3.5 py-2 rounded-xl bg-[#1e293b] text-slate-300 border border-[#334155] cursor-pointer">Cancel</button>
+              <button type="button" onclick="closeModal('prebuiltEditModal')" class="px-3.5 py-2 rounded-xl bg-surface text-slate-300 border border-line cursor-pointer">Cancel</button>
               <button type="button" onclick="savePrebuiltSetEdits()" class="px-4 py-2 rounded-xl font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow cursor-pointer">Save Pre-Built Set</button>
             </div>
           </div>
@@ -156,13 +156,13 @@
       const catOpts = cats.map(c => `<option value="${v496Esc(c)}" ${row.category === c ? "selected" : ""}>${v496Esc(c)}</option>`).join("");
       const warOpts = wars.map(w => `<option value="${v496Esc(w)}" ${row.warranty === w ? "selected" : ""}>${v496Esc(w)}</option>`).join("");
       return `
-        <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5 grid grid-cols-12 gap-2 items-center">
-          <div class="col-span-6 sm:col-span-2"><select onchange="updatePrebuiltEditPart(${idx}, 'category', this.value)" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] text-slate-200 outline-none">${catOpts}</select></div>
-          <div class="col-span-12 sm:col-span-4 order-first sm:order-none"><input type="text" value="${v496Esc(row.name)}" placeholder="Component Name (ALL-CAPS)" oninput="updatePrebuiltEditPart(${idx}, 'name', this.value)" class="w-full bg-[#1e293b] border border-[#334155] focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-[11px] text-white uppercase outline-none" /></div>
-          <div class="col-span-4 sm:col-span-2"><select onchange="updatePrebuiltEditPart(${idx}, 'warranty', this.value)" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] text-slate-300 outline-none">${warOpts}</select></div>
-          <div class="col-span-3 sm:col-span-1"><input type="number" min="1" max="99" value="${row.qty || 1}" oninput="updatePrebuiltEditPart(${idx}, 'qty', Math.max(1, parseInt(this.value) || 1))" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] font-mono text-white text-center outline-none" /></div>
-          <div class="col-span-5 sm:col-span-2"><input type="number" min="0" step="any" value="${row.basePrice}" oninput="updatePrebuiltEditPart(${idx}, 'basePrice', parseFloat(this.value) || 0)" class="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] font-mono text-amber-300 outline-none" /></div>
-          <div class="col-span-12 sm:col-span-1 flex items-center justify-end gap-1"><button type="button" onclick="removePrebuiltEditRow(${idx})" class="p-1.5 rounded-lg bg-[#1e293b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer">✕</button></div>
+        <div class="bg-inset border border-line rounded-xl p-2.5 grid grid-cols-12 gap-2 items-center">
+          <div class="col-span-6 sm:col-span-2"><select onchange="updatePrebuiltEditPart(${idx}, 'category', this.value)" class="w-full bg-surface border border-line rounded-lg px-2 py-1.5 text-[12.5px] text-slate-200 outline-none">${catOpts}</select></div>
+          <div class="col-span-12 sm:col-span-4 order-first sm:order-none"><input type="text" value="${v496Esc(row.name)}" placeholder="Component Name (ALL-CAPS)" oninput="updatePrebuiltEditPart(${idx}, 'name', this.value)" class="w-full bg-surface border border-line focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-[12.5px] text-white uppercase outline-none" /></div>
+          <div class="col-span-4 sm:col-span-2"><select onchange="updatePrebuiltEditPart(${idx}, 'warranty', this.value)" class="w-full bg-surface border border-line rounded-lg px-2 py-1.5 text-[12.5px] text-slate-300 outline-none">${warOpts}</select></div>
+          <div class="col-span-3 sm:col-span-1"><input type="number" min="1" max="99" value="${row.qty || 1}" oninput="updatePrebuiltEditPart(${idx}, 'qty', Math.max(1, parseInt(this.value) || 1))" class="w-full bg-surface border border-line rounded-lg px-2 py-1.5 text-[12.5px] font-mono text-white text-center outline-none" /></div>
+          <div class="col-span-5 sm:col-span-2"><input type="number" min="0" step="any" value="${row.basePrice}" oninput="updatePrebuiltEditPart(${idx}, 'basePrice', parseFloat(this.value) || 0)" class="w-full bg-surface border border-line rounded-lg px-2 py-1.5 text-[12.5px] font-mono text-amber-300 outline-none" /></div>
+          <div class="col-span-12 sm:col-span-1 flex items-center justify-end gap-1"><button type="button" onclick="removePrebuiltEditRow(${idx})" class="p-1.5 rounded-lg bg-surface hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-line cursor-pointer">✕</button></div>
         </div>
       `;
     }).join("");
@@ -300,7 +300,7 @@
         const enqId = m[1];
         const pushBtn = document.createElement("button");
         pushBtn.type = "button";
-        pushBtn.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/45 transition cursor-pointer";
+        pushBtn.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11.5px] font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/45 transition cursor-pointer";
         pushBtn.title = "Click to push this enquiry to Google Sheet now";
         pushBtn.textContent = "Push Now";
         pushBtn.onclick = () => window.pushSingleEnquiryToSheet(enqId, pushBtn);
@@ -614,16 +614,16 @@
     tbody.innerHTML = filtered.map(p => {
       const isLoad = p.type === "LOAD";
       const settleBtns = (!isLoad && canManage) ? (p.reimbursed
-        ? `<button type="button" onclick="togglePettyCashReimbursed('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-pointer">Paid</button>`
-        : `<div class="inline-flex items-center gap-1"><button type="button" onclick="togglePettyCashReimbursed('${p.id}', 'Counter Petty Cash Box')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer">Pay Cash</button><button type="button" onclick="togglePettyCashReimbursed('${p.id}', 'Athulya GPay Petty Account')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer">Pay GPay</button></div>`)
-        : (!isLoad ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${p.reimbursed ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${p.reimbursed ? "Paid" : "Unpaid"}</span>` : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">LOAD</span>`);
-      const delBtn = canManage ? `<button type="button" onclick="deletePettyCashEntry('${p.id}')" class="p-1 rounded bg-[#1e293b] text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer" title="Delete">✕</button>` : "";
+        ? `<button type="button" onclick="togglePettyCashReimbursed('${p.id}')" class="px-2 py-1 rounded-lg text-[11.5px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-pointer">Paid</button>`
+        : `<div class="inline-flex items-center gap-1"><button type="button" onclick="togglePettyCashReimbursed('${p.id}', 'Counter Petty Cash Box')" class="px-2 py-1 rounded-lg text-[11.5px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer">Pay Cash</button><button type="button" onclick="togglePettyCashReimbursed('${p.id}', 'Athulya GPay Petty Account')" class="px-2 py-1 rounded-lg text-[11.5px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer">Pay GPay</button></div>`)
+        : (!isLoad ? `<span class="px-2 py-0.5 rounded text-[11.5px] font-bold ${p.reimbursed ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${p.reimbursed ? "Paid" : "Unpaid"}</span>` : `<span class="px-2 py-0.5 rounded text-[11.5px] font-bold bg-emerald-500/20 text-emerald-300">LOAD</span>`);
+      const delBtn = canManage ? `<button type="button" onclick="deletePettyCashEntry('${p.id}')" class="p-1 rounded bg-surface text-slate-400 hover:text-red-400 border border-line cursor-pointer" title="Delete">✕</button>` : "";
 
       return `
         <tr class="hover:bg-slate-800/40 transition">
-          <td class="py-2.5 px-2 whitespace-nowrap"><div class="font-mono font-bold text-amber-300">${v496Esc(p.voucher || "")}</div><div class="text-[10px] text-slate-400 font-mono">${v496Esc(p.dateIso || "")} • ${v496Esc(p.branch || "")}</div></td>
-          <td class="py-2.5 px-2"><div class="font-semibold text-white">${v496Esc(p.paidByStaff || "")}</div><div class="text-[10px] text-slate-400">${v496Esc(v496PettyAccLabel(p.accountCode || p.paymentSource))}</div></td>
-          <td class="py-2.5 px-2"><div class="text-white font-medium">${v496Esc(p.description || "")}</div><div class="text-[10px] text-slate-400">${v496Esc(p.category || "")}</div></td>
+          <td class="py-2.5 px-2 whitespace-nowrap"><div class="font-mono font-bold text-amber-300">${v496Esc(p.voucher || "")}</div><div class="text-[11.5px] text-slate-400 font-mono">${v496Esc(p.dateIso || "")} • ${v496Esc(p.branch || "")}</div></td>
+          <td class="py-2.5 px-2"><div class="font-semibold text-white">${v496Esc(p.paidByStaff || "")}</div><div class="text-[11.5px] text-slate-400">${v496Esc(v496PettyAccLabel(p.accountCode || p.paymentSource))}</div></td>
+          <td class="py-2.5 px-2"><div class="text-white font-medium">${v496Esc(p.description || "")}</div><div class="text-[11.5px] text-slate-400">${v496Esc(p.category || "")}</div></td>
           <td class="py-2.5 px-2 text-right font-mono font-extrabold whitespace-nowrap ${isLoad ? "text-emerald-300" : "text-rose-300"}">${isLoad ? "+" : "-"}₹${v496Fmt(p.amount)}</td>
           <td class="py-2.5 px-2 text-center whitespace-nowrap">${settleBtns}</td>
           <td class="py-2.5 px-2 text-right whitespace-nowrap">${delBtn}</td>
@@ -672,7 +672,7 @@
     if (submitBtn) {
       if (mode === "CASH_IN") {
         submitBtn.textContent = "Record Customer Cash Received";
-        submitBtn.className = "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer";
+        submitBtn.className = "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-500 text-onbrand shadow transition cursor-pointer";
       } else if (mode === "BANK_DEPOSIT") {
         submitBtn.textContent = "Record Bank Cash Deposit";
         submitBtn.className = "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition cursor-pointer";
@@ -686,10 +686,10 @@
       const b = document.getElementById("scModeBtn_" + t);
       if (!b) return;
       b.className = t === mode
-        ? (t === "CASH_IN" ? "py-2 rounded-lg text-[11px] font-bold bg-emerald-600 text-white shadow cursor-pointer"
-          : (t === "BANK_DEPOSIT" ? "py-2 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow cursor-pointer"
-            : "py-2 rounded-lg text-[11px] font-bold bg-amber-600 text-white shadow cursor-pointer"))
-        : "py-2 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer";
+        ? (t === "CASH_IN" ? "py-2 rounded-lg text-[12.5px] font-bold bg-emerald-600 text-white shadow cursor-pointer"
+          : (t === "BANK_DEPOSIT" ? "py-2 rounded-lg text-[12.5px] font-bold bg-indigo-600 text-white shadow cursor-pointer"
+            : "py-2 rounded-lg text-[12.5px] font-bold bg-amber-600 text-white shadow cursor-pointer"))
+        : "py-2 rounded-lg text-[12.5px] font-semibold text-slate-300 hover:text-white cursor-pointer";
     });
     window.toggleStoreCashAutoPetty();
   };
@@ -825,16 +825,16 @@
     tbody.innerHTML = filtered.map(c => {
       const isIn = c.type === "CASH_IN";
       const typeBadge = isIn
-        ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">CASH IN</span>`
+        ? `<span class="px-1.5 py-0.5 rounded text-[11.5px] font-bold bg-emerald-500/20 text-emerald-300">CASH IN</span>`
         : (c.type === "BANK_DEPOSIT"
-          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300">BANK DEP</span>`
-          : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300">CASH OUT</span>`);
-      const delBtn = canManage ? `<button type="button" onclick="deleteStoreCashEntry('${c.id}')" class="p-1 rounded bg-[#1e293b] text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer" title="Delete">✕</button>` : "";
+          ? `<span class="px-1.5 py-0.5 rounded text-[11.5px] font-bold bg-indigo-500/20 text-indigo-300">BANK DEP</span>`
+          : `<span class="px-1.5 py-0.5 rounded text-[11.5px] font-bold bg-amber-500/20 text-amber-300">CASH OUT</span>`);
+      const delBtn = canManage ? `<button type="button" onclick="deleteStoreCashEntry('${c.id}')" class="p-1 rounded bg-surface text-slate-400 hover:text-red-400 border border-line cursor-pointer" title="Delete">✕</button>` : "";
       return `
         <tr class="hover:bg-slate-800/40 transition">
-          <td class="py-2.5 px-2 whitespace-nowrap"><div class="font-mono font-bold text-cyan-300">${v496Esc(c.refNo || "")}</div><div class="text-[10px] text-slate-400 font-mono">${v496Esc(c.dateIso || "")}</div></td>
-          <td class="py-2.5 px-2 whitespace-nowrap">${typeBadge}<div class="text-[10px] text-slate-400 mt-0.5">${v496Esc(c.branch || "")} • ${v496Esc(c.handledBy || "")}</div></td>
-          <td class="py-2.5 px-2"><div class="font-semibold text-white">${v496Esc(c.party || "")}</div><div class="text-[10px] text-slate-400">${v496Esc(c.purpose || "")}${c.billRef ? " • Ref: " + v496Esc(c.billRef) : ""}${c.notes ? " • " + v496Esc(c.notes) : ""}</div></td>
+          <td class="py-2.5 px-2 whitespace-nowrap"><div class="font-mono font-bold text-cyan-300">${v496Esc(c.refNo || "")}</div><div class="text-[11.5px] text-slate-400 font-mono">${v496Esc(c.dateIso || "")}</div></td>
+          <td class="py-2.5 px-2 whitespace-nowrap">${typeBadge}<div class="text-[11.5px] text-slate-400 mt-0.5">${v496Esc(c.branch || "")} • ${v496Esc(c.handledBy || "")}</div></td>
+          <td class="py-2.5 px-2"><div class="font-semibold text-white">${v496Esc(c.party || "")}</div><div class="text-[11.5px] text-slate-400">${v496Esc(c.purpose || "")}${c.billRef ? " • Ref: " + v496Esc(c.billRef) : ""}${c.notes ? " • " + v496Esc(c.notes) : ""}</div></td>
           <td class="py-2.5 px-2 text-right font-mono font-extrabold whitespace-nowrap ${isIn ? "text-emerald-300" : "text-amber-300"}">${isIn ? "+" : "-"}₹${v496Fmt(c.amount)}</td>
           <td class="py-2.5 px-2 text-right whitespace-nowrap">${delBtn}</td>
         </tr>
@@ -1012,13 +1012,13 @@
 
     tbody.innerHTML = filtered.map(f => {
       const isPaid = f.status === "PAID";
-      const delBtn = canManage ? `<button type="button" onclick="deleteFreelanceEntry('${f.id}')" class="p-1 rounded bg-[#1e293b] text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer" title="Delete">✕</button>` : "";
+      const delBtn = canManage ? `<button type="button" onclick="deleteFreelanceEntry('${f.id}')" class="p-1 rounded bg-surface text-slate-400 hover:text-red-400 border border-line cursor-pointer" title="Delete">✕</button>` : "";
       return `
         <tr class="hover:bg-slate-800/40 transition">
-          <td class="py-2.5 px-2 whitespace-nowrap"><div class="font-bold text-cyan-300">${v496Esc(f.tech || "")}</div><div class="text-[10px] text-slate-400 font-mono">${v496Esc(f.dateIso || "")} • ${v496Esc(f.branch || "")}</div></td>
-          <td class="py-2.5 px-2"><div class="font-semibold text-white">${v496Esc(f.workType || "")}${f.customerRef ? ` <span class="text-slate-400 font-normal">(${v496Esc(f.customerRef)})</span>` : ""}</div><div class="text-[10px] text-slate-400">${v496Esc(f.details || "")}</div></td>
+          <td class="py-2.5 px-2 whitespace-nowrap"><div class="font-bold text-cyan-300">${v496Esc(f.tech || "")}</div><div class="text-[11.5px] text-slate-400 font-mono">${v496Esc(f.dateIso || "")} • ${v496Esc(f.branch || "")}</div></td>
+          <td class="py-2.5 px-2"><div class="font-semibold text-white">${v496Esc(f.workType || "")}${f.customerRef ? ` <span class="text-slate-400 font-normal">(${v496Esc(f.customerRef)})</span>` : ""}</div><div class="text-[11.5px] text-slate-400">${v496Esc(f.details || "")}</div></td>
           <td class="py-2.5 px-2 text-right font-mono font-extrabold text-emerald-300 whitespace-nowrap">₹${v496Fmt(f.amount)}</td>
-          <td class="py-2.5 px-2 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${isPaid ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${isPaid ? "Paid (" + v496Esc(f.payoutBatchId || "") + ")" : "Unpaid"}</span></td>
+          <td class="py-2.5 px-2 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11.5px] font-bold ${isPaid ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${isPaid ? "Paid (" + v496Esc(f.payoutBatchId || "") + ")" : "Unpaid"}</span></td>
           <td class="py-2.5 px-2 text-right whitespace-nowrap">${delBtn}</td>
         </tr>
       `;
@@ -1050,10 +1050,10 @@
       freelance: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-600 text-white shadow transition cursor-pointer"
     };
     const inactiveBtnStyles = {
-      work: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-slate-300 border border-[#334155] transition cursor-pointer",
-      petty: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-amber-300 border border-amber-500/40 transition cursor-pointer",
-      storecash: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-emerald-300 border border-emerald-500/40 transition cursor-pointer",
-      freelance: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 transition cursor-pointer"
+      work: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-inset hover:bg-slate-800 text-slate-300 border border-line transition cursor-pointer",
+      petty: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-inset hover:bg-slate-800 text-amber-300 border border-amber-500/40 transition cursor-pointer",
+      storecash: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-inset hover:bg-slate-800 text-emerald-300 border border-emerald-500/40 transition cursor-pointer",
+      freelance: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-inset hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 transition cursor-pointer"
     };
 
     Object.entries(panelMap).forEach(([key, elId]) => {
@@ -1095,8 +1095,8 @@
     if (genMain && !document.getElementById("v48GenMobileSwitcher")) {
       const bar = document.createElement("div");
       bar.id = "v48GenMobileSwitcher";
-      bar.className = "lg:hidden col-span-full bg-[#1e293b] border border-[#334155] rounded-2xl p-1.5 flex items-center gap-1.5 shadow-lg sticky top-[58px] z-20";
-      bar.innerHTML = `<button type="button" id="v48GenMobBtn_parts" onclick="setGeneratorMobilePane('parts')" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow cursor-pointer">Build Parts</button><button type="button" id="v48GenMobBtn_preview" onclick="setGeneratorMobilePane('preview')" class="flex-1 py-2 rounded-xl text-xs font-semibold text-slate-300 cursor-pointer">Live Preview &amp; Send</button>`;
+      bar.className = "lg:hidden col-span-full bg-surface border border-line rounded-2xl p-1.5 flex items-center gap-1.5 shadow-lg sticky top-[58px] z-20";
+      bar.innerHTML = `<button type="button" id="v48GenMobBtn_parts" onclick="setGeneratorMobilePane('parts')" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-brand-600 text-onbrand shadow cursor-pointer">Build Parts</button><button type="button" id="v48GenMobBtn_preview" onclick="setGeneratorMobilePane('preview')" class="flex-1 py-2 rounded-xl text-xs font-semibold text-slate-300 cursor-pointer">Live Preview &amp; Send</button>`;
       genMain.insertBefore(bar, genMain.firstChild);
       window.setGeneratorMobilePane("parts");
     }
