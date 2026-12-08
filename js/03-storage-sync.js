@@ -18,8 +18,24 @@
       SHEET_URL: "mf_ops_sheet_sync_url_v4",
       SHEET_SECRET: "mf_ops_sheet_sync_secret_v4",
       OWNER_PREF: "mf_ops_preferred_owner_v4",
-      WEEKLY_PB_AUDIT: "mf_ops_weekly_pb_audit_v1"
+      WEEKLY_PB_AUDIT: "mf_ops_weekly_pb_audit_v1",
+      PENDING_PUSH: "mf_ops_pending_push_v5",
+      THEME: "mf_ops_theme_v5",
+      FB_AUTH: "mf_ops_fb_auth_cfg_v5"
     };
+
+    // v5.1: studio platform collections. Listed once here; load, save, merge and upload all use this list.
+    const STUDIO_COLLECTIONS = {
+      stEnquiries: "mf_studio_enquiries_v1",
+      stQuotes: "mf_studio_quotes_v1",
+      stProjects: "mf_studio_projects_v1",
+      stBookings: "mf_studio_bookings_v1",
+      stPayments: "mf_studio_payments_v1",
+      stRates: "mf_studio_rates_v1",
+      stWorkLogs: "mf_studio_worklogs_v1",
+      stArtistPayouts: "mf_studio_artist_payouts_v1"
+    };
+    const STUDIO_SETTINGS_KEY = "mf_studio_settings_v1";
 
     const DEFAULT_CLOUD_SYNC_URL = "https://pc-quote-bb378-default-rtdb.firebaseio.com/mf_ops.json";
     const PREVIOUS_SHEET_SYNC_URL = "https://script.google.com/macros/s/AKfycbwLm-iGOVblr8qY83rl4nk2xsqWN5mO5m3ED3Vh_PwfjyU5ET9VtqUnTdGirsdcFzyG/exec";
@@ -27,7 +43,7 @@
     const DEFAULT_SHEET_SECRET = "MF_SECRET_2026";
 
     let state = {
-      activeTab: "enquiries",
+      activeTab: "today",
       reportFreq: "daily",
       globalMargin: 26,
       components: [],
@@ -40,6 +56,8 @@
       storeCash: [],
       freelanceWork: [],
       customUsers: {},
+      stEnquiries: [], stQuotes: [], stProjects: [], stBookings: [], stPayments: [], stRates: [], stWorkLogs: [], stArtistPayouts: [],
+      stSettings: {},
       savedQuotes: [],
       prebuiltSets: [],
       masterItems: [],
@@ -96,6 +114,9 @@
 
       const isDue = forceCheck || (lastCleanedCycle !== cycleKey);
       if (!isDue) return;
+      // FIX v5.0: deleting catalog entries automatically is an admin decision. Previously every
+      // device ran it, even at the login screen.
+      if (typeof isAdminUser === "function" && !isAdminUser()) return;
 
       const { duplicateGroups, staleIds } = analyzePrebuiltSetsHealth();
       const toRemove = new Set();
@@ -190,7 +211,14 @@
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // FIX v5.0: safe way to pass text into an inline onclick="fn(...)". escapeHtml alone let an
+    // apostrophe (e.g. "D'Souza") break the handler.
+    function jsArg(value) {
+      return escapeHtml(JSON.stringify(String(value ?? "")));
     }
 
     function formatINR(num) {
@@ -315,10 +343,10 @@
       if (!tag) return;
       if (state.editingQuoteBaseCode) {
         tag.textContent = `(Revision Mode: ${state.editingQuoteBaseCode})`;
-        tag.className = "text-amber-300 text-[10px] font-bold";
+        tag.className = "text-amber-300 text-[11.5px] font-bold";
       } else {
         const sb = (typeof getStaffQuoteSeriesBase === "function") ? getStaffQuoteSeriesBase() : 3000; tag.textContent = `(Series ${sb + 1}–${sb + 999})`; // V43_QUOTE_SERIES_BADGE
-        tag.className = "text-emerald-400 text-[10px]";
+        tag.className = "text-emerald-400 text-[11.5px]";
       }
     }
 
@@ -341,8 +369,8 @@
 
     function switchWorkspaceTab(tabName) {
       if (tabName === "admin" && !isAdminUser()) {
-        showToast("Admin Dashboard is restricted to Ashwin only.", "amber");
-        tabName = "enquiries";
+        showToast("The admin dashboard is only available to admins.", "amber");
+        tabName = "today";
       }
       state.activeTab = tabName;
       document.querySelectorAll(".workspace-panel").forEach(panel => {
@@ -360,17 +388,16 @@
         }
       }
 
-      document.querySelectorAll(".workspace-tab-btn").forEach(btn => {
-        btn.className = "workspace-tab-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-300 hover:text-white shrink-0";
-      });
+      // v5: the sidebar styles itself from aria-current, so only that is toggled here.
+      document.querySelectorAll(".workspace-tab-btn").forEach(btn => btn.removeAttribute("aria-current"));
       const activeBtn = document.getElementById(`tabBtn_${tabName}`);
       if (typeof updateMobileBottomNavActive === "function") updateMobileBottomNavActive(tabName);
       if (typeof closeMobileMoreSheet === "function") closeMobileMoreSheet();
-      if (activeBtn) {
-        activeBtn.className = "workspace-tab-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-600 text-white shadow shrink-0";
-        activeBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-      }
+      if (activeBtn) activeBtn.setAttribute("aria-current", "page");
+      if (typeof mfOnTabChanged === "function") mfOnTabChanged(tabName);
+      try { window.scrollTo({ top: 0, behavior: "instant" }); } catch { window.scrollTo(0, 0); }
 
+      if (tabName === "today" && typeof mfRenderToday === "function") mfRenderToday();
       if (tabName === "admin") renderAdminDashboard();
       if (tabName === "enquiries") renderEnquiriesList();
       if (tabName === "quotations") renderQuotationsWorkspace();
@@ -381,8 +408,6 @@
       if (tabName === "generator" && typeof enforceActiveUserQuoteSeriesOnInput === "function") {
         enforceActiveUserQuoteSeriesOnInput();
       }
-      // V43_TAB_SWITCH_HOOKS
-      if (tabName === "generator" && typeof enforceActiveUserQuoteSeriesOnInput === "function") enforceActiveUserQuoteSeriesOnInput();
       // V46_TAB_HOOKS
       if (tabName === "reports") {
         if (typeof syncPettyCashRoleUI === "function") syncPettyCashRoleUI();
@@ -414,7 +439,7 @@
       if (!id) return;
       const set = new Set((state.deletedIds || []).map(String));
       set.add(String(id));
-      state.deletedIds = Array.from(set).slice(-500);
+      state.deletedIds = Array.from(set).slice(-5000);
       localStorage.setItem(DB_KEYS.DELETED, JSON.stringify(state.deletedIds));
     }
 
@@ -432,10 +457,21 @@
         state.freelanceWork = JSON.parse(localStorage.getItem(DB_KEYS.FREELANCE) || "[]");
         state.customUsers = JSON.parse(localStorage.getItem(DB_KEYS.USERS) || "{}");
         state.deletedIds = JSON.parse(localStorage.getItem(DB_KEYS.DELETED) || "[]");
+        Object.entries(STUDIO_COLLECTIONS).forEach(([k, lsKey]) => {
+          try { state[k] = JSON.parse(localStorage.getItem(lsKey) || "[]"); } catch { state[k] = []; }
+        });
+        try { state.stSettings = JSON.parse(localStorage.getItem(STUDIO_SETTINGS_KEY) || "{}"); } catch { state.stSettings = {}; }
+        state.pendingCloudPush = localStorage.getItem(DB_KEYS.PENDING_PUSH) === "1";
 
         state.masterItems.forEach(m => {
           if (m && !m.normKey) m.normKey = buildTokenFingerprint(m.name);
         });
+
+        if (typeof migrateLegacyPasswords === "function" && migrateLegacyPasswords()) {
+          state.pendingCloudPush = true;
+          localStorage.setItem(DB_KEYS.USERS, JSON.stringify(state.customUsers));
+          localStorage.setItem(DB_KEYS.PENDING_PUSH, "1");
+        }
 
         const savedCloudUrl = localStorage.getItem(DB_KEYS.CLOUD_URL);
         if (savedCloudUrl !== null) state.cloudSyncUrl = savedCloudUrl;
@@ -471,20 +507,82 @@
       localStorage.setItem(DB_KEYS.FREELANCE, JSON.stringify(state.freelanceWork));
       localStorage.setItem(DB_KEYS.USERS, JSON.stringify(state.customUsers));
       localStorage.setItem(DB_KEYS.DELETED, JSON.stringify(state.deletedIds));
+      Object.entries(STUDIO_COLLECTIONS).forEach(([k, lsKey]) => localStorage.setItem(lsKey, JSON.stringify(state[k] || [])));
+      localStorage.setItem(STUDIO_SETTINGS_KEY, JSON.stringify(state.stSettings || {}));
     }
 
     function persistDatabaseToStorage() {
       saveLocalOnly();
-      if (state.cloudSyncUrl) {
-        clearTimeout(state.cloudPushTimer);
-        state.cloudPushTimer = setTimeout(() => {
-          pushMergedToCloud();
-        }, 1200);
+      // FIX v5.0: remember that this device has unsent changes. Before, a save made while a
+      // background pull was running was silently dropped and never reached the cloud.
+      state.pendingCloudPush = true;
+      state.localEditSeq = (state.localEditSeq || 0) + 1;
+      try { localStorage.setItem(DB_KEYS.PENDING_PUSH, "1"); } catch {}
+      if (typeof mfUpdateSyncPill === "function") mfUpdateSyncPill();
+      scheduleCloudPush(1200);
+    }
+
+    function scheduleCloudPush(delayMs = 1200) {
+      if (!state.cloudSyncUrl) return;
+      clearTimeout(state.cloudPushTimer);
+      state.cloudPushTimer = setTimeout(() => {
+        if (state.isSyncing) {
+          scheduleCloudPush(1500); // a pull is running; try again right after it
+          return;
+        }
+        pushMergedToCloud();
+      }, delayMs);
+    }
+
+    // True when this device holds a record the cloud copy lacks, or a newer version of one.
+    function localHasChangesMissingFromRemote(remoteData) {
+      if (!remoteData || typeof remoteData !== "object") return true;
+      const keys = ["enquiries", "serviceTickets", "buildOrders", "staffReports", "pettyCash", "storeCash", "freelanceWork", "savedQuotes", "prebuiltSets", "masterItems", ...Object.keys(STUDIO_COLLECTIONS)];
+      if (Number(state.stSettings?.updatedAt || 0) > Number(remoteData.stSettings?.updatedAt || 0)) return true;
+      for (const k of keys) {
+        const remoteArr = Array.isArray(remoteData[k]) ? remoteData[k] : (remoteData[k] && typeof remoteData[k] === "object" ? Object.values(remoteData[k]) : []);
+        const rMap = new Map(remoteArr.filter(Boolean).map(x => [String(x.id), Number(x.updatedAt || 0)]));
+        for (const item of (state[k] || [])) {
+          if (!item || !item.id) continue;
+          const rTs = rMap.get(String(item.id));
+          if (rTs === undefined || Number(item.updatedAt || 0) > rTs) return true;
+        }
       }
+      // FIX v5.3: deletions and merges. If the cloud still holds a record this PC deleted or merged
+      // away (another PC overwrote the cloud at the same moment), push again so it is removed.
+      const delSet = new Set((state.deletedIds || []).map(String));
+      if (delSet.size) {
+        for (const k of keys) {
+          const remoteArr = Array.isArray(remoteData[k]) ? remoteData[k] : (remoteData[k] && typeof remoteData[k] === "object" ? Object.values(remoteData[k]) : []);
+          for (const x of remoteArr) {
+            if (!x || !x.id) continue;
+            if (delSet.has(String(x.id))) return true;
+            if (k === "masterItems" && x.normKey && delSet.has(String(x.normKey))) return true;
+          }
+        }
+        const rDel = new Set((remoteData.deletedIds || []).map(String));
+        for (const id of (state.deletedIds || []).slice(-300)) { if (!rDel.has(String(id))) return true; }
+      }
+      const rUsers = remoteData.customUsers || {};
+      for (const [u, obj] of Object.entries(state.customUsers || {})) {
+        if (!rUsers[u] || Number(obj?.updatedAt || 0) > Number(rUsers[u]?.updatedAt || 0)) return true;
+      }
+      return false;
+    }
+
+    // FIX v5.0: record IDs are placed inside onclick handlers. A record pushed to the shared
+    // database with a crafted ID could run code on every staff device, so only plain IDs are accepted.
+    const MF_SAFE_ID_RE = /^[A-Za-z0-9_\-.:]{1,80}$/;
+    function mfIsSafeId(id) { return MF_SAFE_ID_RE.test(String(id ?? "")); }
+    function mfAsArray(v) {
+      if (Array.isArray(v)) return v;
+      if (v && typeof v === "object") return Object.values(v); // Firebase can return arrays as objects
+      return [];
     }
 
     function mergeByIdAndTimestamp(localArr, remoteArr, delSet) {
       const map = new Map();
+      remoteArr = mfAsArray(remoteArr).filter(it => it && mfIsSafeId(it.id));
       (localArr || []).forEach(item => {
         if (item && item.id && !delSet.has(String(item.id))) {
           map.set(String(item.id), item);
@@ -502,6 +600,7 @@
 
     function mergeMasterCollections(localArr, remoteArr, delSet) {
       const map = new Map();
+      remoteArr = mfAsArray(remoteArr).filter(it => it && mfIsSafeId(it.id));
       const all = [...(localArr || []), ...(remoteArr || [])];
       all.forEach(item => {
         if (!item || !item.id || delSet.has(String(item.id))) return;
@@ -522,50 +621,69 @@
         ...(state.deletedIds || []).map(String),
         ...((remoteData.deletedIds || []).map(String))
       ]);
-      state.deletedIds = Array.from(delSet).slice(-500);
+      state.deletedIds = Array.from(delSet).slice(-5000);
 
       let changed = false;
-      if (Array.isArray(remoteData.enquiries)) {
+      if (remoteData.enquiries && typeof remoteData.enquiries === "object") {
         state.enquiries = mergeByIdAndTimestamp(state.enquiries, remoteData.enquiries, delSet);
         changed = true;
       }
-      if (Array.isArray(remoteData.serviceTickets)) {
+      if (remoteData.serviceTickets && typeof remoteData.serviceTickets === "object") {
         state.serviceTickets = mergeByIdAndTimestamp(state.serviceTickets, remoteData.serviceTickets, delSet);
         changed = true;
       }
-      if (Array.isArray(remoteData.buildOrders)) {
+      if (remoteData.buildOrders && typeof remoteData.buildOrders === "object") {
         state.buildOrders = mergeByIdAndTimestamp(state.buildOrders, remoteData.buildOrders, delSet);
         changed = true;
       }
-      if (Array.isArray(remoteData.storeCash)) { state.storeCash = mergeByIdAndTimestamp(state.storeCash, remoteData.storeCash, delSet); changed = true; }
-      if (Array.isArray(remoteData.freelanceWork)) { state.freelanceWork = mergeByIdAndTimestamp(state.freelanceWork, remoteData.freelanceWork, delSet); changed = true; }
-      if (Array.isArray(remoteData.pettyCash)) {
+      if (remoteData.storeCash && typeof remoteData.storeCash === "object") { state.storeCash = mergeByIdAndTimestamp(state.storeCash, remoteData.storeCash, delSet); changed = true; }
+      if (remoteData.freelanceWork && typeof remoteData.freelanceWork === "object") { state.freelanceWork = mergeByIdAndTimestamp(state.freelanceWork, remoteData.freelanceWork, delSet); changed = true; }
+      if (remoteData.pettyCash && typeof remoteData.pettyCash === "object") {
         state.pettyCash = mergeByIdAndTimestamp(state.pettyCash, remoteData.pettyCash, delSet);
         changed = true;
       }
-      if (Array.isArray(remoteData.staffReports)) {
+      if (remoteData.staffReports && typeof remoteData.staffReports === "object") {
         state.staffReports = mergeByIdAndTimestamp(state.staffReports, remoteData.staffReports, delSet);
         changed = true;
       }
       if (remoteData.customUsers && typeof remoteData.customUsers === "object") {
         Object.entries(remoteData.customUsers).forEach(([uname, uObj]) => {
+          if (!/^[a-z0-9_]{1,40}$/.test(uname) || !uObj || typeof uObj !== "object") return;
           const localU = state.customUsers[uname];
           if (!localU || Number(uObj.updatedAt || 0) > Number(localU.updatedAt || 0)) {
             state.customUsers[uname] = uObj;
           }
         });
         changed = true;
+        // FIX v5.0: scrub any plain-text passwords an older device uploaded
+        if (typeof migrateLegacyPasswords === "function" && migrateLegacyPasswords()) {
+          state.pendingCloudPush = true;
+          state.localEditSeq = (state.localEditSeq || 0) + 1;
+          try { localStorage.setItem(DB_KEYS.PENDING_PUSH, "1"); } catch {}
+        }
       }
-      if (Array.isArray(remoteData.savedQuotes)) {
+      if (remoteData.savedQuotes && typeof remoteData.savedQuotes === "object") {
         state.savedQuotes = mergeByIdAndTimestamp(state.savedQuotes, remoteData.savedQuotes, delSet);
         changed = true;
       }
-      if (Array.isArray(remoteData.prebuiltSets)) {
+      if (remoteData.prebuiltSets && typeof remoteData.prebuiltSets === "object") {
         state.prebuiltSets = mergeByIdAndTimestamp(state.prebuiltSets, remoteData.prebuiltSets, delSet);
         changed = true;
       }
-      if (Array.isArray(remoteData.masterItems)) {
+      if (remoteData.masterItems && typeof remoteData.masterItems === "object") {
         state.masterItems = mergeMasterCollections(state.masterItems, remoteData.masterItems, delSet);
+        changed = true;
+      }
+
+      Object.keys(STUDIO_COLLECTIONS).forEach(k => {
+        if (remoteData[k] && typeof remoteData[k] === "object") {
+          state[k] = mergeByIdAndTimestamp(state[k], remoteData[k], delSet);
+          changed = true;
+        }
+      });
+      if (remoteData.stSettings && typeof remoteData.stSettings === "object" &&
+          Number(remoteData.stSettings.updatedAt || 0) > Number(state.stSettings?.updatedAt || 0)) {
+        state.stSettings = remoteData.stSettings;
         changed = true;
       }
 
@@ -582,19 +700,14 @@
     }
 
     function setCloudSyncIndicator(statusMode, metaMsg = "") {
-      const dot = document.getElementById("syncStatusDot");
       const statusText = document.getElementById("cloudStatusText");
       const metaEl = document.getElementById("lastSyncedMeta");
       const syncNowBtn = document.getElementById("syncNowBtn");
       const stopBtn = document.getElementById("stopSyncHeaderBtn");
+      state.syncMode = statusMode;
+      if (metaMsg) state.syncMeta = metaMsg;
+      if (typeof mfUpdateSyncPill === "function") mfUpdateSyncPill();
 
-      if (dot) {
-        dot.className = statusMode === "connected"
-          ? "w-2 h-2 rounded-full bg-cyan-400"
-          : (statusMode === "syncing"
-            ? "w-2 h-2 rounded-full bg-amber-400 animate-ping"
-            : (statusMode === "error" ? "w-2 h-2 rounded-full bg-red-400" : "w-2 h-2 rounded-full bg-emerald-400"));
-      }
       if (statusText) {
         statusText.textContent = statusMode === "connected"
           ? "Live Team Sync Active ✓"
@@ -617,26 +730,37 @@
       setCloudSyncIndicator("syncing");
       try {
         if (silent && state.lastCloudUpdatedAt > 0 && state.cloudSyncUrl.endsWith(".json")) {
-          const tsUrl = state.cloudSyncUrl.replace(/\.json$/, "/updatedAt.json");
+          const tsUrl = mfAuthUrl(state.cloudSyncUrl.replace(/\.json$/, "/updatedAt.json"));
           const tsRes = await fetch(tsUrl);
           if (tsRes.ok) {
             const remoteTs = await tsRes.json();
-            if (remoteTs && Number(remoteTs) <= state.lastCloudUpdatedAt) {
+            // FIX v5.3: compare for equality, not "newer". A PC whose clock is behind (or that built
+            // its save a moment earlier) writes a smaller stamp, and "<=" made every other PC skip it.
+            if (remoteTs && Number(remoteTs) === state.lastCloudUpdatedAt) {
               setCloudSyncIndicator("connected", `Up to date • ${new Date().toLocaleTimeString()}`);
               state.isSyncing = false;
+              if (state.pendingCloudPush) scheduleCloudPush(300);
               return;
             }
           }
         }
 
-        const res = await fetch(state.cloudSyncUrl);
+        const res = await fetch(mfAuthUrl(state.cloudSyncUrl));
         if (res.ok) {
           const data = await res.json();
           if (data) applyRemoteSnapshot(data);
+          if (data && data.updatedAt) state.lastCloudUpdatedAt = Number(data.updatedAt) || state.lastCloudUpdatedAt;
           setCloudSyncIndicator("connected", `Last Synced: ${new Date().toLocaleTimeString()}`);
-          if (!silent) showToast("🔄 Synced latest team updates!", "emerald");
+          if (!silent) showToast("Synced latest team updates", "emerald");
+          // FIX v5.0: self-heal. If another device overwrote the cloud copy at the same moment we
+          // saved, our record exists only here. Detect it and push again instead of losing it.
+          if (state.pendingCloudPush || localHasChangesMissingFromRemote(data)) {
+            state.pendingCloudPush = true;
+            scheduleCloudPush(300);
+          }
         } else {
           setCloudSyncIndicator("error");
+          if (res.status === 401 || res.status === 403) mfHandleCloudAuthError();
         }
       } catch {
         setCloudSyncIndicator("error");
@@ -645,17 +769,43 @@
       }
     }
 
+    // FIX v5.3: safe save. The app writes the whole database in one go, so two PCs saving at the
+    // same moment used to overwrite each other (a merge or edit made on one PC could vanish).
+    // Now each save reads the cloud with its version tag (ETag) and writes "only if nothing
+    // changed since". If another PC wrote in between, Firebase refuses (412); we read again,
+    // merge both sets of changes and retry. Browsers that can't use the tags fall back to the
+    // old write, and the self-heal check above repairs anything lost.
     async function pushMergedToCloud() {
-      if (!state.cloudSyncUrl || state.isSyncing) return;
+      if (!state.cloudSyncUrl) return;
+      // Until a write succeeds, this PC has changes the cloud lacks (retried on the next poll).
+      state.pendingCloudPush = true;
+      try { localStorage.setItem(DB_KEYS.PENDING_PUSH, "1"); } catch {}
+      if (state.isSyncing) { scheduleCloudPush(1500); return; }
       state.isSyncing = true;
       setCloudSyncIndicator("syncing");
       try {
-        const getRes = await fetch(state.cloudSyncUrl);
-        if (getRes.ok) {
-          const remote = await getRes.json();
-          if (remote) applyRemoteSnapshot(remote);
+        for (let attempt = 0; attempt < 5; attempt++) {
+          let getRes = null, etag = null;
+          if (!state.cloudEtagUnsupported) {
+            try {
+              getRes = await fetch(mfAuthUrl(state.cloudSyncUrl), { headers: { "X-Firebase-ETag": "true" } });
+              etag = getRes.headers.get("ETag");
+              if (getRes.ok && !etag) state.cloudEtagUnsupported = true;
+            } catch { state.cloudEtagUnsupported = true; getRes = null; }
+          }
+          if (!getRes) getRes = await fetch(mfAuthUrl(state.cloudSyncUrl));
+          if (getRes.ok) {
+            const remote = await getRes.json();
+            if (remote) applyRemoteSnapshot(remote);
+          } else if (getRes.status === 401 || getRes.status === 403) {
+            mfHandleCloudAuthError();
+            setCloudSyncIndicator("error");
+            return;
+          }
+          const status = await putSnapshotToCloud(etag);
+          if (status !== 412) break;
+          // Another PC saved in between: loop, read their changes, merge, try again.
         }
-        await pushDirectSnapshotToCloud();
       } catch {
         setCloudSyncIndicator("error");
       } finally {
@@ -663,8 +813,11 @@
       }
     }
 
-    async function pushDirectSnapshotToCloud() {
-      if (!state.cloudSyncUrl) return;
+    // Kept for existing callers: every save now goes through the safe path.
+    async function pushDirectSnapshotToCloud() { return pushMergedToCloud(); }
+
+    async function putSnapshotToCloud(etag) {
+      if (!state.cloudSyncUrl) return 0;
       try {
         const nowTs = Date.now();
         const payload = {
@@ -680,18 +833,39 @@
           customUsers: state.customUsers,
           savedQuotes: state.savedQuotes,
           prebuiltSets: state.prebuiltSets,
-          masterItems: state.masterItems
+          masterItems: state.masterItems,
+          stEnquiries: state.stEnquiries, stQuotes: state.stQuotes, stProjects: state.stProjects,
+          stBookings: state.stBookings, stPayments: state.stPayments, stRates: state.stRates,
+          stWorkLogs: state.stWorkLogs, stArtistPayouts: state.stArtistPayouts,
+          stSettings: state.stSettings
         };
-        const putRes = await fetch(state.cloudSyncUrl, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        const seqAtPayload = state.localEditSeq || 0;
+        const headers = { "Content-Type": "application/json" };
+        if (etag) headers["if-match"] = etag;
+        let putRes;
+        try {
+          putRes = await fetch(mfAuthUrl(state.cloudSyncUrl), { method: "PUT", headers, body: JSON.stringify(payload) });
+        } catch (err) {
+          if (!etag) throw err;
+          // The browser refused the conditional header: stop using it and write the old way.
+          state.cloudEtagUnsupported = true;
+          putRes = await fetch(mfAuthUrl(state.cloudSyncUrl), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        }
+        if (putRes.status === 412) return 412;
         if (putRes.ok) {
           state.lastCloudUpdatedAt = nowTs;
+          // Only mark clean if nothing new was saved while this upload was in flight.
+          if ((state.localEditSeq || 0) === seqAtPayload) {
+            state.pendingCloudPush = false;
+            try { localStorage.removeItem(DB_KEYS.PENDING_PUSH); } catch {}
+          } else {
+            scheduleCloudPush(800);
+          }
+          state.lastCloudPushOkAt = Date.now();
           setCloudSyncIndicator("connected", `Last Synced: ${new Date().toLocaleTimeString()}`);
         } else {
           setCloudSyncIndicator("error");
+          if (putRes.status === 401 || putRes.status === 403) mfHandleCloudAuthError();
         }
       } catch {
         setCloudSyncIndicator("error");
@@ -737,6 +911,9 @@
       state.serviceTickets = [];
       state.buildOrders = [];
       state.staffReports = [];
+      state.pettyCash = [];
+      state.storeCash = [];
+      state.freelanceWork = [];
       state.savedQuotes = [];
       state.prebuiltSets = [];
       state.masterItems = [];
@@ -773,10 +950,14 @@
         const overdueAlerts = state.enquiries.filter(e => e.status !== "Closed" && e.status !== "Won / Billed" && e.nextFollowUp && e.nextFollowUp < todayIso).length;
         const adminBadge = document.getElementById("navAdminAlertsCount");
         if (adminBadge) adminBadge.textContent = overdueAlerts;
+        const adminSide = document.getElementById("navAdminSideCount");
+        if (adminSide) { adminSide.textContent = overdueAlerts; adminSide.classList.toggle("hidden", !overdueAlerts); }
       }
 
-      const tab = state.activeTab || "enquiries";
-      if (tab === "admin") renderAdminDashboard();
+      const tab = state.activeTab || "today";
+      if (typeof mfUpdateTodayBadge === "function") mfUpdateTodayBadge();
+      if (tab === "today" && typeof mfRenderToday === "function") mfRenderToday();
+      else if (tab === "admin") renderAdminDashboard();
       else if (tab === "enquiries") renderEnquiriesList();
       else if (tab === "quotations") renderQuotationsWorkspace();
       else if (tab === "prebuilts") renderPrebuiltSets();
@@ -789,12 +970,11 @@
     }
 
     function updateMobileBottomNavActive(tabName) {
-      const primaryTabs = new Set(["enquiries", "generator", "service", "reports"]);
-      const activeKey = primaryTabs.has(tabName) ? tabName : "more";
+      const primaryTabs = new Set(["today", "enquiries", "generator", "service", "st_today", "st_enquiries", "st_quotes", "st_projects", "st_mywork", "st_worklog", "st_artistpay"]);
+      const activeKey = primaryTabs.has(tabName) ? tabName : (String(tabName).startsWith("st_") ? "st_more" : "more");
       document.querySelectorAll(".mob-nav-btn").forEach(btn => {
-        const isAct = btn.id === "mobTabBtn_" + activeKey;
-        btn.className = "mob-nav-btn relative flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer transition " +
-          (isAct ? "text-emerald-300 font-bold bg-emerald-500/10" : "text-slate-400 font-semibold");
+        if (btn.id === "mobTabBtn_" + activeKey) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
       });
     }
     function updateMobileBottomNavBadges() {
