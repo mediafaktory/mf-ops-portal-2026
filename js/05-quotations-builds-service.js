@@ -96,7 +96,7 @@
 
       if (groups.length === 0) {
         container.innerHTML = `
-          <div class="bg-[#1e293b] border border-dashed border-[#334155] rounded-2xl p-10 text-center">
+          <div class="bg-surface border border-dashed border-line rounded-2xl p-10 text-center">
             <p class="text-sm font-semibold text-slate-300 mb-1">No saved quotations match your search.</p>
             <p class="text-xs text-slate-400">Build a quote in <strong class="text-emerald-300">2. Quote Generator</strong> and click <strong class="text-emerald-300">Copy for WhatsApp</strong> or <strong class="text-cyan-300">PDF Quote</strong> to save it automatically.</p>
           </div>
@@ -115,28 +115,28 @@
         let followUpBadgeHtml = "";
         let quickFollowUpActionsHtml = "";
         if (linkedEnq) {
-          const isClosed = linkedEnq.status === "Closed" || linkedEnq.status === "Won / Billed";
+          const isClosed = linkedEnq.status === "Closed" || linkedEnq.status === "Won / Billed" || linkedEnq.status === "Lost";
           const isOverdue = !isClosed && linkedEnq.nextFollowUp && linkedEnq.nextFollowUp < todayIso;
           const isDueToday = !isClosed && linkedEnq.nextFollowUp && linkedEnq.nextFollowUp === todayIso;
 
           if (linkedEnq.status === "Won / Billed") {
-            followUpBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ WON / BILLED</span>`;
+            followUpBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[11.5px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ WON / BILLED</span>`;
           } else if (linkedEnq.status === "Closed") {
-            followUpBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700">Closed</span>`;
+            followUpBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[11.5px] font-bold bg-slate-800 text-slate-400 border border-slate-700">Closed</span>`;
           } else if (isOverdue) {
-            followUpBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-red-500/20 text-red-300 border border-red-500/45 animate-pulse">🔴 OVERDUE: ${escapeHtml(formatSheetDate(linkedEnq.nextFollowUp))}</span>`;
+            followUpBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[11.5px] font-mono font-bold bg-red-500/20 text-red-300 border border-red-500/45 animate-pulse">🔴 OVERDUE: ${escapeHtml(formatSheetDate(linkedEnq.nextFollowUp))}</span>`;
           } else if (isDueToday) {
-            followUpBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/45">🟡 DUE TODAY: ${escapeHtml(formatSheetDate(linkedEnq.nextFollowUp))}</span>`;
+            followUpBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[11.5px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/45">🟡 DUE TODAY: ${escapeHtml(formatSheetDate(linkedEnq.nextFollowUp))}</span>`;
           } else if (linkedEnq.nextFollowUp) {
-            followUpBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-cyan-950/60 text-cyan-200 border border-cyan-500/35">📅 Follow-Up: ${escapeHtml(formatSheetDate(linkedEnq.nextFollowUp))}</span>`;
+            followUpBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[11.5px] font-mono font-bold bg-cyan-950/60 text-cyan-200 border border-cyan-500/35">📅 Follow-Up: ${escapeHtml(formatSheetDate(linkedEnq.nextFollowUp))}</span>`;
           }
 
           if (!isClosed) {
             quickFollowUpActionsHtml = `
-              <button type="button" onclick="bumpQuoteEnquiryFollowUp('${linkedEnq.id}', 1)" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-[#0f172a] hover:bg-slate-800 text-amber-300 border border-[#334155] cursor-pointer" title="Reschedule follow-up to tomorrow">
+              <button type="button" onclick="bumpQuoteEnquiryFollowUp('${linkedEnq.id}', 1)" class="px-2 py-1 rounded-lg text-[11.5px] font-semibold bg-inset hover:bg-slate-800 text-amber-300 border border-line cursor-pointer" title="Reschedule follow-up to tomorrow">
                 📅 +1d
               </button>
-              <button type="button" onclick="quickUpdateEnquiryStatus('${linkedEnq.id}', 'Won / Billed')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 cursor-pointer" title="Mark Enquiry Won / Billed">
+              <button type="button" onclick="quickUpdateEnquiryStatus('${linkedEnq.id}', 'Won / Billed')" class="px-2 py-1 rounded-lg text-[11.5px] font-bold bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 cursor-pointer" title="Mark Enquiry Won / Billed">
                 ✅ Won
               </button>
             `;
@@ -151,21 +151,21 @@
           const specSnippet = [cpu, gpu].filter(Boolean).join(" • ") || `${(v.components || []).length} components`;
 
           const delBtn = hasPermission("canDeleteQuotes")
-            ? `<button type="button" onclick="deleteSavedQuote('${v.id}')" class="p-1.5 rounded-lg bg-[#1e293b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] transition cursor-pointer" title="Delete Version">✕</button>`
+            ? `<button type="button" onclick="deleteSavedQuote('${v.id}')" class="p-1.5 rounded-lg bg-surface hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-line transition cursor-pointer" title="Delete Version">✕</button>`
             : "";
 
           return `
-            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl ${isLatest ? 'bg-[#0f172a] border border-emerald-500/35' : 'bg-[#0f172a]/60 border border-[#334155]/70'}">
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl ${isLatest ? 'bg-inset border border-emerald-500/35' : 'bg-inset/60 border border-line/70'}">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="px-2 py-0.5 rounded-md font-mono text-xs font-extrabold ${revNum > 0 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">
                     ${escapeHtml(v.refCode)}
                   </span>
-                  ${revNum > 0 ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-500/30">REV ${revNum}</span>` : `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-800 text-slate-300">ORIGINAL</span>`}
-                  ${isLatest && revCount > 1 ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300">LATEST</span>` : ""}
+                  ${revNum > 0 ? `<span class="px-1.5 py-0.2 rounded text-[11.5px] font-bold bg-amber-950 text-amber-300 border border-amber-500/30">REV ${revNum}</span>` : `<span class="px-1.5 py-0.2 rounded text-[11.5px] font-bold bg-slate-800 text-slate-300">ORIGINAL</span>`}
+                  ${isLatest && revCount > 1 ? `<span class="px-1.5 py-0.2 rounded text-[11.5px] font-bold bg-cyan-500/20 text-cyan-300">LATEST</span>` : ""}
                   <span class="text-xs font-bold text-white truncate">${escapeHtml(v.title)}</span>
                 </div>
-                <div class="text-[11px] text-slate-400 mt-1 truncate">
+                <div class="text-[12.5px] text-slate-400 mt-1 truncate">
                   <span class="text-emerald-300 font-mono font-extrabold">₹${formatINR(v.totalFinal)}/-</span>
                   • ${escapeHtml(specSnippet)}
                   • ${v.createdBy ? 'By ' + escapeHtml(v.createdBy) + ' • ' : ''}${escapeHtml(v.savedAt || v.quoteDate)}
@@ -174,7 +174,7 @@
 
               <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                 <button type="button" onclick="openQuotationViewModal('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/45 transition cursor-pointer" title="Inspect all component specs &amp; prices">👁️ View</button>
-                <button type="button" onclick="loadSavedQuoteForRevision('${v.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer" title="Open in Quote Generator to edit and save as next REV">
+                <button type="button" onclick="loadSavedQuoteForRevision('${v.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-500 text-onbrand transition cursor-pointer" title="Open in Quote Generator to edit and save as next REV">
                   ✏️ Edit / Revise
                 </button>
                 <button type="button" onclick="copySavedQuoteWhatsApp('${v.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 transition cursor-pointer" title="Copy WhatsApp Quote directly">
@@ -190,19 +190,19 @@
         }).join("");
 
         return `
-          <div class="perf-card bg-[#1e293b] border border-[#334155] hover:border-slate-500 rounded-2xl p-4 shadow-xl transition">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#334155]">
+          <div class="perf-card bg-surface border border-line hover:border-slate-500 rounded-2xl p-4 shadow-xl transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-line">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm sm:text-base font-extrabold text-white">${escapeHtml(latest.customerName || "Walk-In / Unnamed Customer")}</span>
-                ${latest.customerPhone ? `<span class="text-xs font-mono text-emerald-300 bg-[#0f172a] px-2 py-0.5 rounded-md border border-[#334155]">${escapeHtml(latest.customerPhone)}</span>` : ""}
-                ${latest.createdBy ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0f172a] text-cyan-300 border border-[#334155]">👤 By ${escapeHtml(latest.createdBy)}</span>` : ""}
-                <span class="text-[11px] text-slate-400">• ${escapeHtml(latest.branch || "Calicut")}</span>
-                ${revCount > 1 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/35">${revCount} Versions</span>` : ""}
+                ${latest.customerPhone ? `<button type="button" onclick="copyCustomerPhoneNumber(${jsArg(latest.customerPhone)})" title="Click to copy customer phone number" class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-300 bg-inset hover:bg-emerald-950/60 px-2.5 py-0.5 rounded-md border border-line hover:border-emerald-500/50 cursor-pointer transition"><svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg><span>${escapeHtml(latest.customerPhone)}</span></button>` : ""}
+                ${latest.createdBy ? `<span class="px-2 py-0.5 rounded-md text-[11.5px] font-bold bg-inset text-cyan-300 border border-line">👤 By ${escapeHtml(latest.createdBy)}</span>` : ""}
+                <span class="text-[12.5px] text-slate-400">• ${escapeHtml(latest.branch || "Calicut")}</span>
+                ${revCount > 1 ? `<span class="px-2 py-0.5 rounded-full text-[11.5px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/35">${revCount} Versions</span>` : ""}
                 ${followUpBadgeHtml}
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 ${quickFollowUpActionsHtml}
-                <button type="button" onclick="cloneCustomerAsSeparateNewQuote('${latest.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0f172a] hover:bg-slate-800 text-cyan-300 border border-[#334155] cursor-pointer" title="Create a separate new base quote number for this customer">
+                <button type="button" onclick="cloneCustomerAsSeparateNewQuote('${latest.id}')" class="px-2.5 py-1 rounded-lg text-[12.5px] font-semibold bg-inset hover:bg-slate-800 text-cyan-300 border border-line cursor-pointer" title="Create a separate new base quote number for this customer">
                   + New Separate Quote
                 </button>
               </div>
@@ -215,7 +215,7 @@
       }).join("");
 
       const moreHtml = groups.length > limit
-        ? `<button type="button" onclick="showMoreListItems('quotations', 30)" class="w-full py-2.5 rounded-xl text-xs font-bold bg-[#1e293b] hover:bg-slate-800 text-emerald-300 border border-[#334155] cursor-pointer">Show More Quotations (${groups.length - limit} remaining)</button>`
+        ? `<button type="button" onclick="showMoreListItems('quotations', 30)" class="w-full py-2.5 rounded-xl text-xs font-bold bg-surface hover:bg-slate-800 text-emerald-300 border border-line cursor-pointer">Show More Quotations (${groups.length - limit} remaining)</button>`
         : "";
 
       container.innerHTML = cardsHtml + moreHtml;
@@ -272,29 +272,29 @@
       ].filter(Boolean).join(" • ");
       document.getElementById("qvBodyContainer").innerHTML = `
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5"><div class="text-[10px] text-slate-400 uppercase font-semibold">Base Cost (Staff)</div><div class="text-sm font-mono font-bold text-slate-200 mt-0.5">₹${formatINR(totalBase)}</div></div>
-          <div class="bg-[#0f172a] border border-amber-500/35 rounded-xl p-2.5"><div class="text-[10px] text-amber-400 uppercase font-semibold">Est. Net Profit</div><div class="text-sm font-mono font-bold text-amber-300 mt-0.5">₹${formatINR(netProfit)}</div></div>
-          <div class="bg-[#0f172a] border border-sky-500/35 rounded-xl p-2.5"><div class="text-[10px] text-sky-400 uppercase font-semibold">18% GST Component</div><div class="text-sm font-mono font-bold text-sky-300 mt-0.5">₹${formatINR(gstAmt)}</div></div>
-          <div class="bg-emerald-950/50 border border-emerald-500/45 rounded-xl p-2.5"><div class="text-[10px] text-emerald-300 uppercase font-semibold">Customer Grand Total</div><div class="text-sm sm:text-base font-mono font-extrabold text-emerald-300 mt-0.5">₹${formatINR(q.totalFinal || totalFinal)}/-</div></div>
+          <div class="bg-inset border border-line rounded-xl p-2.5"><div class="text-[11.5px] text-slate-400 uppercase font-semibold">Base Cost (Staff)</div><div class="text-sm font-mono font-bold text-slate-200 mt-0.5">₹${formatINR(totalBase)}</div></div>
+          <div class="bg-inset border border-amber-500/35 rounded-xl p-2.5"><div class="text-[11.5px] text-amber-400 uppercase font-semibold">Est. Net Profit</div><div class="text-sm font-mono font-bold text-amber-300 mt-0.5">₹${formatINR(netProfit)}</div></div>
+          <div class="bg-inset border border-sky-500/35 rounded-xl p-2.5"><div class="text-[11.5px] text-sky-400 uppercase font-semibold">18% GST Component</div><div class="text-sm font-mono font-bold text-sky-300 mt-0.5">₹${formatINR(gstAmt)}</div></div>
+          <div class="bg-emerald-950/50 border border-emerald-500/45 rounded-xl p-2.5"><div class="text-[11.5px] text-emerald-300 uppercase font-semibold">Customer Grand Total</div><div class="text-sm sm:text-base font-mono font-extrabold text-emerald-300 mt-0.5">₹${formatINR(q.totalFinal || totalFinal)}/-</div></div>
         </div>
-        <div class="bg-[#0f172a] border border-[#334155] rounded-xl overflow-hidden">
-          <div class="px-3 py-2 bg-slate-900/80 border-b border-[#334155] flex items-center justify-between text-[11px] text-slate-300">
+        <div class="bg-inset border border-line rounded-xl overflow-hidden">
+          <div class="px-3 py-2 bg-slate-900/80 border-b border-line flex items-center justify-between text-[12.5px] text-slate-300">
             <span class="font-bold uppercase tracking-wider">Component Breakdown (${(q.components || []).length} Items)</span>
             <span>Markup: <strong class="text-amber-300">${margin}%</strong> • Item Prices: <strong>${showPrices ? "Shown" : "Hidden (Total Only)"}</strong></span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
-              <thead><tr class="border-b border-[#334155] text-[10px] font-bold uppercase text-slate-400 bg-[#1e293b]/60"><th class="py-2 px-2.5 text-center w-8">#</th><th class="py-2 px-2.5">Category</th><th class="py-2 px-2.5">Component Specification</th><th class="py-2 px-2.5 text-center">Warranty</th><th class="py-2 px-2.5 text-center">Qty</th><th class="py-2 px-2.5 text-right">Unit Rate</th><th class="py-2 px-2.5 text-right">Total</th></tr></thead>
-              <tbody class="divide-y divide-[#334155]/70">${rowsHtml}</tbody>
+              <thead><tr class="border-b border-line text-[11.5px] font-bold uppercase text-slate-400 bg-surface/60"><th class="py-2 px-2.5 text-center w-8">#</th><th class="py-2 px-2.5">Category</th><th class="py-2 px-2.5">Component Specification</th><th class="py-2 px-2.5 text-center">Warranty</th><th class="py-2 px-2.5 text-center">Qty</th><th class="py-2 px-2.5 text-right">Unit Rate</th><th class="py-2 px-2.5 text-right">Total</th></tr></thead>
+              <tbody class="divide-y divide-line/70">${rowsHtml}</tbody>
             </table>
           </div>
         </div>`;
       document.getElementById("qvFooterActions").innerHTML = `
-        <button type="button" onclick="closeModal('quotationViewModal')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1e293b] hover:bg-slate-700 text-slate-300 border border-[#334155] cursor-pointer">Close</button>
+        <button type="button" onclick="closeModal('quotationViewModal')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface hover:bg-slate-700 text-slate-300 border border-line cursor-pointer">Close</button>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="copySavedQuoteWhatsApp('${q.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">📲 Copy WhatsApp</button>
           <button type="button" onclick="closeModal('quotationViewModal'); createBuildOrderFromSavedId('${q.id}');" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-500/45 cursor-pointer">🛠️ Send to Build &amp; QC</button>
-          <button type="button" onclick="closeModal('quotationViewModal'); loadSavedQuoteForRevision('${q.id}');" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer">✏️ Edit / Revise</button>
+          <button type="button" onclick="closeModal('quotationViewModal'); loadSavedQuoteForRevision('${q.id}');" class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-500 text-onbrand shadow cursor-pointer">✏️ Edit / Revise</button>
         </div>`;
       openModal("quotationViewModal");
     }
@@ -576,7 +576,7 @@
 
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="bg-[#1e293b] border border-dashed border-[#334155] rounded-2xl p-10 text-center">
+          <div class="bg-surface border border-dashed border-line rounded-2xl p-10 text-center">
             <p class="text-sm font-semibold text-slate-300 mb-1">No Custom PC Build Orders match this filter.</p>
             <p class="text-xs text-slate-400">Open <strong class="text-sky-300">2. Quote Generator</strong> or <strong class="text-emerald-300">3. Quotations</strong> and click <strong class="text-sky-300">🛠️ Build &amp; QC</strong> when a customer confirms their PC build.</p>
           </div>
@@ -602,13 +602,13 @@
           const pColor = p.status === "Not Ordered / Out of Stock" ? "text-rose-300 border-rose-500/50" : (p.status === "Ordered from Distributor" ? "text-amber-300 border-amber-500/40" : (p.status === "Arrived at Counter" ? "text-cyan-300 border-cyan-500/40" : "text-emerald-300 border-emerald-500/35"));
 
           return `
-            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-[#334155]/60 last:border-none text-[11px]">
+            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-line/60 last:border-none text-[12.5px]">
               <div class="min-w-0 truncate">
                 <span class="text-slate-400 font-semibold">${escapeHtml(p.category)}:</span>
                 <span class="text-slate-100">${(p.qty || 1) > 1 ? p.qty + "x " : ""}${escapeHtml(p.name)}</span>
               </div>
               <select onchange="updateBuildOrderPartStatus('${b.id}', '${p.id}', this.value)"
-                class="bg-[#1e293b] border ${pColor} rounded-lg px-2 py-1 text-[10px] font-bold outline-none shrink-0 cursor-pointer">
+                class="bg-surface border ${pColor} rounded-lg px-2 py-1 text-[11.5px] font-bold outline-none shrink-0 cursor-pointer">
                 <option value="In Stock" ${p.status === "In Stock" ? "selected" : ""}>✅ In Stock</option>
                 <option value="Not Ordered / Out of Stock" ${p.status === "Not Ordered / Out of Stock" ? "selected" : ""}>🔴 Not Ordered / Out of Stock</option>
                 <option value="Ordered from Distributor" ${p.status === "Ordered from Distributor" ? "selected" : ""}>📦 Ordered from Distributor</option>
@@ -621,7 +621,7 @@
         const qcChecksHtml = QC_CHECKLIST_ITEMS.map(item => {
           const isChecked = Boolean(qc[item.key]);
           return `
-            <label class="flex items-center gap-2.5 p-2 rounded-xl bg-[#0f172a] border ${isChecked ? 'border-emerald-500/45 bg-emerald-950/25' : 'border-[#334155]'} cursor-pointer hover:border-slate-500 transition">
+            <label class="flex items-center gap-2.5 p-2 rounded-xl bg-inset border ${isChecked ? 'border-emerald-500/45 bg-emerald-950/25' : 'border-line'} cursor-pointer hover:border-slate-500 transition">
               <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleBuildQcItem('${b.id}', '${item.key}', this.checked)"
                 class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
               <span class="text-xs font-medium ${isChecked ? 'text-emerald-200 line-through decoration-emerald-500/50' : 'text-slate-200'}">${escapeHtml(item.label)}</span>
@@ -630,22 +630,22 @@
         }).join("");
 
         const deleteBtn = hasPermission("canDeleteEnquiriesService")
-          ? `<button type="button" onclick="deleteBuildOrder('${b.id}')" class="p-1.5 rounded-lg bg-[#0f172a] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer" title="Delete Build Order">✕</button>`
+          ? `<button type="button" onclick="deleteBuildOrder('${b.id}')" class="p-1.5 rounded-lg bg-inset hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-line cursor-pointer" title="Delete Build Order">✕</button>`
           : "";
 
         return `
-          <div class="bg-[#1e293b] border border-[#334155] hover:border-sky-500/45 rounded-2xl p-4 sm:p-5 shadow-xl transition">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#334155]">
+          <div class="bg-surface border border-line hover:border-sky-500/45 rounded-2xl p-4 sm:p-5 shadow-xl transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-line">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 font-mono text-xs font-extrabold border border-sky-500/40">${escapeHtml(b.refCode)}</span>
                 <h3 class="text-sm sm:text-base font-bold text-white">${escapeHtml(b.title)}</h3>
                 <span class="text-xs text-slate-300">• <strong>${escapeHtml(b.customerName)}</strong> ${b.customerPhone ? `(${escapeHtml(b.customerPhone)})` : ""}</span>
-                <span class="text-[11px] text-slate-400">• ${escapeHtml(b.branch)} • ₹${formatINR(b.totalFinal)}/-</span>
+                <span class="text-[12.5px] text-slate-400">• ${escapeHtml(b.branch)} • ₹${formatINR(b.totalFinal)}/-</span>
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
                 <select onchange="updateBuildOrderField('${b.id}', 'assignedTech', this.value)"
-                  class="bg-[#0f172a] border border-sky-500/40 rounded-lg px-2.5 py-1 text-xs font-bold text-sky-200 outline-none cursor-pointer">
+                  class="bg-inset border border-sky-500/40 rounded-lg px-2.5 py-1 text-xs font-bold text-sky-200 outline-none cursor-pointer">
                   <option value="Rinoj" ${b.assignedTech === "Rinoj" ? "selected" : ""}>Tech: Rinoj (Chief Tech)</option>
                   <option value="Adith" ${b.assignedTech === "Adith" ? "selected" : ""}>Tech: Adith (In-House)</option>
                   <option value="Rijil" ${b.assignedTech === "Rijil" ? "selected" : ""}>Tech: Rijil (Visiting)</option>
@@ -664,10 +664,10 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <div class="lg:col-span-7 bg-[#0f172a] border border-[#334155] rounded-xl p-3">
+              <div class="lg:col-span-7 bg-inset border border-line rounded-xl p-3">
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">1. Parts Procurement Checklist</span>
-                  <span class="text-[11px] font-mono font-bold text-emerald-300">${readyParts} / ${parts.length} Ready</span>
+                  <span class="text-[12.5px] font-bold uppercase tracking-wider text-slate-300">1. Parts Procurement Checklist</span>
+                  <span class="text-[12.5px] font-mono font-bold text-emerald-300">${readyParts} / ${parts.length} Ready</span>
                 </div>
                 <div>
                   ${partsRowsHtml}
@@ -677,21 +677,21 @@
               <div class="lg:col-span-5 flex flex-col justify-between gap-3">
                 <div>
                   <div class="flex items-center justify-between mb-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">2. Assembly &amp; Stress-Test QC Sign-Off</span>
-                    <span class="text-[11px] font-mono font-bold text-sky-300">${doneQcCount} / ${QC_CHECKLIST_ITEMS.length} Passed</span>
+                    <span class="text-[12.5px] font-bold uppercase tracking-wider text-slate-300">2. Assembly &amp; Stress-Test QC Sign-Off</span>
+                    <span class="text-[12.5px] font-mono font-bold text-sky-300">${doneQcCount} / ${QC_CHECKLIST_ITEMS.length} Passed</span>
                   </div>
                   <div class="space-y-2">
                     ${qcChecksHtml}
                   </div>
                 </div>
 
-                <div class="pt-2.5 border-t border-[#334155] flex flex-wrap items-center gap-2">
+                <div class="pt-2.5 border-t border-line flex flex-wrap items-center gap-2">
                   <button type="button" onclick="copyBuildMilestoneWhatsApp('${b.id}', 'assembly')"
-                    class="flex-1 py-2 px-3 rounded-xl text-[11px] font-bold bg-[#0f172a] hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 transition cursor-pointer">
+                    class="flex-1 py-2 px-3 rounded-xl text-[12.5px] font-bold bg-inset hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 transition cursor-pointer">
                     📲 Copy "Parts Arrived — Assembly Started"
                   </button>
                   <button type="button" onclick="copyBuildMilestoneWhatsApp('${b.id}', 'ready')"
-                    class="flex-1 py-2 px-3 rounded-xl text-[11px] font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 transition cursor-pointer">
+                    class="flex-1 py-2 px-3 rounded-xl text-[12.5px] font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 transition cursor-pointer">
                     ✅ Copy "Stress-Tested &amp; Ready for Delivery"
                   </button>
                 </div>
@@ -1085,7 +1085,7 @@
 
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="bg-[#1e293b] border border-dashed border-[#334155] rounded-2xl p-10 text-center">
+          <div class="bg-surface border border-dashed border-line rounded-2xl p-10 text-center">
             <p class="text-sm font-semibold text-slate-300 mb-1">No Service or RMA job cards match this filter.</p>
             <p class="text-xs text-slate-400">Log a repair, on-site visit, or warranty RMA claim using the form on the left.</p>
           </div>
@@ -1108,34 +1108,34 @@
                 : "bg-amber-500/20 text-amber-300 border-amber-500/40")));
 
         const deleteBtn = hasPermission("canDeleteEnquiriesService")
-          ? `<button type="button" onclick="deleteServiceTicket('${t.id}')" class="p-1.5 rounded-lg bg-[#0f172a] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer" title="Delete Job Card">✕</button>`
+          ? `<button type="button" onclick="deleteServiceTicket('${t.id}')" class="p-1.5 rounded-lg bg-inset hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-line cursor-pointer" title="Delete Job Card">✕</button>`
           : "";
 
         return `
-          <div class="perf-card bg-[#1e293b] border border-[#334155] hover:border-purple-500/40 rounded-2xl p-4 shadow-lg transition">
+          <div class="perf-card bg-surface border border-line hover:border-purple-500/40 rounded-2xl p-4 shadow-lg transition">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 font-mono text-xs font-extrabold border border-purple-500/40">${escapeHtml(t.ticketCode)}</span>
                 <span class="text-sm font-bold text-white">${escapeHtml(t.customer || "Customer")}</span>
-                ${t.phone ? `<span class="text-xs font-mono text-emerald-300 bg-[#0f172a] px-2 py-0.5 rounded-md border border-[#334155]">${escapeHtml(t.phone)}</span>` : ""}
-                <span class="text-[11px] text-slate-400">• ${escapeHtml(t.branch)}</span>
+                ${t.phone ? `<span class="text-xs font-mono text-emerald-300 bg-inset px-2 py-0.5 rounded-md border border-line">${escapeHtml(t.phone)}</span>` : ""}
+                <span class="text-[12.5px] text-slate-400">• ${escapeHtml(t.branch)}</span>
               </div>
-              <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold border ${statusBadgeClass}">${escapeHtml(t.status)}</span>
+              <span class="px-2.5 py-0.5 rounded-md text-[11.5px] font-bold border ${statusBadgeClass}">${escapeHtml(t.status)}</span>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 mb-2.5 text-[11px]">
-              <span class="px-2 py-0.5 rounded-md bg-[#0f172a] text-white font-semibold border border-[#334155]">🖥️ ${escapeHtml(t.device)}</span>
-              ${t.serialNumber ? `<span class="px-2 py-0.5 rounded-md bg-[#0f172a] text-slate-300 font-mono border border-[#334155]">S/N: ${escapeHtml(t.serialNumber)}</span>` : ""}
+            <div class="flex flex-wrap items-center gap-1.5 mb-2.5 text-[12.5px]">
+              <span class="px-2 py-0.5 rounded-md bg-inset text-white font-semibold border border-line">🖥️ ${escapeHtml(t.device)}</span>
+              ${t.serialNumber ? `<span class="px-2 py-0.5 rounded-md bg-inset text-slate-300 font-mono border border-line">S/N: ${escapeHtml(t.serialNumber)}</span>` : ""}
               <span class="px-2 py-0.5 rounded-md ${isWarranty ? 'bg-purple-950/60 text-purple-300 border-purple-500/40' : 'bg-cyan-950/60 text-cyan-200 border-cyan-500/35'} font-bold border">
                 👤 Assigned: ${escapeHtml(t.assignedTo)} (${escapeHtml(TECH_ROLE_LABELS[t.assignedTo] || "")})
               </span>
               ${t.rmaDocket ? `<span class="px-2 py-0.5 rounded-md bg-amber-950/50 text-amber-300 font-mono border border-amber-500/35">RMA #: ${escapeHtml(t.rmaDocket)}</span>` : ""}
             </div>
 
-            <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5 text-xs space-y-1 mb-3">
+            <div class="bg-inset border border-line rounded-xl p-2.5 text-xs space-y-1 mb-3">
               <div><span class="text-slate-400 font-semibold">Issue:</span> <span class="text-slate-100">${escapeHtml(t.issue)}</span></div>
               ${t.diagnosis ? `<div><span class="text-emerald-400 font-semibold">Diagnosis / Action:</span> <span class="text-slate-200">${escapeHtml(t.diagnosis)}</span></div>` : ""}
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 mt-1 border-t border-[#334155]/70 text-[11px] text-slate-400">
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 mt-1 border-t border-line/70 text-[12.5px] text-slate-400">
                 <span>Accessories: <strong class="text-slate-200">${escapeHtml(t.accessories || "None")}</strong></span>
                 <span class="font-mono">
                   Charge: <strong class="text-white">₹${formatINR(t.chargeAmount)}</strong> |
@@ -1145,22 +1145,22 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#334155]">
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="editServiceTicket('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0f172a] hover:bg-slate-800 text-slate-200 border border-[#334155] cursor-pointer">
+                <button type="button" onclick="editServiceTicket('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold bg-inset hover:bg-slate-800 text-slate-200 border border-line cursor-pointer">
                   ✏️ Edit / Update
                 </button>
-                <button type="button" onclick="copyServiceWhatsApp('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">
+                <button type="button" onclick="copyServiceWhatsApp('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-[12.5px] font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">
                   📲 WhatsApp Update
                 </button>
-                <button type="button" onclick="printServiceJobCard('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer">
+                <button type="button" onclick="printServiceJobCard('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-[12.5px] font-bold bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer">
                   🖨️ Job Card PDF
                 </button>
-                <button type="button" onclick="convertServiceToUpgradeQuote('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 cursor-pointer">
+                <button type="button" onclick="convertServiceToUpgradeQuote('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 cursor-pointer">
                   🧾 Upgrade Quote
                 </button>
-                ${t.status !== "Ready for Pickup" && t.status !== "Delivered / Closed" ? `<button type="button" onclick="quickUpdateServiceStatus('${t.id}', 'Ready for Pickup')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">🟢 Mark Ready</button>` : ""}
-                ${t.status !== "Delivered / Closed" ? `<button type="button" onclick="quickUpdateServiceStatus('${t.id}', 'Delivered / Closed')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/35 cursor-pointer">✅ Delivered</button>` : ""}
+                ${t.status !== "Ready for Pickup" && t.status !== "Delivered / Closed" ? `<button type="button" onclick="quickUpdateServiceStatus('${t.id}', 'Ready for Pickup')" class="px-2.5 py-1.5 rounded-lg text-[12.5px] font-bold bg-brand-600 hover:bg-brand-500 text-onbrand cursor-pointer">🟢 Mark Ready</button>` : ""}
+                ${t.status !== "Delivered / Closed" ? `<button type="button" onclick="quickUpdateServiceStatus('${t.id}', 'Delivered / Closed')" class="px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/35 cursor-pointer">✅ Delivered</button>` : ""}
               </div>
               ${deleteBtn}
             </div>
@@ -1318,6 +1318,6 @@
 
     let activeEditingBuildParts = [];
     function openBuildOrderEditModal(buildId) { const b = state.buildOrders.find(x => x.id === buildId); if (!b) return; document.getElementById("beBuildId").value = b.id; document.getElementById("beRefBadge").textContent = b.refCode || "BUILD"; document.getElementById("beTitleInput").value = b.title || ""; document.getElementById("beCustomerInput").value = b.customerName || ""; document.getElementById("bePhoneInput").value = b.customerPhone || ""; document.getElementById("beBranchInput").value = b.branch || "Calicut"; document.getElementById("beTotalInput").value = Number(b.totalFinal) || 0; document.getElementById("beNotesInput").value = b.notes || ""; activeEditingBuildParts = JSON.parse(JSON.stringify(b.parts || [])); renderBuildEditPartsRows(); openModal("buildOrderEditModal"); }
-    function renderBuildEditPartsRows() { const c = document.getElementById("bePartsListContainer"); if (!c) return; const catOpts = (sel) => (typeof CATEGORIES !== "undefined" ? CATEGORIES : ["Processor","Motherboard","RAM","Storage (SSD)","Graphics Card","CPU Cooler","Power Supply","Cabinet","Monitor","Other"]).map(cat => `<option value="${escapeHtml(cat)}" ${sel === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join(""); c.innerHTML = activeEditingBuildParts.map((p, i) => `<div class="grid grid-cols-12 gap-2 items-center bg-[#0f172a] border border-[#334155] rounded-xl p-2"><select onchange="activeEditingBuildParts[${i}].category=this.value" class="col-span-6 sm:col-span-3 bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] text-slate-200">${catOpts(p.category)}</select><input type="text" value="${escapeHtml(p.name)}" oninput="activeEditingBuildParts[${i}].name=this.value" class="col-span-12 sm:col-span-4 order-first sm:order-none bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-1.5 text-[11px] text-white uppercase" /><input type="number" min="1" value="${p.qty || 1}" oninput="activeEditingBuildParts[${i}].qty=Math.max(1,parseInt(this.value)||1)" class="col-span-3 sm:col-span-1 bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[11px] text-white text-center font-mono" /><select onchange="activeEditingBuildParts[${i}].status=this.value" class="col-span-7 sm:col-span-3 bg-[#1e293b] border border-[#334155] rounded-lg px-2 py-1.5 text-[10px] font-bold text-slate-200"><option value="In Stock" ${p.status==="In Stock"?"selected":""}>✅ In Stock</option><option value="Not Ordered / Out of Stock" ${p.status==="Not Ordered / Out of Stock"?"selected":""}>🔴 Not Ordered / Out of Stock</option><option value="Ordered from Distributor" ${p.status==="Ordered from Distributor"?"selected":""}>📦 Ordered</option><option value="Arrived at Counter" ${p.status==="Arrived at Counter"?"selected":""}>🏪 Arrived</option></select><button type="button" onclick="activeEditingBuildParts.splice(${i},1);renderBuildEditPartsRows();" class="col-span-2 sm:col-span-1 p-1.5 rounded-lg bg-[#1e293b] text-slate-400 hover:text-red-400 cursor-pointer">✕</button></div>`).join(""); }
+    function renderBuildEditPartsRows() { const c = document.getElementById("bePartsListContainer"); if (!c) return; const catOpts = (sel) => (typeof CATEGORIES !== "undefined" ? CATEGORIES : ["Processor","Motherboard","RAM","Storage (SSD)","Graphics Card","CPU Cooler","Power Supply","Cabinet","Monitor","Other"]).map(cat => `<option value="${escapeHtml(cat)}" ${sel === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join(""); c.innerHTML = activeEditingBuildParts.map((p, i) => `<div class="grid grid-cols-12 gap-2 items-center bg-inset border border-line rounded-xl p-2"><select onchange="activeEditingBuildParts[${i}].category=this.value" class="col-span-6 sm:col-span-3 bg-surface border border-line rounded-lg px-2 py-1.5 text-[12.5px] text-slate-200">${catOpts(p.category)}</select><input type="text" value="${escapeHtml(p.name)}" oninput="activeEditingBuildParts[${i}].name=this.value" class="col-span-12 sm:col-span-4 order-first sm:order-none bg-surface border border-line rounded-lg px-2.5 py-1.5 text-[12.5px] text-white uppercase" /><input type="number" min="1" value="${p.qty || 1}" oninput="activeEditingBuildParts[${i}].qty=Math.max(1,parseInt(this.value)||1)" class="col-span-3 sm:col-span-1 bg-surface border border-line rounded-lg px-2 py-1.5 text-[12.5px] text-white text-center font-mono" /><select onchange="activeEditingBuildParts[${i}].status=this.value" class="col-span-7 sm:col-span-3 bg-surface border border-line rounded-lg px-2 py-1.5 text-[11.5px] font-bold text-slate-200"><option value="In Stock" ${p.status==="In Stock"?"selected":""}>✅ In Stock</option><option value="Not Ordered / Out of Stock" ${p.status==="Not Ordered / Out of Stock"?"selected":""}>🔴 Not Ordered / Out of Stock</option><option value="Ordered from Distributor" ${p.status==="Ordered from Distributor"?"selected":""}>📦 Ordered</option><option value="Arrived at Counter" ${p.status==="Arrived at Counter"?"selected":""}>🏪 Arrived</option></select><button type="button" onclick="activeEditingBuildParts.splice(${i},1);renderBuildEditPartsRows();" class="col-span-2 sm:col-span-1 p-1.5 rounded-lg bg-surface text-slate-400 hover:text-red-400 cursor-pointer">✕</button></div>`).join(""); }
     function addBuildEditPartRow() { activeEditingBuildParts.push({ id: uid(), category: "Other", name: "", qty: 1, status: "Not Ordered / Out of Stock" }); renderBuildEditPartsRows(); }
     function saveBuildOrderEdits() { const b = state.buildOrders.find(x => x.id === document.getElementById("beBuildId").value); if (!b) return; const parts = activeEditingBuildParts.map(p => ({ ...p, name: String(p.name || "").trim().toUpperCase(), qty: Math.max(1, parseInt(p.qty) || 1) })).filter(p => p.name); if (!parts.length) return; b.title = document.getElementById("beTitleInput").value.trim() || b.title; b.customerName = document.getElementById("beCustomerInput").value.trim() || b.customerName; b.customerPhone = document.getElementById("bePhoneInput").value.trim(); b.branch = document.getElementById("beBranchInput").value || b.branch; b.totalFinal = Math.max(0, Math.round(parseFloat(document.getElementById("beTotalInput").value) || 0)); b.notes = document.getElementById("beNotesInput").value.trim(); b.parts = parts; const allReady = b.parts.every(p => p.status === "In Stock" || p.status === "Arrived at Counter"); if (!allReady && b.stage === "Assembly & Stress-Test QC") b.stage = "Awaiting Parts"; else if (allReady && b.stage === "Awaiting Parts") b.stage = "Assembly & Stress-Test QC"; b.updatedAt = Date.now(); persistDatabaseToStorage(); refreshAllViews(); syncBuildOrderToGoogleSheet(b); closeModal("buildOrderEditModal"); showToast(`💾 Updated Build ${b.refCode}!`, "emerald"); }

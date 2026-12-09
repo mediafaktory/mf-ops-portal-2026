@@ -67,6 +67,7 @@
       document.getElementById("enqSourceInput").value = "Whatsapp";
       document.getElementById("enqStatusInput").value = "Open";
       document.getElementById("enqTempInput").value = "Warm";
+      if (typeof mfEnqFormSync === "function") mfEnqFormSync({});
       document.getElementById("enqFollowUpInput").value = addDaysIso(1);
       document.getElementById("enqNotesInput").value = "";
       document.getElementById("enqRepeatBadge").classList.add("hidden");
@@ -94,6 +95,12 @@
         showToast("Enter at least a Customer Name or Phone Number!", "amber");
         return;
       }
+      const lostReason = status === "Lost" ? (document.getElementById("enqLostReasonInput")?.value || "") : "";
+      const lostTo = status === "Lost" ? (document.getElementById("enqLostToInput")?.value.trim() || "") : "";
+      if (status === "Lost" && !lostReason) {
+        showToast("Choose why the enquiry was lost.", "amber");
+        return;
+      }
 
       if (owner) savePreferredOwner(owner);
       const nowTs = Date.now();
@@ -112,6 +119,9 @@
           existing.leadSource = leadSource;
           existing.status = status;
           existing.leadTemp = leadTemp;
+          existing.lostReason = lostReason;
+          existing.lostTo = lostTo;
+          if (status === "Lost" && !existing.lostOn) existing.lostOn = getTodayIsoLocal();
           existing.nextFollowUp = nextFollowUp;
           existing.notes = notes;
           existing.updatedAt = nowTs;
@@ -134,6 +144,9 @@
           city,
           leadSource,
           leadTemp,
+          lostReason,
+          lostTo,
+          lostOn: status === "Lost" ? getTodayIsoLocal() : "",
           updatedAt: nowTs,
           sheetSynced: false
         };
@@ -173,58 +186,58 @@
       ].filter(Boolean).join(" • ");
 
       const quotesHtml = quotes.length === 0
-        ? `<div class="p-4 rounded-xl bg-[#0f172a] border border-dashed border-[#334155] text-center text-slate-400">No quotations linked to this customer yet.</div>`
+        ? `<div class="p-4 rounded-xl bg-inset border border-dashed border-line text-center text-slate-400">No quotations linked to this customer yet.</div>`
         : quotes.map(q => {
-            const partsList = (q.components || []).map(c => `<div class="flex justify-between gap-2 text-[11px] py-0.5 border-b border-[#334155]/40 last:border-none"><span class="text-slate-400 shrink-0">${escapeHtml(c.category)}</span><span class="text-slate-100 truncate text-right">${(c.qty || 1) > 1 ? c.qty + "x " : ""}${escapeHtml(c.name)}</span></div>`).join("");
-            return `<div class="bg-[#0f172a] border border-emerald-500/35 rounded-xl p-3 space-y-2">
+            const partsList = (q.components || []).map(c => `<div class="flex justify-between gap-2 text-[12.5px] py-0.5 border-b border-line/40 last:border-none"><span class="text-slate-400 shrink-0">${escapeHtml(c.category)}</span><span class="text-slate-100 truncate text-right">${(c.qty || 1) > 1 ? c.qty + "x " : ""}${escapeHtml(c.name)}</span></div>`).join("");
+            return `<div class="bg-inset border border-emerald-500/35 rounded-xl p-3 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="px-2 py-0.5 rounded font-mono text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${escapeHtml(q.refCode)}</span>
+                  <span class="px-2 py-0.5 rounded font-mono text-[12.5px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${escapeHtml(q.refCode)}</span>
                   <span class="font-bold text-white">${escapeHtml(q.title || "Custom PC Build")}</span>
-                  <span class="text-[10px] text-slate-400">${escapeHtml(q.savedAt || q.quoteDate || "")}</span>
+                  <span class="text-[11.5px] text-slate-400">${escapeHtml(q.savedAt || q.quoteDate || "")}</span>
                 </div>
                 <span class="font-mono text-sm font-extrabold text-emerald-300">₹${formatINR(q.totalFinal || 0)}/-</span>
               </div>
-              <div class="bg-[#1e293b]/70 rounded-lg p-2">${partsList}</div>
+              <div class="bg-surface/70 rounded-lg p-2">${partsList}</div>
               <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1">
-                <button type="button" onclick="closeModal('enquiryViewModal'); openQuotationViewModal('${q.id}');" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/45 cursor-pointer">👁️ Full Quote Breakdown</button>
-                <button type="button" onclick="copySavedQuoteWhatsApp('${q.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">📲 Copy WA</button>
-                <button type="button" onclick="closeModal('enquiryViewModal'); loadSavedQuoteForRevision('${q.id}');" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">✏️ Revise</button>
+                <button type="button" onclick="closeModal('enquiryViewModal'); openQuotationViewModal('${q.id}');" class="px-2.5 py-1 rounded-lg text-[12.5px] font-bold bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/45 cursor-pointer">👁️ Full Quote Breakdown</button>
+                <button type="button" onclick="copySavedQuoteWhatsApp('${q.id}')" class="px-2.5 py-1 rounded-lg text-[12.5px] font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">📲 Copy WA</button>
+                <button type="button" onclick="closeModal('enquiryViewModal'); loadSavedQuoteForRevision('${q.id}');" class="px-2.5 py-1 rounded-lg text-[12.5px] font-bold bg-brand-600 hover:bg-brand-500 text-onbrand cursor-pointer">✏️ Revise</button>
               </div>
             </div>`;
           }).join("");
 
       const extraOrdersHtml = (linkedBuilds.length > 0 || linkedServices.length > 0)
-        ? `<div class="bg-[#0f172a] border border-sky-500/35 rounded-xl p-3 space-y-1.5">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">🛠️ Linked Build &amp; Service History</div>
-            ${linkedBuilds.map(b => `<div class="text-[11px] text-slate-200">• <strong>Build ${escapeHtml(b.refCode)}</strong> — ${escapeHtml(b.stage)} (Tech: ${escapeHtml(b.assignedTech)})</div>`).join("")}
-            ${linkedServices.map(s => `<div class="text-[11px] text-slate-200">• <strong>Service ${escapeHtml(s.ticketCode)}</strong> (${escapeHtml(s.device)}) — ${escapeHtml(s.status)}</div>`).join("")}
+        ? `<div class="bg-inset border border-sky-500/35 rounded-xl p-3 space-y-1.5">
+            <div class="text-[12.5px] font-bold uppercase tracking-wider text-sky-300">🛠️ Linked Build &amp; Service History</div>
+            ${linkedBuilds.map(b => `<div class="text-[12.5px] text-slate-200">• <strong>Build ${escapeHtml(b.refCode)}</strong> — ${escapeHtml(b.stage)} (Tech: ${escapeHtml(b.assignedTech)})</div>`).join("")}
+            ${linkedServices.map(s => `<div class="text-[12.5px] text-slate-200">• <strong>Service ${escapeHtml(s.ticketCode)}</strong> (${escapeHtml(s.device)}) — ${escapeHtml(s.status)}</div>`).join("")}
           </div>`
         : "";
 
       document.getElementById("evBodyContainer").innerHTML = `
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5"><div class="text-[10px] text-slate-400 uppercase font-semibold">Requirement</div><div class="text-xs font-bold text-white mt-0.5">${escapeHtml(e.requirement || "General")}</div></div>
-          <div class="bg-[#0f172a] border border-emerald-500/35 rounded-xl p-2.5"><div class="text-[10px] text-emerald-400 uppercase font-semibold">Budget</div><div class="text-xs font-mono font-bold text-emerald-300 mt-0.5">${escapeHtml(e.budget || "Not specified")}</div></div>
-          <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5"><div class="text-[10px] text-slate-400 uppercase font-semibold">Temperature</div><div class="text-xs font-bold text-amber-300 mt-0.5">${escapeHtml(e.leadTemp || "Warm")}</div></div>
-          <div class="bg-[#0f172a] border border-cyan-500/35 rounded-xl p-2.5"><div class="text-[10px] text-cyan-400 uppercase font-semibold">Next Follow-Up</div><div class="text-xs font-mono font-bold text-cyan-200 mt-0.5">${escapeHtml(e.nextFollowUp ? formatSheetDate(e.nextFollowUp) : "Not set")}</div></div>
+          <div class="bg-inset border border-line rounded-xl p-2.5"><div class="text-[11.5px] text-slate-400 uppercase font-semibold">Requirement</div><div class="text-xs font-bold text-white mt-0.5">${escapeHtml(e.requirement || "General")}</div></div>
+          <div class="bg-inset border border-emerald-500/35 rounded-xl p-2.5"><div class="text-[11.5px] text-emerald-400 uppercase font-semibold">Budget</div><div class="text-xs font-mono font-bold text-emerald-300 mt-0.5">${escapeHtml(e.budget || "Not specified")}</div></div>
+          <div class="bg-inset border border-line rounded-xl p-2.5"><div class="text-[11.5px] text-slate-400 uppercase font-semibold">${e.status === "Lost" ? "Lost because" : "How likely to buy"}</div><div class="text-xs font-bold mt-1">${e.status === "Lost" ? `<span class="text-red-300">${escapeHtml(e.lostReason || "—")}${e.lostTo ? " · " + escapeHtml(e.lostTo) : ""}</span>` : (typeof mfTempPill === "function" ? mfTempPill(e.leadTemp, true) : escapeHtml(e.leadTemp || "Warm"))}</div></div>
+          <div class="bg-inset border border-cyan-500/35 rounded-xl p-2.5"><div class="text-[11.5px] text-cyan-400 uppercase font-semibold">Next Follow-Up</div><div class="text-xs font-mono font-bold text-cyan-200 mt-0.5">${escapeHtml(e.nextFollowUp ? formatSheetDate(e.nextFollowUp) : "Not set")}</div></div>
         </div>
-        <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-3">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">📝 Notes &amp; Follow-Up History</div>
+        <div class="bg-inset border border-line rounded-xl p-3">
+          <div class="text-[12.5px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">📝 Notes &amp; Follow-Up History</div>
           <div class="text-xs text-slate-200 whitespace-pre-line leading-relaxed">${escapeHtml(e.notes || "No notes recorded yet.")}</div>
         </div>
         <div class="space-y-2">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">🧾 Quotations Given (${quotes.length})</div>
+          <div class="text-[12.5px] font-bold uppercase tracking-wider text-emerald-300">🧾 Quotations Given (${quotes.length})</div>
           ${quotesHtml}
         </div>
         ${extraOrdersHtml}
       `;
 
       document.getElementById("evFooterActions").innerHTML = `
-        <button type="button" onclick="closeModal('enquiryViewModal')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1e293b] hover:bg-slate-700 text-slate-300 border border-[#334155] cursor-pointer">Close</button>
+        <button type="button" onclick="closeModal('enquiryViewModal')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface hover:bg-slate-700 text-slate-300 border border-line cursor-pointer">Close</button>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="closeModal('enquiryViewModal'); editEnquiry('${e.id}');" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1e293b] hover:bg-slate-700 text-white border border-[#334155] cursor-pointer">✏️ Edit Enquiry</button>
-          <button type="button" onclick="closeModal('enquiryViewModal'); launchQuoteFromEnquiry('${e.id}');" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer">🧾 ${quotes.length > 0 ? "Revise Quote" : "Build New Quote"}</button>
+          <button type="button" onclick="closeModal('enquiryViewModal'); editEnquiry('${e.id}');" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface hover:bg-slate-700 text-white border border-line cursor-pointer">✏️ Edit Enquiry</button>
+          <button type="button" onclick="closeModal('enquiryViewModal'); launchQuoteFromEnquiry('${e.id}');" class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-500 text-onbrand shadow cursor-pointer">🧾 ${quotes.length > 0 ? "Revise Quote" : "Build New Quote"}</button>
         </div>
       `;
       openModal("enquiryViewModal");
@@ -246,6 +259,7 @@
       document.getElementById("enqSourceInput").value = e.leadSource || "Whatsapp";
       document.getElementById("enqStatusInput").value = e.status || "Open";
       document.getElementById("enqTempInput").value = e.leadTemp || "Warm";
+      if (typeof mfEnqFormSync === "function") mfEnqFormSync(e);
       document.getElementById("enqFollowUpInput").value = e.nextFollowUp || "";
       document.getElementById("enqNotesInput").value = e.notes || "";
       checkRepeatEnquiryPhone(e.phone);
@@ -457,7 +471,7 @@
       const ownerSet = new Set(getActiveUsersList().map(u => u.displayName));
       state.enquiries.forEach(e => {
         if (e.owner) ownerSet.add(e.owner);
-        const isClosed = e.status === "Closed" || e.status === "Won / Billed";
+        const isClosed = e.status === "Closed" || e.status === "Won / Billed" || e.status === "Lost";
         if (!isClosed) {
           activeCount++;
           if (e.nextFollowUp) {
@@ -487,11 +501,12 @@
       const selectedStatus = document.getElementById("enqStatusFilter").value;
 
       const filtered = state.enquiries.filter(e => {
-        const isClosed = e.status === "Closed" || e.status === "Won / Billed";
+        const isClosed = e.status === "Closed" || e.status === "Won / Billed" || e.status === "Lost";
         if (selectedStatus === "ACTIVE" && isClosed) return false;
         else if (selectedStatus === "OVERDUE" && (isClosed || !e.nextFollowUp || e.nextFollowUp >= todayIso)) return false;
         else if (selectedStatus === "TODAY" && (isClosed || e.nextFollowUp !== todayIso)) return false;
-        else if (!["ALL", "ACTIVE", "OVERDUE", "TODAY"].includes(selectedStatus) && e.status !== selectedStatus) return false;
+        else if (selectedStatus === "HOT" && (isClosed || e.leadTemp !== "Hot")) return false;
+        else if (!["ALL", "ACTIVE", "OVERDUE", "TODAY", "HOT"].includes(selectedStatus) && e.status !== selectedStatus) return false;
 
         if (selectedOwner !== "ALL" && e.owner !== selectedOwner) return false;
 
@@ -504,7 +519,7 @@
 
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="bg-[#1e293b] border border-dashed border-[#334155] rounded-2xl p-10 text-center">
+          <div class="bg-surface border border-dashed border-line rounded-2xl p-10 text-center">
             <p class="text-sm font-semibold text-slate-300 mb-1">No enquiries match this filter.</p>
             <p class="text-xs text-slate-400">Use the Quick-Add form on the left to log a call, WhatsApp, or walk-in enquiry.</p>
           </div>
@@ -517,108 +532,113 @@
       const canDelEnq = hasPermission("canDeleteEnquiriesService");
 
       const cardsHtml = visibleItems.map(e => {
-        const isClosed = e.status === "Closed" || e.status === "Won / Billed";
+        const isClosed = e.status === "Closed" || e.status === "Won / Billed" || e.status === "Lost";
         const isOverdue = !isClosed && e.nextFollowUp && e.nextFollowUp < todayIso;
         const isDueToday = !isClosed && e.nextFollowUp && e.nextFollowUp === todayIso;
         const cardBorder = isOverdue
           ? "border-red-500/50"
-          : (isDueToday ? "border-amber-500/50" : "border-[#334155]");
+          : (isDueToday ? "border-amber-500/50" : "border-line");
 
-        const tempIcon = e.leadTemp === "Hot" ? "🔥" : (e.leadTemp === "Warm" ? "🌤️" : (e.leadTemp === "Cold" ? "❄️" : "•"));
+        const tempPill = typeof mfTempPill === "function" ? mfTempPill(e.leadTemp) : "";
+        const tempStripe = typeof mfTempStripe === "function" ? mfTempStripe(e) : "";
         const statusColor = e.status === "Won / Billed"
           ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
           : (e.status === "Quotation Given"
             ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40"
             : (e.status === "Closed"
               ? "bg-slate-800 text-slate-400 border-slate-700"
+              : e.status === "Lost" ? "bg-red-500/15 text-red-300 border-red-500/40"
               : "bg-amber-500/15 text-amber-300 border-amber-500/35"));
 
         const followUpPill = e.nextFollowUp
-          ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${isOverdue ? 'bg-red-500/20 text-red-300 border-red-500/40' : (isDueToday ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-[#0f172a] text-slate-300 border-[#334155]')}">
+          ? `<span class="px-2 py-0.5 rounded-md text-[11.5px] font-mono font-bold border ${isOverdue ? 'bg-red-500/20 text-red-300 border-red-500/40' : (isDueToday ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-inset text-slate-300 border-line')}">
               ${isOverdue ? 'OVERDUE: ' : (isDueToday ? 'DUE TODAY: ' : 'Follow-up: ')}${escapeHtml(formatSheetDate(e.nextFollowUp))}
             </span>`
           : "";
 
         const sheetPill = state.sheetSyncUrl
           ? (e.sheetSynced
-            ? `<span class="text-[10px] font-mono text-emerald-400" title="Written to Google Sheet">✓ Sheet</span>`
-            : `<span class="text-[10px] font-mono text-amber-400" title="Pending sync to Google Sheet">⏳ Pending</span>`)
+            ? `<span class="text-[11.5px] font-mono text-emerald-400" title="Written to Google Sheet">✓ Sheet</span>`
+            : `<span class="text-[11.5px] font-mono text-amber-400" title="Pending sync to Google Sheet">⏳ Pending</span>`)
           : "";
 
         const deleteEnqBtn = canDelEnq
-          ? `<button type="button" onclick="deleteEnquiry('${e.id}')" class="p-1.5 rounded-lg bg-[#0f172a] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer" title="Delete from App">✕</button>`
+          ? `<button type="button" onclick="deleteEnquiry('${e.id}')" class="p-1.5 rounded-lg bg-inset hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-line cursor-pointer" title="Delete from App">✕</button>`
           : "";
 
         const matchedQuotes = findQuotesForEnquiry(e);
         const hasExistingQuote = matchedQuotes.length > 0 || e.status === "Quotation Given";
         const quoteActionBtnHtml = hasExistingQuote
-          ? `<button type="button" onclick="launchQuoteFromEnquiry('${e.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/45 cursor-pointer" title="${matchedQuotes[0] ? 'Revise ' + escapeHtml(matchedQuotes[0].refCode) : 'Create Revision Quote'}">
+          ? `<button type="button" onclick="launchQuoteFromEnquiry('${e.id}')" class="px-2.5 py-1 rounded-lg text-[12.5px] font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/45 cursor-pointer" title="${matchedQuotes[0] ? 'Revise ' + escapeHtml(matchedQuotes[0].refCode) : 'Create Revision Quote'}">
               ✏️ Revise Quote${matchedQuotes[0] ? ' (' + escapeHtml(matchedQuotes[0].refCode) + ')' : ''}
             </button>`
-          : `<button type="button" onclick="launchQuoteFromEnquiry('${e.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+          : `<button type="button" onclick="launchQuoteFromEnquiry('${e.id}')" class="px-2.5 py-1 rounded-lg text-[12.5px] font-bold bg-brand-600 hover:bg-brand-500 text-onbrand cursor-pointer">
               🧾 Build Quote
             </button>`;
 
         return `
-          <div class="perf-card bg-[#1e293b] border ${cardBorder} hover:border-slate-500 rounded-2xl p-3.5 shadow-lg transition">
+          <div class="perf-card bg-surface border ${cardBorder} hover:border-slate-500 rounded-2xl p-3.5 shadow-lg transition" style="${tempStripe}">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-bold text-white">${tempIcon} ${escapeHtml(e.customer || "Unnamed Lead")}</span>
-                ${e.phone ? `<span class="text-xs font-mono text-emerald-300 bg-[#0f172a] px-2 py-0.5 rounded-md border border-[#334155]">${escapeHtml(e.phone)}</span>` : ""}
-                ${e.city ? `<span class="text-[11px] text-slate-400">📍 ${escapeHtml(e.city)}</span>` : ""}
+                <span class="text-sm font-bold text-white">${escapeHtml(e.customer || "Unnamed Lead")}</span>${isClosed ? "" : tempPill}
+                ${e.phone ? `<button type="button" onclick="copyCustomerPhoneNumber(${jsArg(e.phone)})" title="Click to copy customer phone number" class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-300 bg-inset hover:bg-emerald-950/60 px-2.5 py-0.5 rounded-md border border-line hover:border-emerald-500/50 cursor-pointer transition"><svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg><span>${escapeHtml(e.phone)}</span></button>` : ""}
+                ${e.city ? `<span class="text-[12.5px] text-slate-400">📍 ${escapeHtml(e.city)}</span>` : ""}
               </div>
               <div class="flex items-center gap-2">
                 ${sheetPill}
                 <select onchange="quickUpdateEnquiryStatus('${e.id}', this.value)" title="Change Enquiry Status directly"
-                  class="px-2 py-1 rounded-md text-[11px] font-bold border outline-none cursor-pointer ${statusColor}">
+                  class="px-2 py-1 rounded-md text-[12.5px] font-bold border outline-none cursor-pointer ${statusColor}">
                   <option value="Open" ${e.status === "Open" ? "selected" : ""}>Open</option>
                   <option value="Quotation Given" ${e.status === "Quotation Given" ? "selected" : ""}>Quotation Given</option>
                   <option value="Follow-Up" ${e.status === "Follow-Up" ? "selected" : ""}>Follow-Up</option>
                   <option value="Won / Billed" ${e.status === "Won / Billed" ? "selected" : ""}>✅ Won / Billed</option>
                   <option value="Closed" ${e.status === "Closed" ? "selected" : ""}>Closed</option>
+                  <option value="Lost" ${e.status === "Lost" ? "selected" : ""}>Lost</option>
                 </select>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 mb-2 text-[11px]">
-              <span class="px-2 py-0.5 rounded-md bg-[#0f172a] text-slate-200 font-semibold border border-[#334155]">${escapeHtml(e.requirement || "General")}</span>
+            <div class="flex flex-wrap items-center gap-1.5 mb-2 text-[12.5px]">
+              <span class="px-2 py-0.5 rounded-md bg-inset text-slate-200 font-semibold border border-line">${escapeHtml(e.requirement || "General")}</span>
               ${e.budget ? `<span class="px-2 py-0.5 rounded-md bg-emerald-950/60 text-emerald-300 font-mono font-semibold border border-emerald-500/30">Budget: ${escapeHtml(e.budget)}</span>` : ""}
-              ${e.owner ? `<span class="px-2 py-0.5 rounded-md bg-[#0f172a] text-cyan-300 border border-[#334155]">Owner: ${escapeHtml(e.owner)}</span>` : ""}
-              ${e.leadSource ? `<span class="px-2 py-0.5 rounded-md bg-[#0f172a] text-slate-400 border border-[#334155]">${escapeHtml(e.leadSource)}</span>` : ""}
-              <span class="text-[10px] text-slate-500 font-mono">${escapeHtml(formatSheetDate(e.dateIso))}</span>
+              ${e.owner ? `<span class="px-2 py-0.5 rounded-md bg-inset text-cyan-300 border border-line">Owner: ${escapeHtml(e.owner)}</span>` : ""}
+              ${e.leadSource ? `<span class="px-2 py-0.5 rounded-md bg-inset text-slate-400 border border-line">${escapeHtml(e.leadSource)}</span>` : ""}
+              <span class="text-[11.5px] text-slate-500 font-mono">${escapeHtml(formatSheetDate(e.dateIso))}</span>
               ${followUpPill}
             </div>
 
-            ${e.notes ? `<div class="bg-[#0f172a] border border-[#334155] rounded-xl px-2.5 py-2 text-xs text-slate-200 whitespace-pre-line mb-2">${escapeHtml(e.notes)}</div>` : ""}
+            ${e.status === "Lost" ? `<div class="bg-red-500/10 border border-red-500/30 rounded-xl px-2.5 py-1.5 text-xs text-red-200 mb-2"><b>Lost:</b> ${escapeHtml(e.lostReason || "reason not recorded")}${e.lostTo ? ` · bought from ${escapeHtml(e.lostTo)}` : ""}</div>` : ""}
+            ${e.notes ? `<div class="bg-inset border border-line rounded-xl px-2.5 py-2 text-xs text-slate-200 whitespace-pre-line mb-2">${escapeHtml(e.notes)}</div>` : ""}
 
-            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-[#334155] text-[11px]">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-line text-[12.5px]">
               <div class="flex flex-wrap items-center gap-1.5">
-                <div class="inline-flex items-center gap-1 bg-[#0f172a] border border-[#334155] rounded-lg px-1.5 py-0.5" title="Next Follow-Up Date">
-                  <span class="text-[10px] text-slate-400 font-semibold">📅</span>
+                <div class="inline-flex items-center gap-1 bg-inset border border-line rounded-lg px-1.5 py-0.5" title="Next Follow-Up Date">
+                  <span class="text-[11.5px] text-slate-400 font-semibold">📅</span>
                   <input type="date" value="${escapeHtml(e.nextFollowUp || "")}"
                     onchange="quickUpdateEnquiryFollowUp('${e.id}', this.value)"
-                    class="bg-transparent ${isOverdue ? 'text-red-300 font-bold' : (isDueToday ? 'text-amber-300 font-bold' : 'text-slate-200')} text-[11px] font-mono outline-none [color-scheme:dark] cursor-pointer w-[112px]" />
-                  <button type="button" onclick="quickUpdateEnquiryFollowUp('${e.id}', addDaysIso(1))" class="px-1 py-0.2 rounded bg-[#1e293b] hover:bg-slate-700 text-[10px] text-amber-300 font-semibold cursor-pointer" title="Tomorrow">+1d</button>
+                    class="bg-transparent ${isOverdue ? 'text-red-300 font-bold' : (isDueToday ? 'text-amber-300 font-bold' : 'text-slate-200')} text-[12.5px] font-mono outline-none [color-scheme:dark] cursor-pointer w-[112px]" />
+                  <button type="button" onclick="quickUpdateEnquiryFollowUp('${e.id}', addDaysIso(1))" class="px-1 py-0.2 rounded bg-surface hover:bg-slate-700 text-[11.5px] text-amber-300 font-semibold cursor-pointer" title="Tomorrow">+1d</button>
                 </div>
 
-                <div class="inline-flex items-center gap-1 bg-[#0f172a] border border-[#334155] rounded-lg px-1.5 py-0.5">
+                <div class="inline-flex items-center gap-1 bg-inset border border-line rounded-lg px-1.5 py-0.5">
                   <input type="text" id="enq_quick_note_${e.id}" placeholder="Quick note..."
                     onkeydown="if(event.key==='Enter'){ event.preventDefault(); appendQuickEnquiryCallNote('${e.id}'); }"
-                    class="bg-transparent text-[11px] text-white placeholder-slate-500 outline-none w-24 sm:w-28 focus:w-40 transition-all" />
-                  <button type="button" onclick="appendQuickEnquiryCallNote('${e.id}')" class="px-1.5 py-0.2 rounded bg-emerald-600/25 hover:bg-emerald-600/40 text-[10px] text-emerald-300 font-bold cursor-pointer" title="Save Call Note">
+                    class="bg-transparent text-[12.5px] text-white placeholder-slate-500 outline-none w-24 sm:w-28 focus:w-40 transition-all" />
+                  <button type="button" onclick="appendQuickEnquiryCallNote('${e.id}')" class="px-1.5 py-0.2 rounded bg-emerald-600/25 hover:bg-emerald-600/40 text-[11.5px] text-emerald-300 font-bold cursor-pointer" title="Save Call Note">
                     +Note
                   </button>
                 </div>
               </div>
 
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="openEnquiryViewModal('${e.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/45 cursor-pointer" title="View full enquiry details &amp; quoted PC specs">👁️ View</button>
-                <button type="button" onclick="editEnquiry('${e.id}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#0f172a] hover:bg-slate-800 text-slate-200 border border-[#334155] cursor-pointer" title="Full Edit">
+                <button type="button" onclick="openEnquiryViewModal('${e.id}')" class="px-2 py-1 rounded-lg text-[12.5px] font-bold bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/45 cursor-pointer" title="View full enquiry details &amp; quoted PC specs">👁️ View</button>
+                <button type="button" onclick="editEnquiry('${e.id}')" class="px-2 py-1 rounded-lg text-[12.5px] font-semibold bg-inset hover:bg-slate-800 text-slate-200 border border-line cursor-pointer" title="Full Edit">
                   ✏️ Edit
                 </button>
                 ${quoteActionBtnHtml}
-                ${e.status !== "Won / Billed" ? `<button type="button" onclick="quickUpdateEnquiryStatus('${e.id}', 'Won / Billed')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/35 cursor-pointer">✅ Won</button>` : ""}
-                ${e.status !== "Closed" ? `<button type="button" onclick="quickUpdateEnquiryStatus('${e.id}', 'Closed')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#0f172a] hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-[#334155] cursor-pointer">Close</button>` : ""}
+                ${e.status !== "Won / Billed" ? `<button type="button" onclick="quickUpdateEnquiryStatus('${e.id}', 'Won / Billed')" class="px-2 py-1 rounded-lg text-[12.5px] font-semibold bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/35 cursor-pointer">✅ Won</button>` : ""}
+                ${e.status !== "Closed" ? `<button type="button" onclick="quickUpdateEnquiryStatus('${e.id}', 'Closed')" class="px-2 py-1 rounded-lg text-[12.5px] font-semibold bg-inset hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-line cursor-pointer">Close</button>` : ""}
+                ${e.status !== "Lost" ? `<button type="button" onclick="quickUpdateEnquiryStatus('${e.id}', 'Lost')" class="px-2 py-1 rounded-lg text-[12.5px] font-semibold bg-inset hover:bg-red-950/60 text-slate-400 hover:text-red-300 border border-line cursor-pointer" title="They bought somewhere else">Lost</button>` : ""}
                 ${deleteEnqBtn}
               </div>
             </div>
@@ -627,7 +647,7 @@
       }).join("");
 
       const moreHtml = filtered.length > limit
-        ? `<button type="button" onclick="showMoreListItems('enquiries', 40)" class="w-full py-2.5 rounded-xl text-xs font-bold bg-[#1e293b] hover:bg-slate-800 text-emerald-300 border border-[#334155] cursor-pointer">Show More Leads (${filtered.length - limit} remaining)</button>`
+        ? `<button type="button" onclick="showMoreListItems('enquiries', 40)" class="w-full py-2.5 rounded-xl text-xs font-bold bg-surface hover:bg-slate-800 text-emerald-300 border border-line cursor-pointer">Show More Leads (${filtered.length - limit} remaining)</button>`
         : "";
 
       container.innerHTML = cardsHtml + moreHtml;
@@ -643,7 +663,7 @@
       if (state.sheetSyncUrl) {
         if (badge) {
           badge.textContent = "Sheet Linked ✓";
-          badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+          badge.className = "px-2 py-0.5 rounded-full text-[11.5px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
         }
         if (modalStatus) modalStatus.textContent = "Connected ✓";
         if (retryBtn && pendingSpan) {
@@ -654,7 +674,7 @@
       } else {
         if (badge) {
           badge.textContent = "Not Linked";
-          badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-[#334155]";
+          badge.className = "px-2 py-0.5 rounded-full text-[11.5px] font-bold bg-slate-800 text-slate-400 border border-line";
         }
         if (modalStatus) modalStatus.textContent = "Not Connected";
         if (retryBtn) retryBtn.classList.add("hidden");
@@ -683,7 +703,8 @@
               owner: enquiry.owner || "",
               city: enquiry.city || "",
               leadSource: enquiry.leadSource || "",
-              leadTemp: enquiry.leadTemp || "Not assessed"
+              leadTemp: enquiry.leadTemp || "Not assessed",
+              lostReason: enquiry.status === "Lost" ? [enquiry.lostReason, enquiry.lostTo ? "bought from " + enquiry.lostTo : ""].filter(Boolean).join(" · ") : ""
             }
           })
         });
@@ -845,22 +866,22 @@
       if (!container) return;
 
       if (!state.highlights || state.highlights.length === 0) {
-        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-3 bg-[#0f172a] rounded-xl border border-dashed border-[#334155]">No highlights added. Click "+ Add Bullet" or "Reset Preset".</div>`;
+        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-3 bg-inset rounded-xl border border-dashed border-line">No highlights added. Click "+ Add Bullet" or "Reset Preset".</div>`;
         return;
       }
 
       container.innerHTML = state.highlights.map(h => `
-        <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-2.5 flex flex-col sm:flex-row gap-2 items-start">
+        <div class="bg-inset border border-line rounded-xl p-2.5 flex flex-col sm:flex-row gap-2 items-start">
           <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-12 gap-2">
             <input type="text" value="${escapeHtml(h.title)}" placeholder="Highlight Title"
               oninput="updateHighlight('${h.id}', 'title', this.value)"
-              class="sm:col-span-4 bg-[#1e293b] border border-[#334155] focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white outline-none" />
+              class="sm:col-span-4 bg-surface border border-line focus:border-brand-500 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white outline-none" />
             <input type="text" value="${escapeHtml(h.desc)}" placeholder="Description..."
               oninput="updateHighlight('${h.id}', 'desc', this.value)"
-              class="sm:col-span-8 bg-[#1e293b] border border-[#334155] focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none" />
+              class="sm:col-span-8 bg-surface border border-line focus:border-brand-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none" />
           </div>
           <button type="button" onclick="removeHighlight('${h.id}')"
-            class="p-1.5 rounded-lg bg-[#1e293b] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] transition cursor-pointer shrink-0" title="Remove Bullet">
+            class="p-1.5 rounded-lg bg-surface hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-line transition cursor-pointer shrink-0" title="Remove Bullet">
             ✕
           </button>
         </div>
@@ -921,7 +942,7 @@
         profitCard.className = "bg-red-950/50 border border-red-500/50 rounded-xl p-3";
         profitText.className = "text-sm sm:text-base font-bold font-mono text-red-400 mt-1";
       } else {
-        profitCard.className = "bg-[#0f172a] border border-amber-500/40 rounded-xl p-3";
+        profitCard.className = "bg-inset border border-amber-500/40 rounded-xl p-3";
         profitText.className = "text-sm sm:text-base font-bold font-mono text-amber-300 mt-1";
       }
     }
@@ -1359,7 +1380,7 @@
       const container = document.getElementById("toastContainer");
       const toast = document.createElement("div");
       const borderClass = type === "amber" ? "border-amber-500/50 text-amber-200" : "border-emerald-500/50 text-emerald-200";
-      toast.className = `pointer-events-auto bg-[#1e293b]/95 backdrop-blur-md border ${borderClass} px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.className = `pointer-events-auto bg-surface/95 backdrop-blur-md border ${borderClass} px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl transition-all duration-300 transform translate-y-2 opacity-0`;
       toast.textContent = message;
       container.appendChild(toast);
 

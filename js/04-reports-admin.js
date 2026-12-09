@@ -378,50 +378,50 @@
 
       document.getElementById("srvViewBodyContainer").innerHTML = `
         ${showSales ? `
-          <div class="bg-[#0f172a] border border-emerald-500/35 rounded-xl p-3.5 space-y-2.5">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">📈 Sales Activity Summary</div>
+          <div class="bg-inset border border-emerald-500/35 rounded-xl p-3.5 space-y-2.5">
+            <div class="text-[12.5px] font-bold uppercase tracking-wider text-emerald-300">📈 Sales Activity Summary</div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-amber-500/35"><div class="text-[10px] text-amber-300">Enquiries Received</div><div class="text-sm font-mono font-extrabold text-amber-200">${recCount}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">Enquiries Attended</div><div class="text-sm font-mono font-bold text-white">${r.sales?.enquiries || 0}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">Follow-Ups Done</div><div class="text-sm font-mono font-bold text-white">${r.sales?.followups || 0}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">Quotes Sent</div><div class="text-sm font-mono font-bold text-cyan-300">${r.sales?.quotesCount || 0}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155] sm:col-span-2"><div class="text-[10px] text-slate-400">Total Quoted Value</div><div class="text-sm font-mono font-bold text-white">₹${formatINR(r.sales?.quotedVal || 0)}</div></div>
-              <div class="bg-emerald-950/50 rounded-lg p-2 border border-emerald-500/40 sm:col-span-2"><div class="text-[10px] text-emerald-300">Deals Won (${r.sales?.wonCount || 0})</div><div class="text-sm font-mono font-extrabold text-emerald-300">₹${formatINR(r.sales?.wonVal || 0)}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-amber-500/35"><div class="text-[11.5px] text-amber-300">Enquiries Received</div><div class="text-sm font-mono font-extrabold text-amber-200">${recCount}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">Enquiries Attended</div><div class="text-sm font-mono font-bold text-white">${r.sales?.enquiries || 0}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">Follow-Ups Done</div><div class="text-sm font-mono font-bold text-white">${r.sales?.followups || 0}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">Quotes Sent</div><div class="text-sm font-mono font-bold text-cyan-300">${r.sales?.quotesCount || 0}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line sm:col-span-2"><div class="text-[11.5px] text-slate-400">Total Quoted Value</div><div class="text-sm font-mono font-bold text-white">₹${formatINR(r.sales?.quotedVal || 0)}</div></div>
+              <div class="bg-emerald-950/50 rounded-lg p-2 border border-emerald-500/40 sm:col-span-2"><div class="text-[11.5px] text-emerald-300">Deals Won (${r.sales?.wonCount || 0})</div><div class="text-sm font-mono font-extrabold text-emerald-300">₹${formatINR(r.sales?.wonVal || 0)}</div></div>
             </div>
-            ${r.sales?.notes ? `<div class="p-2 rounded-lg bg-[#1e293b] text-slate-300"><strong class="text-white">Notes:</strong> ${escapeHtml(r.sales.notes)}</div>` : ""}
+            ${r.sales?.notes ? `<div class="p-2 rounded-lg bg-surface text-slate-300"><strong class="text-white">Notes:</strong> ${escapeHtml(r.sales.notes)}</div>` : ""}
           </div>
         ` : ""}
         ${showService ? `
-          <div class="bg-[#0f172a] border border-purple-500/35 rounded-xl p-3.5 space-y-2.5">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-purple-300">🛠️ Service &amp; Technical Summary</div>
+          <div class="bg-inset border border-purple-500/35 rounded-xl p-3.5 space-y-2.5">
+            <div class="text-[12.5px] font-bold uppercase tracking-wider text-purple-300">🛠️ Service &amp; Technical Summary</div>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">Repairs Done</div><div class="text-sm font-mono font-bold text-white">${r.service?.completed || 0}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">PC Builds / QC</div><div class="text-sm font-mono font-bold text-sky-300">${r.service?.buildsQc || 0}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">On-Site Visits</div><div class="text-sm font-mono font-bold text-indigo-300">${r.service?.onsite || 0}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">Pending Bench</div><div class="text-sm font-mono font-bold text-amber-300">${r.service?.pending || 0}</div></div>
-              <div class="bg-emerald-950/50 rounded-lg p-2 border border-emerald-500/40"><div class="text-[10px] text-emerald-300">Collected</div><div class="text-sm font-mono font-bold text-emerald-300">₹${formatINR(r.service?.collected || 0)}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">Repairs Done</div><div class="text-sm font-mono font-bold text-white">${r.service?.completed || 0}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">PC Builds / QC</div><div class="text-sm font-mono font-bold text-sky-300">${r.service?.buildsQc || 0}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">On-Site Visits</div><div class="text-sm font-mono font-bold text-indigo-300">${r.service?.onsite || 0}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">Pending Bench</div><div class="text-sm font-mono font-bold text-amber-300">${r.service?.pending || 0}</div></div>
+              <div class="bg-emerald-950/50 rounded-lg p-2 border border-emerald-500/40"><div class="text-[11.5px] text-emerald-300">Collected</div><div class="text-sm font-mono font-bold text-emerald-300">₹${formatINR(r.service?.collected || 0)}</div></div>
             </div>
-            ${r.service?.notes ? `<div class="p-2 rounded-lg bg-[#1e293b] text-slate-300"><strong class="text-white">Notes:</strong> ${escapeHtml(r.service.notes)}</div>` : ""}
+            ${r.service?.notes ? `<div class="p-2 rounded-lg bg-surface text-slate-300"><strong class="text-white">Notes:</strong> ${escapeHtml(r.service.notes)}</div>` : ""}
           </div>
         ` : ""}
         ${showAccounts ? `
-          <div class="bg-[#0f172a] border border-amber-500/35 rounded-xl p-3.5 space-y-2.5">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">🧾 Accounts, Billing &amp; Ready Accessories</div>
+          <div class="bg-inset border border-amber-500/35 rounded-xl p-3.5 space-y-2.5">
+            <div class="text-[12.5px] font-bold uppercase tracking-wider text-amber-300">🧾 Accounts, Billing &amp; Ready Accessories</div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">Invoices Raised</div><div class="text-sm font-mono font-bold text-white">${r.accounts?.invoicesCount || 0}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">Total Billed</div><div class="text-sm font-mono font-bold text-amber-300">₹${formatINR(r.accounts?.billedTotal || 0)}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">Ready Accessories</div><div class="text-sm font-mono font-bold text-cyan-300">₹${formatINR(r.accounts?.accessoriesSales || 0)}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-red-500/35"><div class="text-[10px] text-red-300">Pending Credit Due</div><div class="text-sm font-mono font-bold text-red-300">₹${formatINR(r.accounts?.pendingDue || 0)}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">UPI / QR</div><div class="text-sm font-mono font-bold text-emerald-300">₹${formatINR(r.accounts?.upi || 0)}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155]"><div class="text-[10px] text-slate-400">Cash</div><div class="text-sm font-mono font-bold text-emerald-300">₹${formatINR(r.accounts?.cash || 0)}</div></div>
-              <div class="bg-[#1e293b] rounded-lg p-2 border border-[#334155] sm:col-span-2"><div class="text-[10px] text-slate-400">Bank / NEFT / Card</div><div class="text-sm font-mono font-bold text-emerald-300">₹${formatINR(r.accounts?.bank || 0)}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">Invoices Raised</div><div class="text-sm font-mono font-bold text-white">${r.accounts?.invoicesCount || 0}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">Total Billed</div><div class="text-sm font-mono font-bold text-amber-300">₹${formatINR(r.accounts?.billedTotal || 0)}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">Ready Accessories</div><div class="text-sm font-mono font-bold text-cyan-300">₹${formatINR(r.accounts?.accessoriesSales || 0)}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-red-500/35"><div class="text-[11.5px] text-red-300">Pending Credit Due</div><div class="text-sm font-mono font-bold text-red-300">₹${formatINR(r.accounts?.pendingDue || 0)}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">UPI / QR</div><div class="text-sm font-mono font-bold text-emerald-300">₹${formatINR(r.accounts?.upi || 0)}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line"><div class="text-[11.5px] text-slate-400">Cash</div><div class="text-sm font-mono font-bold text-emerald-300">₹${formatINR(r.accounts?.cash || 0)}</div></div>
+              <div class="bg-surface rounded-lg p-2 border border-line sm:col-span-2"><div class="text-[11.5px] text-slate-400">Bank / NEFT / Card</div><div class="text-sm font-mono font-bold text-emerald-300">₹${formatINR(r.accounts?.bank || 0)}</div></div>
             </div>
-            ${r.accounts?.notes ? `<div class="p-2 rounded-lg bg-[#1e293b] text-slate-300"><strong class="text-white">Notes:</strong> ${escapeHtml(r.accounts.notes)}</div>` : ""}
+            ${r.accounts?.notes ? `<div class="p-2 rounded-lg bg-surface text-slate-300"><strong class="text-white">Notes:</strong> ${escapeHtml(r.accounts.notes)}</div>` : ""}
           </div>
         ` : ""}
         ${(r.highlights || r.blockers) ? `
-          <div class="bg-[#0f172a] border border-[#334155] rounded-xl p-3.5 space-y-1.5">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">📋 Highlights &amp; Action Plan</div>
+          <div class="bg-inset border border-line rounded-xl p-3.5 space-y-1.5">
+            <div class="text-[12.5px] font-bold uppercase tracking-wider text-slate-300">📋 Highlights &amp; Action Plan</div>
             ${r.highlights ? `<div class="text-slate-200"><strong class="text-white">Highlights:</strong> ${escapeHtml(r.highlights)}</div>` : ""}
             ${r.blockers ? `<div class="text-slate-200"><strong class="text-amber-300">Stock / Blockers / Next Plan:</strong> ${escapeHtml(r.blockers)}</div>` : ""}
           </div>
@@ -429,7 +429,7 @@
       `;
 
       document.getElementById("srvViewFooterActions").innerHTML = `
-        <button type="button" onclick="closeModal('staffReportViewModal')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1e293b] hover:bg-slate-700 text-slate-300 border border-[#334155] cursor-pointer">Close</button>
+        <button type="button" onclick="closeModal('staffReportViewModal')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface hover:bg-slate-700 text-slate-300 border border-line cursor-pointer">Close</button>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="copySavedStaffReportWhatsApp('${r.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">📲 Copy WA</button>
           <button type="button" onclick="downloadSavedStaffReportPDF('${r.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer">📄 Save / Print PDF</button>
@@ -577,7 +577,7 @@
 
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="bg-[#1e293b] border border-dashed border-[#334155] rounded-2xl p-10 text-center">
+          <div class="bg-surface border border-dashed border-line rounded-2xl p-10 text-center">
             <p class="text-sm font-semibold text-slate-300 mb-1">No Staff Reports submitted for this filter yet.</p>
             <p class="text-xs text-slate-400">Click <strong class="text-cyan-300">⚡ Auto-Fill from Live Suite</strong> on the left and submit your Daily, Weekly, or Monthly report.</p>
           </div>
@@ -596,67 +596,66 @@
         const showAccounts = sc === "ALL" || sc === "ACCOUNTS";
 
         const delBtn = isAdminUser()
-          ? `<button type="button" onclick="deleteStaffReport('${r.id}')" class="p-1.5 rounded-lg bg-[#0f172a] hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer" title="Delete Report (Admin)">✕</button>`
+          ? `<button type="button" onclick="deleteStaffReport('${r.id}')" class="p-1.5 rounded-lg bg-inset hover:bg-red-950/60 text-slate-400 hover:text-red-400 border border-line cursor-pointer" title="Delete Report (Admin)">✕</button>`
           : "";
 
         return `
-          <div class="perf-card bg-[#1e293b] border border-[#334155] hover:border-rose-500/40 rounded-2xl p-4 shadow-lg transition space-y-2.5 text-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#334155]">
+          <div class="perf-card bg-surface border border-line hover:border-rose-500/40 rounded-2xl p-4 shadow-lg transition space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-line">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase border ${freqBadge}">${escapeHtml(r.frequency)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11.5px] font-extrabold uppercase border ${freqBadge}">${escapeHtml(r.frequency)}</span>
                 <span class="text-sm font-bold text-white">${escapeHtml(r.staffName)}</span>
-                <span class="text-[11px] font-mono text-slate-300 bg-[#0f172a] px-2 py-0.5 rounded border border-[#334155]">${escapeHtml(r.periodKey)}</span>
-                <span class="text-[11px] text-slate-400">• ${escapeHtml(r.branch)}</span>
+                <span class="text-[12.5px] font-mono text-slate-300 bg-inset px-2 py-0.5 rounded border border-line">${escapeHtml(r.periodKey)}</span>
+                <span class="text-[12.5px] text-slate-400">• ${escapeHtml(r.branch)}</span>
               </div>
-              <span class="text-[10px] text-slate-400">${escapeHtml(r.submittedAt || "")}</span>
+              <span class="text-[11.5px] text-slate-400">${escapeHtml(r.submittedAt || "")}</span>
             </div>
 
             ${showSales ? `
-              <div class="bg-[#0f172a] border border-emerald-500/25 rounded-xl p-2.5">
-                <div class="text-[10px] font-bold text-emerald-300 uppercase mb-1">📈 Sales</div>
-                <div class="text-[11px] text-slate-200 font-mono">
+              <div class="bg-inset border border-emerald-500/25 rounded-xl p-2.5">
+                <div class="text-[11.5px] font-bold text-emerald-300 uppercase mb-1">📈 Sales</div>
+                <div class="text-[12.5px] text-slate-200 font-mono">
                   Enquiries Received: <strong class="text-amber-300">${r.sales?.enquiriesReceived ?? r.sales?.enquiries ?? 0}</strong> | Attended: <strong>${r.sales?.enquiries || 0}</strong> | Follow-ups: <strong>${r.sales?.followups || 0}</strong> | Quotes: <strong class="text-cyan-300">${r.sales?.quotesCount || 0} (₹${formatINR(r.sales?.quotedVal || 0)})</strong> | Won: <strong class="text-emerald-300">${r.sales?.wonCount || 0} (₹${formatINR(r.sales?.wonVal || 0)})</strong>
                 </div>
-                ${r.sales?.notes ? `<div class="text-[11px] text-slate-400 mt-1">${escapeHtml(r.sales.notes)}</div>` : ""}
+                ${r.sales?.notes ? `<div class="text-[12.5px] text-slate-400 mt-1">${escapeHtml(r.sales.notes)}</div>` : ""}
               </div>
             ` : ""}
 
             ${showService ? `
-              <div class="bg-[#0f172a] border border-purple-500/25 rounded-xl p-2.5">
-                <div class="text-[10px] font-bold text-purple-300 uppercase mb-1">🛠️ Service &amp; Technical</div>
-                <div class="text-[11px] text-slate-200 font-mono">
+              <div class="bg-inset border border-purple-500/25 rounded-xl p-2.5">
+                <div class="text-[11.5px] font-bold text-purple-300 uppercase mb-1">🛠️ Service &amp; Technical</div>
+                <div class="text-[12.5px] text-slate-200 font-mono">
                   Repairs Done: <strong>${r.service?.completed || 0}</strong> | Builds/QC: <strong class="text-sky-300">${r.service?.buildsQc || 0}</strong> | On-Site: <strong>${r.service?.onsite || 0}</strong> | Pending: <strong class="text-amber-300">${r.service?.pending || 0}</strong> | Collected: <strong class="text-emerald-300">₹${formatINR(r.service?.collected || 0)}</strong>
                 </div>
-                ${r.service?.notes ? `<div class="text-[11px] text-slate-400 mt-1">${escapeHtml(r.service.notes)}</div>` : ""}
+                ${r.service?.notes ? `<div class="text-[12.5px] text-slate-400 mt-1">${escapeHtml(r.service.notes)}</div>` : ""}
               </div>
             ` : ""}
 
             ${showAccounts ? `
-              <div class="bg-[#0f172a] border border-amber-500/25 rounded-xl p-2.5">
-                <div class="text-[10px] font-bold text-amber-300 uppercase mb-1">🧾 Accounts &amp; Ready Accessories</div>
-                <div class="text-[11px] text-slate-200 font-mono">
+              <div class="bg-inset border border-amber-500/25 rounded-xl p-2.5">
+                <div class="text-[11.5px] font-bold text-amber-300 uppercase mb-1">🧾 Accounts &amp; Ready Accessories</div>
+                <div class="text-[12.5px] text-slate-200 font-mono">
                   Bills: <strong>${r.accounts?.invoicesCount || 0} (₹${formatINR(r.accounts?.billedTotal || 0)})</strong> | Ready Accessories: <strong class="text-cyan-300">₹${formatINR(r.accounts?.accessoriesSales || 0)}</strong> | UPI: ₹${formatINR(r.accounts?.upi || 0)} | Cash: ₹${formatINR(r.accounts?.cash || 0)} | Bank: ₹${formatINR(r.accounts?.bank || 0)} | Due: <strong class="text-red-300">₹${formatINR(r.accounts?.pendingDue || 0)}</strong>
                 </div>
-                ${r.accounts?.notes ? `<div class="text-[11px] text-slate-400 mt-1">${escapeHtml(r.accounts.notes)}</div>` : ""}
+                ${r.accounts?.notes ? `<div class="text-[12.5px] text-slate-400 mt-1">${escapeHtml(r.accounts.notes)}</div>` : ""}
               </div>
             ` : ""}
 
             ${(r.highlights || r.blockers) ? `
-              <div class="text-[11px] text-slate-300 space-y-0.5 px-1">
+              <div class="text-[12.5px] text-slate-300 space-y-0.5 px-1">
                 ${r.highlights ? `<div><strong class="text-white">Highlights:</strong> ${escapeHtml(r.highlights)}</div>` : ""}
                 ${r.blockers ? `<div><strong class="text-amber-300">Stock / Next Plan:</strong> ${escapeHtml(r.blockers)}</div>` : ""}
               </div>
             ` : ""}
 
-            <div class="flex items-center justify-between pt-2 border-t border-[#334155]">
+            <div class="flex items-center justify-between pt-2 border-t border-line">
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="openStaffReportViewModal('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 cursor-pointer" title="View full report details">👁️ View</button>
-                <button type="button" onclick="openSavedStaffReportViewModal('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/45 cursor-pointer">👁️ View</button>
-                <button type="button" onclick="downloadSavedStaffReportPDF('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 border border-sky-500/45 cursor-pointer">📄 PDF</button>
-                <button type="button" onclick="loadSavedReportIntoForm('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0f172a] hover:bg-slate-800 text-slate-200 border border-[#334155] cursor-pointer">
+                <button type="button" onclick="openStaffReportViewModal('${r.id}')" class="px-2.5 py-1 rounded-lg text-[12.5px] font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-500/40 cursor-pointer" title="View full report details">👁️ View</button>
+                <button type="button" onclick="downloadSavedStaffReportPDF('${r.id}')" class="px-2.5 py-1 rounded-lg text-[12.5px] font-bold bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 border border-sky-500/45 cursor-pointer">📄 PDF</button>
+                <button type="button" onclick="loadSavedReportIntoForm('${r.id}')" class="px-2.5 py-1 rounded-lg text-[12.5px] font-semibold bg-inset hover:bg-slate-800 text-slate-200 border border-line cursor-pointer">
                   ✏️ Edit
                 </button>
-                <button type="button" onclick="copySavedStaffReportWhatsApp('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">
+                <button type="button" onclick="copySavedStaffReportWhatsApp('${r.id}')" class="px-2.5 py-1 rounded-lg text-[12.5px] font-bold bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 cursor-pointer">
                   📲 Copy WA
                 </button>
               </div>
@@ -798,47 +797,47 @@
       const conversionRate = enqs.length > 0 ? ((wonEnqs.length / enqs.length) * 100).toFixed(1) : "0.0";
       const confirmedBuildRev = blds.reduce((s, b) => s + (Number(b.totalFinal) || 0), 0);
       const serviceCollected = srvs.reduce((s, t) => s + (t.paymentStatus?.startsWith("Paid") ? (Number(t.chargeAmount) || 0) : (Number(t.advancePaid) || 0)), 0);
-      const openOverdueCount = state.enquiries.filter(e => e.status !== "Closed" && e.status !== "Won / Billed" && e.nextFollowUp && e.nextFollowUp < todayIso).length;
+      const openOverdueCount = state.enquiries.filter(e => e.status !== "Closed" && e.status !== "Won / Billed" && e.status !== "Lost" && e.nextFollowUp && e.nextFollowUp < todayIso).length;
 
       const kpiContainer = document.getElementById("adminExecutiveKpis");
       if (kpiContainer) {
         kpiContainer.innerHTML = `
-          <div class="bg-[#1e293b] border border-emerald-500/40 rounded-2xl p-3.5 shadow-lg">
-            <div class="text-[10px] font-bold uppercase text-emerald-400">Quoted Pipeline (${uniqueQuotes.length})</div>
+          <div class="bg-surface border border-emerald-500/40 rounded-2xl p-3.5 shadow-lg">
+            <div class="text-[11.5px] font-bold uppercase text-emerald-400">Quoted Pipeline (${uniqueQuotes.length})</div>
             <div class="text-lg sm:text-xl font-extrabold font-mono text-white mt-1">₹${formatINR(totalQuotedValue)}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">Est. Profit: <span class="text-amber-300 font-mono font-bold">₹${formatINR(totalQuotedProfit)}</span></div>
+            <div class="text-[11.5px] text-slate-400 mt-0.5">Est. Profit: <span class="text-amber-300 font-mono font-bold">₹${formatINR(totalQuotedProfit)}</span></div>
           </div>
-          <div class="bg-[#1e293b] border border-cyan-500/40 rounded-2xl p-3.5 shadow-lg">
-            <div class="text-[10px] font-bold uppercase text-cyan-400">Confirmed PC Builds (${blds.length})</div>
+          <div class="bg-surface border border-cyan-500/40 rounded-2xl p-3.5 shadow-lg">
+            <div class="text-[11.5px] font-bold uppercase text-cyan-400">Confirmed PC Builds (${blds.length})</div>
             <div class="text-lg sm:text-xl font-extrabold font-mono text-white mt-1">₹${formatINR(confirmedBuildRev)}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">${blds.filter(b => b.stage !== "Delivered").length} in assembly/QC</div>
+            <div class="text-[11.5px] text-slate-400 mt-0.5">${blds.filter(b => b.stage !== "Delivered").length} in assembly/QC</div>
           </div>
-          <div class="bg-[#1e293b] border border-amber-500/40 rounded-2xl p-3.5 shadow-lg">
-            <div class="text-[10px] font-bold uppercase text-amber-400">Lead Win Rate</div>
+          <div class="bg-surface border border-amber-500/40 rounded-2xl p-3.5 shadow-lg">
+            <div class="text-[11.5px] font-bold uppercase text-amber-400">Lead Win Rate</div>
             <div class="text-lg sm:text-xl font-extrabold font-mono text-white mt-1">${conversionRate}%</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">${wonEnqs.length} Won of ${enqs.length} Leads</div>
+            <div class="text-[11.5px] text-slate-400 mt-0.5">${wonEnqs.length} Won of ${enqs.length} Leads</div>
           </div>
-          <div class="bg-[#1e293b] border border-purple-500/40 rounded-2xl p-3.5 shadow-lg">
-            <div class="text-[10px] font-bold uppercase text-purple-300">Service &amp; RMA (${srvs.length})</div>
+          <div class="bg-surface border border-purple-500/40 rounded-2xl p-3.5 shadow-lg">
+            <div class="text-[11.5px] font-bold uppercase text-purple-300">Service &amp; RMA (${srvs.length})</div>
             <div class="text-lg sm:text-xl font-extrabold font-mono text-white mt-1">₹${formatINR(serviceCollected)}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">${srvs.filter(t => t.status !== "Delivered / Closed").length} open tickets</div>
+            <div class="text-[11.5px] text-slate-400 mt-0.5">${srvs.filter(t => t.status !== "Delivered / Closed").length} open tickets</div>
           </div>
-          <div class="bg-[#1e293b] border border-red-500/40 rounded-2xl p-3.5 shadow-lg">
-            <div class="text-[10px] font-bold uppercase text-red-400">Overdue Follow-Ups</div>
+          <div class="bg-surface border border-red-500/40 rounded-2xl p-3.5 shadow-lg">
+            <div class="text-[11.5px] font-bold uppercase text-red-400">Overdue Follow-Ups</div>
             <div class="text-lg sm:text-xl font-extrabold font-mono text-white mt-1">${openOverdueCount}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">Needs team follow-up</div>
+            <div class="text-[11.5px] text-slate-400 mt-0.5">Needs team follow-up</div>
           </div>
-          <div class="bg-[#1e293b] border border-sky-500/40 rounded-2xl p-3.5 shadow-lg">
-            <div class="text-[10px] font-bold uppercase text-sky-400">Catalog &amp; Master DB</div>
+          <div class="bg-surface border border-sky-500/40 rounded-2xl p-3.5 shadow-lg">
+            <div class="text-[11.5px] font-bold uppercase text-sky-400">Catalog &amp; Master DB</div>
             <div class="text-lg sm:text-xl font-extrabold font-mono text-white mt-1">${state.masterItems.length} Parts</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">${state.prebuiltSets.length} Pre-Built PC sets</div>
+            <div class="text-[11.5px] text-slate-400 mt-0.5">${state.prebuiltSets.length} Pre-Built PC sets</div>
           </div>
         `;
       }
 
       const alerts = [];
       state.enquiries.forEach(e => {
-        if (e.status === "Closed" || e.status === "Won / Billed") return;
+        if (e.status === "Closed" || e.status === "Won / Billed" || e.status === "Lost") return;
         if (e.nextFollowUp && e.nextFollowUp < todayIso) {
           alerts.push({
             level: "red",
@@ -884,19 +883,19 @@
       if (alertsBadge) alertsBadge.textContent = `${alerts.length} active alert(s)`;
       if (alertsContainer) {
         if (alerts.length === 0) {
-          alertsContainer.innerHTML = `<div class="p-6 text-center text-xs text-emerald-300 bg-[#0f172a] rounded-xl border border-emerald-500/30">✅ Zero overdue bottlenecks! All leads, builds, and service tickets are on schedule.</div>`;
+          alertsContainer.innerHTML = `<div class="p-6 text-center text-xs text-emerald-300 bg-inset rounded-xl border border-emerald-500/30">✅ Zero overdue bottlenecks! All leads, builds, and service tickets are on schedule.</div>`;
         } else {
           alertsContainer.innerHTML = alerts.slice(0, 15).map(a => {
             const pillClass = a.level === "red"
               ? "bg-red-500/20 text-red-300 border-red-500/40"
               : (a.level === "cyan" ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40" : "bg-amber-500/20 text-amber-300 border-amber-500/40");
             return `
-              <div onclick="${a.action}" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f172a] hover:bg-slate-800/80 border border-[#334155] cursor-pointer transition text-xs">
+              <div onclick="${a.action}" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-inset hover:bg-slate-800/80 border border-line cursor-pointer transition text-xs">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="px-2 py-0.5 rounded text-[9px] font-extrabold border shrink-0 ${pillClass}">${a.tag}</span>
+                  <span class="px-2 py-0.5 rounded text-[10.5px] font-extrabold border shrink-0 ${pillClass}">${a.tag}</span>
                   <span class="text-slate-200 truncate">${escapeHtml(a.text)}</span>
                 </div>
-                <span class="text-[10px] text-slate-400 shrink-0">Open →</span>
+                <span class="text-[11.5px] text-slate-400 shrink-0">Open →</span>
               </div>
             `;
           }).join("");
@@ -911,12 +910,12 @@
           const bBuilds = blds.filter(b => (b.branch || "Calicut") === bName && b.stage !== "Delivered");
           const bSrv = srvs.filter(t => (t.branch || "Calicut") === bName && t.status !== "Delivered / Closed");
           return `
-            <div class="p-3 rounded-xl bg-[#0f172a] border border-[#334155] text-xs">
+            <div class="p-3 rounded-xl bg-inset border border-line text-xs">
               <div class="flex items-center justify-between font-bold text-white mb-1.5">
                 <span>📍 ${bName} Counter</span>
                 <span class="text-emerald-300 font-mono">${bQuotes.length} Quotes</span>
               </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <div class="flex items-center justify-between text-[12.5px] text-slate-400">
                 <span>Active Builds: <strong class="text-sky-300">${bBuilds.length}</strong></span>
                 <span>Open Service/RMA: <strong class="text-purple-300">${bSrv.length}</strong></span>
               </div>
@@ -934,8 +933,8 @@
         });
         const entries = Object.entries(srcCounts).sort((a, b) => b[1] - a[1]);
         sourceContainer.innerHTML = entries.length > 0
-          ? entries.map(([src, cnt]) => `<span class="px-2.5 py-1 rounded-lg bg-[#0f172a] border border-[#334155] text-[11px] text-slate-200">${escapeHtml(src)}: <strong class="text-emerald-300 font-mono">${cnt}</strong></span>`).join("")
-          : `<span class="text-[11px] text-slate-500">No leads in selected period</span>`;
+          ? entries.map(([src, cnt]) => `<span class="px-2.5 py-1 rounded-lg bg-inset border border-line text-[12.5px] text-slate-200">${escapeHtml(src)}: <strong class="text-emerald-300 font-mono">${cnt}</strong></span>`).join("")
+          : `<span class="text-[12.5px] text-slate-500">No leads in selected period</span>`;
       }
 
       const staffTbody = document.getElementById("adminStaffTableBody");
@@ -944,7 +943,7 @@
         staffTbody.innerHTML = activeRoster.map(u => {
           const stName = u.displayName;
           const periodLeads = enqs.filter(e => String(e.owner || "").toLowerCase() === stName.toLowerCase());
-          const activeLeads = periodLeads.filter(e => e.status !== "Closed" && e.status !== "Won / Billed");
+          const activeLeads = periodLeads.filter(e => e.status !== "Closed" && e.status !== "Won / Billed" && e.status !== "Lost");
           const overdueLeads = activeLeads.filter(e => e.nextFollowUp && e.nextFollowUp < todayIso);
           const wonLeads = periodLeads.filter(e => e.status === "Won / Billed");
           const staffQuotes = uniqueQuotes.filter(q => String(q.createdBy || "").toLowerCase() === stName.toLowerCase());
@@ -955,7 +954,7 @@
           return `
             <tr class="hover:bg-slate-800/40 transition">
               <td class="py-3 px-3 font-bold text-white whitespace-nowrap">${escapeHtml(stName)}</td>
-              <td class="py-3 px-3 text-slate-400 text-[11px] whitespace-nowrap">${escapeHtml(REPORT_SCOPE_LABELS[u.reportScope] || "Staff")}</td>
+              <td class="py-3 px-3 text-slate-400 text-[12.5px] whitespace-nowrap">${escapeHtml(REPORT_SCOPE_LABELS[u.reportScope] || "Staff")}</td>
               <td class="py-3 px-3 text-center font-mono font-bold text-emerald-300">${activeLeads.length}</td>
               <td class="py-3 px-3 text-center font-mono font-bold ${overdueLeads.length > 0 ? 'text-red-400' : 'text-slate-500'}">${overdueLeads.length}</td>
               <td class="py-3 px-3 text-center font-mono font-bold text-cyan-300">${staffQuotes.length}</td>
@@ -965,9 +964,9 @@
               <td class="py-3 px-3 text-center font-mono font-bold text-purple-300">${openService.length}</td>
               <td class="py-3 px-3 text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1">
-                  <button type="button" onclick="inspectStaffMemberWork('${escapeHtml(stName)}', 'leads')" class="px-2 py-1 rounded bg-[#0f172a] hover:bg-slate-700 text-[10px] font-semibold text-emerald-300 border border-[#334155] cursor-pointer">Leads</button>
-                  <button type="button" onclick="inspectStaffMemberWork('${escapeHtml(stName)}', 'service')" class="px-2 py-1 rounded bg-[#0f172a] hover:bg-slate-700 text-[10px] font-semibold text-purple-300 border border-[#334155] cursor-pointer">Jobs</button>
-                  <button type="button" onclick="inspectStaffMemberWork('${escapeHtml(stName)}', 'reports')" class="px-2 py-1 rounded bg-[#0f172a] hover:bg-slate-700 text-[10px] font-semibold text-rose-300 border border-[#334155] cursor-pointer">Reports</button>
+                  <button type="button" onclick="inspectStaffMemberWork(${jsArg(stName)}, 'leads')" class="px-2 py-1 rounded bg-inset hover:bg-slate-700 text-[11.5px] font-semibold text-emerald-300 border border-line cursor-pointer">Leads</button>
+                  <button type="button" onclick="inspectStaffMemberWork(${jsArg(stName)}, 'service')" class="px-2 py-1 rounded bg-inset hover:bg-slate-700 text-[11.5px] font-semibold text-purple-300 border border-line cursor-pointer">Jobs</button>
+                  <button type="button" onclick="inspectStaffMemberWork(${jsArg(stName)}, 'reports')" class="px-2 py-1 rounded bg-inset hover:bg-slate-700 text-[11.5px] font-semibold text-rose-300 border border-line cursor-pointer">Reports</button>
                 </div>
               </td>
             </tr>
@@ -991,15 +990,15 @@
         const topParts = Object.entries(partCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
         hwContainer.innerHTML = topParts.length > 0
           ? topParts.map(([name, count], idx) => `
-              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f172a] border border-[#334155] text-xs">
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-inset border border-line text-xs">
                 <div class="truncate">
                   <span class="text-purple-400 font-mono font-bold mr-1.5">#${idx + 1}</span>
                   <span class="text-white font-semibold">${escapeHtml(name)}</span>
                 </div>
-                <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono text-[11px] font-bold shrink-0">${count}x quoted</span>
+                <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono text-[12.5px] font-bold shrink-0">${count}x quoted</span>
               </div>
             `).join("")
-          : `<div class="text-xs text-slate-400 py-6 text-center bg-[#0f172a] rounded-xl border border-dashed border-[#334155]">Create quotations to see top CPU &amp; GPU demand analytics.</div>`;
+          : `<div class="text-xs text-slate-400 py-6 text-center bg-inset rounded-xl border border-dashed border-line">Create quotations to see top CPU &amp; GPU demand analytics.</div>`;
       }
 
       const feedContainer = document.getElementById("adminRecentFeedContainer");
@@ -1041,12 +1040,12 @@
         feedEvents.sort((a, b) => b.ts - a.ts);
         feedContainer.innerHTML = feedEvents.length > 0
           ? feedEvents.slice(0, 12).map(ev => `
-              <div class="flex items-center gap-2 p-2 rounded-xl bg-[#0f172a] border border-[#334155] text-[11px]">
-                <span class="px-1.5 py-0.2 rounded text-[9px] font-bold border shrink-0 ${ev.color}">${ev.badge}</span>
+              <div class="flex items-center gap-2 p-2 rounded-xl bg-inset border border-line text-[12.5px]">
+                <span class="px-1.5 py-0.2 rounded text-[10.5px] font-bold border shrink-0 ${ev.color}">${ev.badge}</span>
                 <span class="text-slate-200 truncate">${escapeHtml(ev.text)}</span>
               </div>
             `).join("")
-          : `<div class="text-xs text-slate-400 py-6 text-center bg-[#0f172a] rounded-xl">No recent activity logged yet.</div>`;
+          : `<div class="text-xs text-slate-400 py-6 text-center bg-inset rounded-xl">No recent activity logged yet.</div>`;
       }
     }
 
@@ -1059,7 +1058,7 @@
       const todayIso = getTodayIsoLocal();
 
       const periodEnqs = state.enquiries.filter(e => isDateInAdminPeriod(e.dateIso, period));
-      const openEnqs = periodEnqs.filter(e => e.status !== "Closed" && e.status !== "Won / Billed");
+      const openEnqs = periodEnqs.filter(e => e.status !== "Closed" && e.status !== "Won / Billed" && e.status !== "Lost");
       const overdue = openEnqs.filter(e => e.nextFollowUp && e.nextFollowUp < todayIso);
       const periodQuotes = state.savedQuotes.filter(q => isDateInAdminPeriod(q.quoteDate, period));
       const periodQuoteVal = periodQuotes.reduce((s, q) => s + (Number(q.totalFinal) || 0), 0);
@@ -1168,13 +1167,13 @@
       const showAccounts = sc === "ALL" || sc === "ACCOUNTS";
       const recCount = r.sales?.enquiriesReceived ?? r.sales?.enquiries ?? 0;
       document.getElementById("rvBodyContainer").innerHTML = `
-        ${showSales ? `<div class="bg-[#0f172a] border border-emerald-500/35 rounded-xl p-3 space-y-1.5"><div class="font-bold text-emerald-300 uppercase text-[11px]">📈 Sales Activity</div><div class="font-mono text-slate-200">Enquiries Received: <strong class="text-amber-300">${recCount}</strong> | Attended: <strong>${r.sales?.enquiries || 0}</strong> | Follow-Ups: <strong>${r.sales?.followups || 0}</strong> | Quotes: <strong class="text-cyan-300">${r.sales?.quotesCount || 0} (₹${formatINR(r.sales?.quotedVal || 0)})</strong> | Won: <strong class="text-emerald-300">${r.sales?.wonCount || 0} (₹${formatINR(r.sales?.wonVal || 0)})</strong></div>${r.sales?.notes ? `<div class="text-slate-400">${escapeHtml(r.sales.notes)}</div>` : ""}</div>` : ""}
-        ${showService ? `<div class="bg-[#0f172a] border border-purple-500/35 rounded-xl p-3 space-y-1.5"><div class="font-bold text-purple-300 uppercase text-[11px]">🛠️ Service &amp; Technical</div><div class="font-mono text-slate-200">Repairs Done: <strong>${r.service?.completed || 0}</strong> | Builds/QC: <strong class="text-sky-300">${r.service?.buildsQc || 0}</strong> | On-Site: <strong>${r.service?.onsite || 0}</strong> | Pending: <strong class="text-amber-300">${r.service?.pending || 0}</strong> | Collected: <strong class="text-emerald-300">₹${formatINR(r.service?.collected || 0)}</strong></div>${r.service?.notes ? `<div class="text-slate-400">${escapeHtml(r.service.notes)}</div>` : ""}</div>` : ""}
-        ${showAccounts ? `<div class="bg-[#0f172a] border border-amber-500/35 rounded-xl p-3 space-y-1.5"><div class="font-bold text-amber-300 uppercase text-[11px]">🧾 Accounts &amp; Accessories</div><div class="font-mono text-slate-200">Bills: <strong>${r.accounts?.invoicesCount || 0} (₹${formatINR(r.accounts?.billedTotal || 0)})</strong> | Accessories: <strong class="text-cyan-300">₹${formatINR(r.accounts?.accessoriesSales || 0)}</strong> | UPI: ₹${formatINR(r.accounts?.upi || 0)} | Cash: ₹${formatINR(r.accounts?.cash || 0)} | Bank: ₹${formatINR(r.accounts?.bank || 0)} | Due: <strong class="text-red-300">₹${formatINR(r.accounts?.pendingDue || 0)}</strong></div>${r.accounts?.notes ? `<div class="text-slate-400">${escapeHtml(r.accounts.notes)}</div>` : ""}</div>` : ""}
-        ${(r.highlights || r.blockers) ? `<div class="bg-[#0f172a] border border-[#334155] rounded-xl p-3 space-y-1">${r.highlights ? `<div><strong class="text-white">Highlights:</strong> ${escapeHtml(r.highlights)}</div>` : ""}${r.blockers ? `<div><strong class="text-amber-300">Stock / Next Plan:</strong> ${escapeHtml(r.blockers)}</div>` : ""}</div>` : ""}
+        ${showSales ? `<div class="bg-inset border border-emerald-500/35 rounded-xl p-3 space-y-1.5"><div class="font-bold text-emerald-300 uppercase text-[12.5px]">📈 Sales Activity</div><div class="font-mono text-slate-200">Enquiries Received: <strong class="text-amber-300">${recCount}</strong> | Attended: <strong>${r.sales?.enquiries || 0}</strong> | Follow-Ups: <strong>${r.sales?.followups || 0}</strong> | Quotes: <strong class="text-cyan-300">${r.sales?.quotesCount || 0} (₹${formatINR(r.sales?.quotedVal || 0)})</strong> | Won: <strong class="text-emerald-300">${r.sales?.wonCount || 0} (₹${formatINR(r.sales?.wonVal || 0)})</strong></div>${r.sales?.notes ? `<div class="text-slate-400">${escapeHtml(r.sales.notes)}</div>` : ""}</div>` : ""}
+        ${showService ? `<div class="bg-inset border border-purple-500/35 rounded-xl p-3 space-y-1.5"><div class="font-bold text-purple-300 uppercase text-[12.5px]">🛠️ Service &amp; Technical</div><div class="font-mono text-slate-200">Repairs Done: <strong>${r.service?.completed || 0}</strong> | Builds/QC: <strong class="text-sky-300">${r.service?.buildsQc || 0}</strong> | On-Site: <strong>${r.service?.onsite || 0}</strong> | Pending: <strong class="text-amber-300">${r.service?.pending || 0}</strong> | Collected: <strong class="text-emerald-300">₹${formatINR(r.service?.collected || 0)}</strong></div>${r.service?.notes ? `<div class="text-slate-400">${escapeHtml(r.service.notes)}</div>` : ""}</div>` : ""}
+        ${showAccounts ? `<div class="bg-inset border border-amber-500/35 rounded-xl p-3 space-y-1.5"><div class="font-bold text-amber-300 uppercase text-[12.5px]">🧾 Accounts &amp; Accessories</div><div class="font-mono text-slate-200">Bills: <strong>${r.accounts?.invoicesCount || 0} (₹${formatINR(r.accounts?.billedTotal || 0)})</strong> | Accessories: <strong class="text-cyan-300">₹${formatINR(r.accounts?.accessoriesSales || 0)}</strong> | UPI: ₹${formatINR(r.accounts?.upi || 0)} | Cash: ₹${formatINR(r.accounts?.cash || 0)} | Bank: ₹${formatINR(r.accounts?.bank || 0)} | Due: <strong class="text-red-300">₹${formatINR(r.accounts?.pendingDue || 0)}</strong></div>${r.accounts?.notes ? `<div class="text-slate-400">${escapeHtml(r.accounts.notes)}</div>` : ""}</div>` : ""}
+        ${(r.highlights || r.blockers) ? `<div class="bg-inset border border-line rounded-xl p-3 space-y-1">${r.highlights ? `<div><strong class="text-white">Highlights:</strong> ${escapeHtml(r.highlights)}</div>` : ""}${r.blockers ? `<div><strong class="text-amber-300">Stock / Next Plan:</strong> ${escapeHtml(r.blockers)}</div>` : ""}</div>` : ""}
       `;
       document.getElementById("rvFooterActions").innerHTML = `
-        <button type="button" onclick="closeModal('reportViewModal')" class="px-3.5 py-2 rounded-xl text-xs bg-[#1e293b] text-slate-300 border border-[#334155] cursor-pointer">Close</button>
+        <button type="button" onclick="closeModal('reportViewModal')" class="px-3.5 py-2 rounded-xl text-xs bg-surface text-slate-300 border border-line cursor-pointer">Close</button>
         <div class="flex gap-2">
           <button type="button" onclick="copySavedStaffReportWhatsApp('${r.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#25D366] text-slate-950 cursor-pointer">📲 Copy WA</button>
           <button type="button" onclick="downloadSavedStaffReportPDF('${r.id}')" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 text-white cursor-pointer">📄 Save / Print PDF</button>
@@ -1196,349 +1195,231 @@
 
     const PC_EXPENSE_CATS = ["Courier / Shipping", "Tea / Refreshments", "Local Transport / Fuel", "Office Supplies / Stationery", "Spares / Consumables", "Utilities / Internet / EB", "Staff Advance", "Misc / Other"];
     const PC_LOAD_CATS = ["Cash Float Top-Up (Admin)", "GPay Transfer to Athulya", "Store Cash Transfer", "Bank ATM Withdrawal", "Opening Balance", "Other Cash In"];
-    function switchReportSubTab(subTab) {
-      state.activeReportSubTab = subTab || "reports";
-      const panels = { reports: "workReportsMainWrap", petty: "pettyCashPanel", storecash: "storeCashPanel", freelance: "freelancePanel" };
-      Object.entries(panels).forEach(([k, id]) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        if (k === subTab) { el.classList.remove("hidden"); el.classList.add("flex"); }
-        else { el.classList.add("hidden"); el.classList.remove("flex"); }
-      });
-      document.querySelectorAll(".rep-subtab-btn").forEach(btn => {
-        const isAct = btn.id === "repSubTabBtn_" + subTab;
-        btn.className = "rep-subtab-btn px-3.5 py-2 rounded-xl text-xs cursor-pointer transition " + (isAct ? "font-bold bg-rose-600 text-white shadow" : "font-semibold text-slate-300 hover:text-white");
-      });
-      if (subTab === "petty") { initPettyCashForm(); renderPettyCashLedger(); }
-      if (subTab === "storecash") { initStoreCashForm(); renderStoreCashLedger(); }
-      if (subTab === "freelance") { initFreelanceForm(); renderFreelanceLedger(); }
+    function normalizePettyAccountCode(rawVal) {
+      const s = String(rawVal || "").trim().toUpperCase();
+      if (s === "ATHULYA_GPAY" || s.includes("GPAY") || s.includes("GOOGLE PAY")) return "ATHULYA_GPAY";
+      if (s === "COUNTER_CASH" || s.includes("COUNTER") || s.includes("CASH BOX")) return "COUNTER_CASH";
+      if (s === "STAFF_POCKET" || s.includes("POCKET") || s.includes("REIMBURSE")) return "STAFF_POCKET";
+      return "COUNTER_CASH";
+    }
+    function formatPettyAccountLabel(code) {
+      const c = normalizePettyAccountCode(code);
+      if (c === "ATHULYA_GPAY") return "Athulya GPay Petty";
+      if (c === "STAFF_POCKET") return "Staff Own Pocket";
+      return "Counter Petty Cash Box";
+    }
+    function syncPettyCashRoleUI() {
+      const canLoad = typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser();
+      const loadBtn = document.getElementById("pcModeBtn_LOAD");
+      if (loadBtn) loadBtn.classList.toggle("opacity-50", !canLoad);
     }
     function generateNextVoucherNumber() {
       const yr = String(new Date().getFullYear());
       const prefix = `MF-VCH-${yr}-`;
       let maxSeq = 0;
-      (state.pettyCash || []).forEach(p => {
-        const v = String(p.voucher || "");
-        if (v.startsWith(prefix)) { const n = parseInt(v.slice(prefix.length), 10); if (!isNaN(n) && n > maxSeq) maxSeq = n; }
-      });
+      (state.pettyCash || []).forEach(p => { const v = String(p.voucher || ""); if (v.startsWith(prefix)) { const n = parseInt(v.slice(prefix.length), 10); if (!isNaN(n) && n > maxSeq) maxSeq = n; } });
       return `${prefix}${String(maxSeq + 1).padStart(3, "0")}`;
     }
-    function refreshNextVoucherInput() {
-      const v = generateNextVoucherNumber();
-      const inp = document.getElementById("pcVoucherInput"); if (inp) inp.value = v;
-      const bdg = document.getElementById("pcVoucherBadge"); if (bdg) bdg.textContent = v;
-    }
-    function setPettyCashEntryType(type) {
+    function refreshNextVoucherInput() { const inp = document.getElementById("pcVoucherInput"); if (inp) inp.value = generateNextVoucherNumber(); }
+    function setPettyCashMode(type) {
+      const mode = type === "LOAD" ? "LOAD" : "EXPENSE";
       const canLoad = typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser();
-      if (type === "LOAD" && !canLoad) { showToast("Only Admin or Accounts (Athulya) can load petty cash.", "amber"); return; }
-      document.getElementById("pcEntryTypeInput").value = type;
+      if (mode === "LOAD" && !canLoad) { showToast("Only Admin or Accounts (Athulya) can load petty cash.", "amber"); return; }
+      const typeInp = document.getElementById("pcEntryTypeInput"); if (typeInp) typeInp.value = mode;
       const catSel = document.getElementById("pcCategoryInput");
-      const list = type === "LOAD" ? PC_LOAD_CATS : PC_EXPENSE_CATS;
+      const catLbl = document.getElementById("pcCategoryLabel");
+      const list = mode === "LOAD" ? PC_LOAD_CATS : PC_EXPENSE_CATS;
       if (catSel) catSel.innerHTML = list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
-      const srcSel = document.getElementById("pcSourceInput");
-      const srcLbl = document.getElementById("pcSourceLabel");
-      const paidLbl = document.getElementById("pcPaidByLabel");
-      if (srcSel) {
-        if (type === "LOAD") {
-          if (srcLbl) srcLbl.textContent = "Load Into Account";
-          if (paidLbl) paidLbl.textContent = "Loaded By";
-          srcSel.innerHTML = `<option value="Counter Petty Cash Box">💵 Counter Petty Cash Box</option><option value="Athulya GPay Petty Account">📱 Athulya GPay Petty Account</option>`;
-        } else {
-          if (srcLbl) srcLbl.textContent = "Payment Source / Account";
-          if (paidLbl) paidLbl.textContent = "Paid By Staff";
-          srcSel.innerHTML = `<option value="Own Pocket (Needs Reimbursement)">Own Pocket (Reimburse Staff)</option><option value="Counter Petty Cash Box">Counter Petty Cash Box</option><option value="Athulya GPay Petty Account">Athulya GPay Petty Account</option>`;
-        }
+      if (catLbl) catLbl.textContent = mode === "LOAD" ? "Load Source / Category" : "Expense Category";
+      const loadRow = document.getElementById("pcLoadAccountRow");
+      const expRow = document.getElementById("pcExpenseSourceRow");
+      const descLbl = document.getElementById("pcDescLabel");
+      const submitBtn = document.getElementById("pcSubmitBtn");
+      if (loadRow) loadRow.classList.toggle("hidden", mode !== "LOAD");
+      if (expRow) expRow.classList.toggle("hidden", mode === "LOAD");
+      if (descLbl) descLbl.textContent = mode === "LOAD" ? "Load Reference / Notes *" : "Paid To / Expense Details *";
+      if (submitBtn) {
+        submitBtn.textContent = mode === "LOAD" ? "+ Record Petty / GPay Load" : "- Submit Expense Voucher";
+        submitBtn.className = mode === "LOAD" ? "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition cursor-pointer" : "w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition cursor-pointer";
       }
-      const expBtn = document.getElementById("pcTypeBtn_EXPENSE");
-      const loadBtn = document.getElementById("pcTypeBtn_LOAD");
-      if (expBtn) expBtn.className = type === "EXPENSE" ? "py-2 rounded-xl font-bold bg-rose-600 text-white cursor-pointer" : "py-2 rounded-xl font-semibold bg-[#0f172a] text-slate-300 border border-[#334155] cursor-pointer";
-      if (loadBtn) loadBtn.className = type === "LOAD" ? "py-2 rounded-xl font-bold bg-emerald-600 text-white cursor-pointer" : "py-2 rounded-xl font-semibold bg-[#0f172a] text-slate-300 border border-[#334155] cursor-pointer";
+      const expBtn = document.getElementById("pcModeBtn_EXPENSE");
+      const loadBtn = document.getElementById("pcModeBtn_LOAD");
+      if (expBtn) expBtn.className = mode === "EXPENSE" ? "py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow cursor-pointer transition" : "py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition";
+      if (loadBtn) loadBtn.className = mode === "LOAD" ? "py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow cursor-pointer transition" : "py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white cursor-pointer transition";
     }
+    const setPettyCashEntryType = setPettyCashMode;
     function initPettyCashForm() {
       const dInp = document.getElementById("pcDateInput"); if (dInp && !dInp.value) dInp.value = getTodayIsoLocal();
       const pInp = document.getElementById("pcPaidByInput"); if (pInp && !pInp.value && currentUser) pInp.value = currentUser.displayName;
-      setPettyCashEntryType(document.getElementById("pcEntryTypeInput")?.value || "EXPENSE");
-      refreshNextVoucherInput();
+      syncPettyCashRoleUI(); setPettyCashMode(document.getElementById("pcEntryTypeInput")?.value || "EXPENSE"); refreshNextVoucherInput();
     }
     function savePettyCashEntry() {
-      const type = document.getElementById("pcEntryTypeInput").value || "EXPENSE";
-      const dateIso = document.getElementById("pcDateInput").value || getTodayIsoLocal();
-      const branch = document.getElementById("pcBranchInput").value || "Calicut";
-      const category = document.getElementById("pcCategoryInput").value || "Misc / Other";
-      const amount = Math.max(0, parseFloat(document.getElementById("pcAmountInput").value) || 0);
-      const paidByStaff = document.getElementById("pcPaidByInput").value.trim() || (currentUser ? currentUser.displayName : "Staff");
-      const paymentSource = document.getElementById("pcSourceInput").value;
-      const description = document.getElementById("pcDescInput").value.trim();
+      const type = document.getElementById("pcEntryTypeInput")?.value || "EXPENSE";
+      const dateIso = document.getElementById("pcDateInput")?.value || getTodayIsoLocal();
+      const branch = document.getElementById("pcBranchInput")?.value || "Calicut";
+      const category = document.getElementById("pcCategoryInput")?.value || "Misc / Other";
+      const amount = Math.max(0, parseFloat(document.getElementById("pcAmountInput")?.value) || 0);
+      const description = (document.getElementById("pcDescInput")?.value || "").trim();
+      if (amount <= 0 || !description) { showToast("Enter a valid amount and description!", "amber"); return; }
+      let paidByStaff = (document.getElementById("pcPaidByInput")?.value || "").trim() || (currentUser ? currentUser.displayName : "Staff");
+      let paymentSourceCode = type === "LOAD" ? (document.getElementById("pcLoadAccountInput")?.value || "COUNTER_CASH") : (document.getElementById("pcPaymentSourceInput")?.value || "STAFF_POCKET");
+      if (type === "LOAD") paidByStaff = currentUser ? currentUser.displayName : "Admin";
       const voucher = generateNextVoucherNumber();
-      if (amount <= 0 || !description) { showToast("Enter valid amount and description!", "amber"); return; }
-      const isOwnPocket = paymentSource.includes("Own Pocket");
-      const entry = {
-        id: "pc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        type, dateIso, branch, category, amount, paidByStaff, paymentSource, description, voucher,
-        reimbursed: type === "LOAD" ? true : !isOwnPocket,
-        settledVia: type === "LOAD" ? "" : (isOwnPocket ? "" : paymentSource),
-        settledBy: "", settledAt: "",
-        enteredBy: currentUser ? currentUser.displayName : "Staff",
-        updatedAt: Date.now()
-      };
+      const isOwnPocket = normalizePettyAccountCode(paymentSourceCode) === "STAFF_POCKET";
+      const entry = { id: "pc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), type, dateIso, branch, category, amount, paidByStaff, paymentSource: formatPettyAccountLabel(paymentSourceCode), accountCode: normalizePettyAccountCode(paymentSourceCode), description, voucher, reimbursed: type === "LOAD" ? true : !isOwnPocket, settledVia: type === "LOAD" ? "" : (isOwnPocket ? "" : formatPettyAccountLabel(paymentSourceCode)), settledBy: "", settledAt: "", enteredBy: currentUser ? currentUser.displayName : "Staff", updatedAt: Date.now() };
       if (!Array.isArray(state.pettyCash)) state.pettyCash = [];
-      state.pettyCash.unshift(entry);
-      persistDatabaseToStorage();
-      document.getElementById("pcAmountInput").value = "";
-      document.getElementById("pcDescInput").value = "";
-      refreshNextVoucherInput();
-      renderPettyCashLedger();
-      if (state.sheetSyncUrl) {
-        fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertPettyCash", entry }) }).catch(() => {});
-      }
+      state.pettyCash.unshift(entry); persistDatabaseToStorage();
+      document.getElementById("pcAmountInput").value = ""; document.getElementById("pcDescInput").value = "";
+      refreshNextVoucherInput(); renderPettyCashLedger();
+      if (state.sheetSyncUrl) fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertPettyCash", entry }) }).catch(() => {});
       showToast(`Saved ${voucher} (₹${formatINR(amount)})!`, "emerald");
     }
     function togglePettyCashReimbursed(id, settleMode = "Counter Petty Cash Box") {
-      const canManage = typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser();
-      if (!canManage) { showToast("Only Admin or Accounts (Athulya) can mark vouchers paid.", "amber"); return; }
-      const item = (state.pettyCash || []).find(x => x.id === id);
-      if (!item) return;
-      item.reimbursed = !item.reimbursed;
-      item.settledVia = item.reimbursed ? settleMode : "";
-      item.settledBy = item.reimbursed ? (currentUser ? currentUser.displayName : "Accounts") : "";
-      item.settledAt = item.reimbursed ? getTodayIsoLocal() : "";
-      item.updatedAt = Date.now();
-      persistDatabaseToStorage();
-      renderPettyCashLedger();
-      if (state.sheetSyncUrl) {
-        fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertPettyCash", entry: item }) }).catch(() => {});
-      }
-      showToast(item.reimbursed ? `Marked ${item.voucher} PAID via ${settleMode}!` : `Marked ${item.voucher} UNPAID.`, "emerald");
+      if (!(typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser())) { showToast("Only Admin or Accounts (Athulya) can mark vouchers paid.", "amber"); return; }
+      const item = (state.pettyCash || []).find(x => x.id === id); if (!item) return;
+      item.reimbursed = !item.reimbursed; item.settledVia = item.reimbursed ? settleMode : ""; item.settledBy = item.reimbursed ? (currentUser ? currentUser.displayName : "Accounts") : ""; item.settledAt = item.reimbursed ? getTodayIsoLocal() : ""; item.updatedAt = Date.now();
+      persistDatabaseToStorage(); renderPettyCashLedger();
+      if (state.sheetSyncUrl) fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertPettyCash", entry: item }) }).catch(() => {});
+      showToast(item.reimbursed ? `Marked ${item.voucher} PAID!` : `Marked ${item.voucher} UNPAID.`, "emerald");
     }
     function deletePettyCashEntry(id) {
       if (!(typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser())) return;
-      recordDeletedId(id); state.pettyCash = (state.pettyCash || []).filter(x => x.id !== id);
-      saveLocalOnly(); renderPettyCashLedger(); refreshNextVoucherInput();
+      recordDeletedId(id); state.pettyCash = (state.pettyCash || []).filter(x => x.id !== id); saveLocalOnly(); renderPettyCashLedger(); refreshNextVoucherInput();
       if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud();
       if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("PETTY_CASH", id);
       showToast("Entry deleted from App, Cloud & Sheet.", "amber");
     }
     function renderPettyCashLedger() {
-      const list = state.pettyCash || [];
-      let boxBal = 0, gpayBal = 0, unpaidStaff = 0;
+      const list = state.pettyCash || []; let boxBal = 0, gpayBal = 0, unpaidStaff = 0, totalLoaded = 0, totalSpent = 0, unpaidCount = 0;
       list.forEach(p => {
-        const amt = Number(p.amount) || 0;
-        const isGpay = String(p.paymentSource || p.settledVia || "").toLowerCase().includes("gpay") || String(p.category || "").toLowerCase().includes("gpay");
-        if (p.type === "LOAD") { if (isGpay) gpayBal += amt; else boxBal += amt; }
-        else {
-          if (!p.reimbursed) unpaidStaff += amt;
-          else if (isGpay) gpayBal -= amt;
-          else boxBal -= amt;
-        }
+        const amt = Number(p.amount) || 0; const acc = normalizePettyAccountCode(p.accountCode || p.paymentSource || p.category); const settledAcc = p.settledVia ? normalizePettyAccountCode(p.settledVia) : acc;
+        if (p.type === "LOAD") { totalLoaded += amt; if (acc === "ATHULYA_GPAY") gpayBal += amt; else boxBal += amt; }
+        else { totalSpent += amt; if (!p.reimbursed) { unpaidStaff += amt; unpaidCount++; } else if (settledAcc === "ATHULYA_GPAY") gpayBal -= amt; else boxBal -= amt; }
       });
-      const sumEl = document.getElementById("pcSummaryCards");
-      if (sumEl) {
-        sumEl.innerHTML = `<div class="bg-[#1e293b] border border-emerald-500/40 rounded-2xl p-3.5"><div class="text-[10px] font-bold uppercase text-emerald-400">💵 Counter Cash Box Balance</div><div class="text-xl font-extrabold font-mono text-white mt-1">₹${formatINR(boxBal)}</div></div><div class="bg-[#1e293b] border border-cyan-500/40 rounded-2xl p-3.5"><div class="text-[10px] font-bold uppercase text-cyan-400">📱 Athulya GPay Petty Balance</div><div class="text-xl font-extrabold font-mono text-white mt-1">₹${formatINR(gpayBal)}</div></div><div class="bg-[#1e293b] border border-amber-500/40 rounded-2xl p-3.5"><div class="text-[10px] font-bold uppercase text-amber-400">⏳ Unpaid to Staff (Reimburse Due)</div><div class="text-xl font-extrabold font-mono text-amber-300 mt-1">₹${formatINR(unpaidStaff)}</div></div>`;
-      }
-      const brFilter = document.getElementById("pcFilterBranch")?.value || "ALL";
-      const stFilter = document.getElementById("pcFilterStatus")?.value || "ALL";
-      const filtered = list.filter(p => {
-        if (brFilter !== "ALL" && p.branch !== brFilter) return false;
-        if (stFilter === "UNPAID" && (p.type === "LOAD" || p.reimbursed)) return false;
-        if (stFilter === "PAID" && (p.type === "LOAD" || !p.reimbursed)) return false;
-        if (stFilter === "LOAD" && p.type !== "LOAD") return false;
-        return true;
-      });
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("pcKpiBalance", `₹${formatINR(boxBal)}`); setTxt("pcKpiGpayBalance", `₹${formatINR(gpayBal)}`); setTxt("pcKpiPendingReimb", `₹${formatINR(unpaidStaff)}`); setTxt("pcKpiLoaded", `₹${formatINR(totalLoaded)}`); setTxt("pcKpiSpent", `₹${formatINR(totalSpent)}`); setTxt("pettyUnpaidCountBadge", String(unpaidCount));
+      const accF = document.getElementById("pcFilterAccount")?.value || "ALL"; const typeF = document.getElementById("pcFilterType")?.value || "ALL"; const brF = document.getElementById("pcFilterBranch")?.value || "ALL"; const moF = document.getElementById("pcFilterMonth")?.value || "";
+      const filtered = list.filter(p => { const acc = normalizePettyAccountCode(p.accountCode || p.paymentSource || p.category); if (accF !== "ALL" && acc !== accF) return false; if (brF !== "ALL" && p.branch !== brF) return false; if (moF && !String(p.dateIso || "").startsWith(moF)) return false; if (typeF === "UNPAID" && (p.type === "LOAD" || p.reimbursed)) return false; if (typeF === "PAID" && (p.type === "LOAD" || !p.reimbursed)) return false; if (typeF === "LOAD" && p.type !== "LOAD") return false; if (typeF === "EXPENSE" && p.type === "LOAD") return false; return true; });
       const canManage = typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser();
-      const cont = document.getElementById("pcLedgerContainer");
-      if (!cont) return;
-      if (filtered.length === 0) { cont.innerHTML = `<div class="bg-[#1e293b] border border-dashed border-[#334155] rounded-2xl p-8 text-center text-xs text-slate-400">No petty cash vouchers match this filter.</div>`; return; }
-      cont.innerHTML = filtered.map(p => {
+      const tbody = document.getElementById("pettyCashTableBody"); if (!tbody) return;
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No petty cash vouchers match this filter.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map(p => {
         const isLoad = p.type === "LOAD";
-        const settleBtns = (!isLoad && canManage) ? (p.reimbursed
-          ? `<button type="button" onclick="togglePettyCashReimbursed('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-pointer">✅ Paid (${escapeHtml(p.settledVia || "Settled")})</button>`
-          : `<button type="button" onclick="togglePettyCashReimbursed('${p.id}', 'Counter Petty Cash Box')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer">💵 Pay Cash</button><button type="button" onclick="togglePettyCashReimbursed('${p.id}', 'Athulya GPay Petty Account')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer">📱 Pay GPay</button>`)
-          : (!isLoad ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${p.reimbursed ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${p.reimbursed ? "✅ Paid" : "⏳ Unpaid"}</span>` : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">➕ CASH LOAD</span>`);
-        const delBtn = canManage ? `<button type="button" onclick="deletePettyCashEntry('${p.id}')" class="p-1 rounded bg-[#0f172a] text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer">✕</button>` : "";
-        return `<div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-3.5 text-xs space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#0f172a] text-amber-300 border border-[#334155]">${escapeHtml(p.voucher || "")}</span><span class="font-bold text-white">${escapeHtml(p.description)}</span></div><span class="font-mono font-extrabold text-sm ${isLoad ? "text-emerald-300" : "text-rose-300"}">${isLoad ? "+" : "-"}₹${formatINR(p.amount)}</span></div><div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400"><span>${escapeHtml(p.dateIso)} • ${escapeHtml(p.branch)} • ${escapeHtml(p.category)} • By <strong class="text-slate-200">${escapeHtml(p.paidByStaff)}</strong> (${escapeHtml(p.paymentSource)})</span><div class="flex items-center gap-1.5">${settleBtns}${delBtn}</div></div></div>`;
+        const settleBtns = (!isLoad && canManage) ? (p.reimbursed ? `<button type="button" onclick="togglePettyCashReimbursed('${p.id}')" class="px-2 py-1 rounded-lg text-[11.5px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-pointer">Paid</button>` : `<div class="inline-flex items-center gap-1"><button type="button" onclick="togglePettyCashReimbursed('${p.id}', 'Counter Petty Cash Box')" class="px-2 py-1 rounded-lg text-[11.5px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer">Pay Cash</button><button type="button" onclick="togglePettyCashReimbursed('${p.id}', 'Athulya GPay Petty Account')" class="px-2 py-1 rounded-lg text-[11.5px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer">Pay GPay</button></div>`) : (!isLoad ? `<span class="px-2 py-0.5 rounded text-[11.5px] font-bold ${p.reimbursed ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${p.reimbursed ? "Paid" : "Unpaid"}</span>` : `<span class="px-2 py-0.5 rounded text-[11.5px] font-bold bg-emerald-500/20 text-emerald-300">LOAD</span>`);
+        const delBtn = canManage ? `<button type="button" onclick="deletePettyCashEntry('${p.id}')" class="p-1 rounded bg-surface text-slate-400 hover:text-red-400 border border-line cursor-pointer">✕</button>` : "";
+        return `<tr class="hover:bg-slate-800/40"><td class="py-2.5 px-2 whitespace-nowrap"><div class="font-mono font-bold text-amber-300">${escapeHtml(p.voucher || "")}</div><div class="text-[11.5px] text-slate-400 font-mono">${escapeHtml(p.dateIso || "")} • ${escapeHtml(p.branch || "")}</div></td><td class="py-2.5 px-2"><div class="font-semibold text-white">${escapeHtml(p.paidByStaff || "")}</div><div class="text-[11.5px] text-slate-400">${escapeHtml(formatPettyAccountLabel(p.accountCode || p.paymentSource))}</div></td><td class="py-2.5 px-2"><div class="text-white font-medium">${escapeHtml(p.description || "")}</div><div class="text-[11.5px] text-slate-400">${escapeHtml(p.category || "")}</div></td><td class="py-2.5 px-2 text-right font-mono font-extrabold whitespace-nowrap ${isLoad ? "text-emerald-300" : "text-rose-300"}">${isLoad ? "+" : "-"}₹${formatINR(p.amount)}</td><td class="py-2.5 px-2 text-center whitespace-nowrap">${settleBtns}</td><td class="py-2.5 px-2 text-right whitespace-nowrap">${delBtn}</td></tr>`;
       }).join("");
     }
-    function exportPettyCashCSV() {
-      const headers = ["Voucher #", "Date", "Branch", "Type", "Category", "Paid By", "Source", "Description", "Amount", "Status", "Settled Via"];
-      const rows = (state.pettyCash || []).map(p => [p.voucher, p.dateIso, p.branch, p.type, p.category, p.paidByStaff, p.paymentSource, p.description, p.amount, p.reimbursed ? "Paid" : "Unpaid", p.settledVia || ""]);
-      downloadCSVFile(`Media_Faktory_Petty_Cash_${getTodayIsoLocal()}.csv`, headers, rows);
+    function exportPettyCashCSV() { downloadCSVFile(`Media_Faktory_Petty_Cash_${getTodayIsoLocal()}.csv`, ["Voucher #", "Date", "Branch", "Type", "Category", "Paid By", "Source", "Description", "Amount", "Status", "Settled Via"], (state.pettyCash || []).map(p => [p.voucher, p.dateIso, p.branch, p.type, p.category, p.paidByStaff, p.paymentSource, p.description, p.amount, p.reimbursed ? "Paid" : "Unpaid", p.settledVia || ""])); }
+    function exportPettyCashPDF() { const win = window.open("", "_blank"); if (!win) return; const rows = (state.pettyCash || []).map(p => `<tr><td>${escapeHtml(p.voucher||"")}</td><td>${escapeHtml(p.dateIso||"")}</td><td>${escapeHtml(p.paidByStaff||"")}</td><td>${escapeHtml(p.description||"")}</td><td style="text-align:right">${p.type==="LOAD"?"+":"-"}₹${formatINR(p.amount)}</td></tr>`).join(""); win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Petty Cash</title><style>body{font-family:sans-serif;padding:24px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}</style></head><body><h2>Media Faktory — Petty Cash Statement</h2><table><tr><th>Voucher</th><th>Date</th><th>Staff</th><th>Details</th><th>Amount</th></tr>${rows}</table><script>window.onload=function(){setTimeout(function(){window.print();},250);}<\/script></body></html>`); win.document.close(); }
+    function copyPettyCashWhatsApp() { const lines = ["*Media Faktory — Petty Cash Summary*", ""]; (state.pettyCash || []).slice(0, 15).forEach(p => lines.push(`• *${p.voucher}* (${p.dateIso}): ${p.description} — *${p.type === "LOAD" ? "+" : "-"}₹${formatINR(p.amount)}*`)); copyTextToClipboard(lines.join("\n"), "Petty Cash summary copied!"); }
+    function syncStoreCashAndFreelanceUI() { initStoreCashForm(); initFreelanceForm(); }
+    function toggleStoreCashAutoPetty() { const purp = document.getElementById("scPurposeInput")?.value || ""; const wrap = document.getElementById("scAutoPettyWrap"); if (wrap) wrap.classList.toggle("hidden", purp !== "Transfer to Counter Petty Cash"); }
+    function setStoreCashMode(type) {
+      const mode = ["CASH_IN", "BANK_DEPOSIT", "CASH_OUT"].includes(type) ? type : "CASH_IN";
+      const typeInp = document.getElementById("scEntryTypeInput"); if (typeInp) typeInp.value = mode;
+      const lbl = document.getElementById("scPartyLabel"); if (lbl) lbl.textContent = mode === "BANK_DEPOSIT" ? "Bank Name *" : (mode === "CASH_OUT" ? "Paid To / Recipient *" : "Customer Name *");
+      const purpRow = document.getElementById("scPurposeRow"); if (purpRow) purpRow.classList.toggle("hidden", mode !== "CASH_OUT");
+      const submitBtn = document.getElementById("scSubmitBtn");
+      if (submitBtn) { submitBtn.textContent = mode === "CASH_IN" ? "Record Customer Cash Received" : (mode === "BANK_DEPOSIT" ? "Record Bank Cash Deposit" : "Record Counter Cash Out / Transfer"); }
+      ["CASH_IN", "BANK_DEPOSIT", "CASH_OUT"].forEach(t => { const b = document.getElementById("scModeBtn_" + t); if (b) b.className = t === mode ? "py-2 rounded-lg text-[12.5px] font-bold bg-emerald-600 text-white shadow cursor-pointer" : "py-2 rounded-lg text-[12.5px] font-semibold text-slate-300 hover:text-white cursor-pointer"; });
+      toggleStoreCashAutoPetty();
     }
-    function copyPettyCashWhatsApp() {
-      const lines = ["*Media Faktory — Petty Cash & Vouchers Summary*", ""];
-      (state.pettyCash || []).slice(0, 15).forEach(p => lines.push(`• *${p.voucher}* (${p.dateIso}): ${p.description} — *${p.type === "LOAD" ? "+" : "-"}₹${formatINR(p.amount)}* [${p.type === "LOAD" ? "Loaded" : (p.reimbursed ? "Paid" : "Unpaid to " + p.paidByStaff)}]`));
-      copyTextToClipboard(lines.join("\n"), "Petty Cash summary copied for WhatsApp!");
-    }
-
-    function setStoreCashType(type) {
-      document.getElementById("scEntryTypeInput").value = type;
-      const lbl = document.getElementById("scPartyLabel");
-      if (lbl) lbl.textContent = type === "BANK_DEPOSIT" ? "Bank Name *" : (type === "CASH_OUT" ? "Paid To / Purpose *" : "Customer Name *");
-      const purpSel = document.getElementById("scPurposeInput");
-      if (purpSel) {
-        if (type === "CASH_IN") purpSel.value = "Customer Cash Sale";
-        else if (type === "BANK_DEPOSIT") purpSel.value = "Bank Deposit (Canara Bank)";
-        else purpSel.value = "Transfer to Counter Petty Cash";
-      }
-      ["CASH_IN", "BANK_DEPOSIT", "CASH_OUT"].forEach(t => {
-        const b = document.getElementById("scTypeBtn_" + t);
-        if (b) b.className = t === type ? "py-2 rounded-xl font-bold bg-cyan-600 text-white cursor-pointer" : "py-2 rounded-xl font-semibold bg-[#0f172a] text-slate-300 border border-[#334155] cursor-pointer";
-      });
-    }
-    function generateNextStoreCashRef() {
-      const yr = String(new Date().getFullYear());
-      const prefix = `MF-CSH-${yr}-`;
-      let maxSeq = 0;
-      (state.storeCash || []).forEach(c => { const r = String(c.refNo || ""); if (r.startsWith(prefix)) { const n = parseInt(r.slice(prefix.length), 10); if (!isNaN(n) && n > maxSeq) maxSeq = n; } });
-      return `${prefix}${String(maxSeq + 1).padStart(3, "0")}`;
-    }
-    function initStoreCashForm() {
-      const dInp = document.getElementById("scDateInput"); if (dInp && !dInp.value) dInp.value = getTodayIsoLocal();
-      const bdg = document.getElementById("scRefBadge"); if (bdg) bdg.textContent = generateNextStoreCashRef();
-    }
+    const setStoreCashType = setStoreCashMode;
+    function generateNextStoreCashRef() { const yr = String(new Date().getFullYear()); const prefix = `MF-CSH-${yr}-`; let maxSeq = 0; (state.storeCash || []).forEach(c => { const r = String(c.refNo || ""); if (r.startsWith(prefix)) { const n = parseInt(r.slice(prefix.length), 10); if (!isNaN(n) && n > maxSeq) maxSeq = n; } }); return `${prefix}${String(maxSeq + 1).padStart(3, "0")}`; }
+    function initStoreCashForm() { const dInp = document.getElementById("scDateInput"); if (dInp && !dInp.value) dInp.value = getTodayIsoLocal(); const refInp = document.getElementById("scRefInput"); if (refInp) refInp.value = generateNextStoreCashRef(); const hInp = document.getElementById("scHandledByInput"); if (hInp && !hInp.value && currentUser) hInp.value = currentUser.displayName; setStoreCashMode(document.getElementById("scEntryTypeInput")?.value || "CASH_IN"); }
     function saveStoreCashEntry() {
-      const type = document.getElementById("scEntryTypeInput").value || "CASH_IN";
-      const dateIso = document.getElementById("scDateInput").value || getTodayIsoLocal();
-      const branch = document.getElementById("scBranchInput").value || "Calicut";
-      const party = document.getElementById("scPartyInput").value.trim();
-      const amount = Math.max(0, parseFloat(document.getElementById("scAmountInput").value) || 0);
-      const billRef = document.getElementById("scBillRefInput").value.trim();
-      const purpose = document.getElementById("scPurposeInput").value;
-      const notes = document.getElementById("scNotesInput").value.trim();
-      if (!party || amount <= 0) { showToast("Enter name and valid amount!", "amber"); return; }
+      const type = document.getElementById("scEntryTypeInput")?.value || "CASH_IN";
+      const dateIso = document.getElementById("scDateInput")?.value || getTodayIsoLocal();
+      const branch = document.getElementById("scBranchInput")?.value || "Calicut";
+      const party = (document.getElementById("scPartyInput")?.value || "").trim();
+      const amount = Math.max(0, parseFloat(document.getElementById("scAmountInput")?.value) || 0);
+      const billRef = (document.getElementById("scBillRefInput")?.value || "").trim();
+      const purpose = type === "CASH_IN" ? "Customer Cash Sale" : (type === "BANK_DEPOSIT" ? "Bank Deposit" : (document.getElementById("scPurposeInput")?.value || "Direct Store Expense"));
+      const handledBy = (document.getElementById("scHandledByInput")?.value || "").trim() || (currentUser ? currentUser.displayName : "Staff");
+      const notes = (document.getElementById("scNotesInput")?.value || "").trim();
+      if (!party || amount <= 0) { showToast("Enter customer/bank name and a valid amount!", "amber"); return; }
       const refNo = generateNextStoreCashRef();
-      const handledBy = currentUser ? currentUser.displayName : "Staff";
       const entry = { id: "sc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), refNo, dateIso, branch, type, party, billRef, purpose, handledBy, notes, amount, updatedAt: Date.now() };
       if (!Array.isArray(state.storeCash)) state.storeCash = [];
       state.storeCash.unshift(entry);
-      // Auto-link Transfer to Counter Petty Cash into Petty Cash Box
-      let linkedPcEntry = null;
-      if (type === "CASH_OUT" && purpose === "Transfer to Counter Petty Cash") {
+      let linkedPc = null;
+      const autoAddPetty = document.getElementById("scAutoAddToPettyToggle")?.checked !== false;
+      if (type === "CASH_OUT" && purpose === "Transfer to Counter Petty Cash" && autoAddPetty) {
         if (!Array.isArray(state.pettyCash)) state.pettyCash = [];
-        linkedPcEntry = {
-          id: "pc_" + (Date.now() + 1) + "_" + Math.random().toString(36).slice(2, 6),
-          type: "LOAD", dateIso, branch, category: "Store Cash Transfer", amount, paidByStaff: handledBy,
-          paymentSource: "Counter Petty Cash Box", description: `Transferred from Store Cash (${refNo}) — ${party}`,
-          voucher: generateNextVoucherNumber(), reimbursed: true, settledVia: "", settledBy: "", settledAt: "", enteredBy: handledBy, updatedAt: Date.now()
-        };
-        state.pettyCash.unshift(linkedPcEntry);
+        linkedPc = { id: "pc_" + (Date.now() + 1) + "_" + Math.random().toString(36).slice(2, 6), type: "LOAD", dateIso, branch, category: "Store Cash Transfer", amount, paidByStaff: handledBy, paymentSource: "Counter Petty Cash Box", accountCode: "COUNTER_CASH", description: `Transferred from Store Cash (${refNo}) — ${party}`, voucher: generateNextVoucherNumber(), reimbursed: true, settledVia: "", settledBy: "", settledAt: "", enteredBy: handledBy, updatedAt: Date.now() };
+        state.pettyCash.unshift(linkedPc);
       }
       persistDatabaseToStorage();
       document.getElementById("scPartyInput").value = ""; document.getElementById("scAmountInput").value = ""; document.getElementById("scBillRefInput").value = ""; document.getElementById("scNotesInput").value = "";
-      initStoreCashForm(); renderStoreCashLedger();
-      if (state.sheetSyncUrl) {
-        fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertStoreCash", entry }) }).catch(() => {});
-        if (linkedPcEntry) fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertPettyCash", entry: linkedPcEntry }) }).catch(() => {});
-      }
-      showToast(linkedPcEntry ? `Saved ${refNo} & loaded ₹${formatINR(amount)} into Counter Petty Cash Box!` : `Saved ${refNo} (₹${formatINR(amount)})!`, "emerald");
+      initStoreCashForm(); renderStoreCashLedger(); if (linkedPc) renderPettyCashLedger();
+      if (state.sheetSyncUrl) { fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertStoreCash", entry }) }).catch(() => {}); if (linkedPc) fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertPettyCash", entry: linkedPc }) }).catch(() => {}); }
+      showToast(linkedPc ? `Saved ${refNo} & credited Counter Petty Cash!` : `Saved ${refNo} (₹${formatINR(amount)})!`, "emerald");
     }
-    function deleteStoreCashEntry(id) {
-      if (!(typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser())) return;
-      recordDeletedId(id); state.storeCash = (state.storeCash || []).filter(x => x.id !== id);
-      saveLocalOnly(); renderStoreCashLedger();
-      if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud();
-      if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("STORE_CASH", id);
-      showToast("Store cash entry deleted from App, Cloud & Sheet.", "amber");
-    }
+    function deleteStoreCashEntry(id) { if (!(typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser())) return; recordDeletedId(id); state.storeCash = (state.storeCash || []).filter(x => x.id !== id); saveLocalOnly(); renderStoreCashLedger(); if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud(); if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("STORE_CASH", id); showToast("Store cash entry deleted.", "amber"); }
     function renderStoreCashLedger() {
-      const list = state.storeCash || [];
-      let cashIn = 0, bankDep = 0, cashOut = 0;
+      const list = state.storeCash || []; let cashIn = 0, bankDep = 0, cashOut = 0;
       list.forEach(c => { const a = Number(c.amount) || 0; if (c.type === "CASH_IN") cashIn += a; else if (c.type === "BANK_DEPOSIT") bankDep += a; else cashOut += a; });
       const netDrawer = cashIn - bankDep - cashOut;
-      const sumEl = document.getElementById("scSummaryCards");
-      if (sumEl) sumEl.innerHTML = `<div class="bg-[#1e293b] border border-emerald-500/40 rounded-2xl p-3.5"><div class="text-[10px] font-bold uppercase text-emerald-400">💵 Net Store Cash in Drawer</div><div class="text-xl font-extrabold font-mono text-white mt-1">₹${formatINR(netDrawer)}</div></div><div class="bg-[#1e293b] border border-cyan-500/40 rounded-2xl p-3.5"><div class="text-[10px] font-bold uppercase text-cyan-400">🏦 Total Deposited to Bank</div><div class="text-xl font-extrabold font-mono text-white mt-1">₹${formatINR(bankDep)}</div></div><div class="bg-[#1e293b] border border-amber-500/40 rounded-2xl p-3.5"><div class="text-[10px] font-bold uppercase text-amber-400">💸 Cash Used / Transferred</div><div class="text-xl font-extrabold font-mono text-amber-300 mt-1">₹${formatINR(cashOut)}</div></div>`;
-      const brFilter = document.getElementById("scFilterBranch")?.value || "ALL";
-      const filtered = list.filter(c => brFilter === "ALL" || c.branch === brFilter);
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("scKpiDrawer", `₹${formatINR(netDrawer)}`); setTxt("scKpiCashIn", `₹${formatINR(cashIn)}`); setTxt("scKpiDeposited", `₹${formatINR(bankDep)}`); setTxt("scKpiCashOut", `₹${formatINR(cashOut)}`); setTxt("storeCashBalanceBadge", `₹${formatINR(netDrawer)}`);
+      const tF = document.getElementById("scFilterType")?.value || "ALL"; const brF = document.getElementById("scFilterBranch")?.value || "ALL"; const moF = document.getElementById("scFilterMonth")?.value || "";
+      const filtered = list.filter(c => (tF === "ALL" || c.type === tF) && (brF === "ALL" || c.branch === brF) && (!moF || String(c.dateIso || "").startsWith(moF)));
       const canManage = typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser();
-      const cont = document.getElementById("scLedgerContainer");
-      if (!cont) return;
-      if (filtered.length === 0) { cont.innerHTML = `<div class="bg-[#1e293b] border border-dashed border-[#334155] rounded-2xl p-8 text-center text-xs text-slate-400">No store cash entries recorded yet.</div>`; return; }
-      cont.innerHTML = filtered.map(c => {
+      const tbody = document.getElementById("storeCashTableBody"); if (!tbody) return;
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No store cash entries recorded for this filter.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map(c => {
         const isIn = c.type === "CASH_IN";
-        const delBtn = canManage ? `<button type="button" onclick="deleteStoreCashEntry('${c.id}')" class="p-1 rounded bg-[#0f172a] text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer">✕</button>` : "";
-        return `<div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-3.5 text-xs space-y-1.5"><div class="flex justify-between items-center"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#0f172a] text-cyan-300 border border-[#334155]">${escapeHtml(c.refNo || "")}</span><span class="font-bold text-white">${escapeHtml(c.party)}</span><span class="text-slate-400">(${escapeHtml(c.purpose)})</span></div><span class="font-mono font-extrabold text-sm ${isIn ? "text-emerald-300" : "text-amber-300"}">${isIn ? "+" : "-"}₹${formatINR(c.amount)}</span></div><div class="flex justify-between items-center text-[11px] text-slate-400"><span>${escapeHtml(c.dateIso)} • ${escapeHtml(c.branch)} • Ref: ${escapeHtml(c.billRef || "—")} • By ${escapeHtml(c.handledBy || "")}</span>${delBtn}</div></div>`;
+        const delBtn = canManage ? `<button type="button" onclick="deleteStoreCashEntry('${c.id}')" class="p-1 rounded bg-surface text-slate-400 hover:text-red-400 border border-line cursor-pointer">✕</button>` : "";
+        return `<tr class="hover:bg-slate-800/40"><td class="py-2.5 px-2 whitespace-nowrap"><div class="font-mono font-bold text-cyan-300">${escapeHtml(c.refNo || "")}</div><div class="text-[11.5px] text-slate-400 font-mono">${escapeHtml(c.dateIso || "")}</div></td><td class="py-2.5 px-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[11.5px] font-bold ${isIn ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${escapeHtml(c.type || "")}</span><div class="text-[11.5px] text-slate-400 mt-0.5">${escapeHtml(c.branch || "")} • ${escapeHtml(c.handledBy || "")}</div></td><td class="py-2.5 px-2"><div class="font-semibold text-white">${escapeHtml(c.party || "")}</div><div class="text-[11.5px] text-slate-400">${escapeHtml(c.purpose || "")}${c.billRef ? " • Ref: " + escapeHtml(c.billRef) : ""}</div></td><td class="py-2.5 px-2 text-right font-mono font-extrabold whitespace-nowrap ${isIn ? "text-emerald-300" : "text-amber-300"}">${isIn ? "+" : "-"}₹${formatINR(c.amount)}</td><td class="py-2.5 px-2 text-right whitespace-nowrap">${delBtn}</td></tr>`;
       }).join("");
     }
-    function copyStoreCashWhatsApp() {
-      const lines = ["*Media Faktory — Store Cash & Bank Deposit Summary*", ""];
-      (state.storeCash || []).slice(0, 15).forEach(c => lines.push(`• *${c.refNo}* (${c.dateIso}): ${c.party} (${c.purpose}) — *${c.type === "CASH_IN" ? "+" : "-"}₹${formatINR(c.amount)}*`));
-      copyTextToClipboard(lines.join("\n"), "Store Cash summary copied for WhatsApp!");
-    }
-
-    function initFreelanceForm() {
-      const dInp = document.getElementById("flDateInput"); if (dInp && !dInp.value) dInp.value = getTodayIsoLocal();
-      const tInp = document.getElementById("flTechInput");
-      if (tInp && currentUser && (currentUser.displayName === "Rijil" || currentUser.displayName === "Rinoj")) tInp.value = currentUser.displayName;
-    }
-    function saveFreelanceEntry() {
-      const tech = document.getElementById("flTechInput").value || "Rijil";
-      const dateIso = document.getElementById("flDateInput").value || getTodayIsoLocal();
-      const workType = document.getElementById("flWorkTypeInput").value;
-      const amount = Math.max(0, parseFloat(document.getElementById("flAmountInput").value) || 0);
-      const branch = document.getElementById("flBranchInput").value || "Calicut";
-      const customerRef = document.getElementById("flCustRefInput").value.trim();
-      const details = document.getElementById("flDetailsInput").value.trim();
-      if (amount <= 0 || !details) { showToast("Enter valid payout amount and work details!", "amber"); return; }
+    function exportStoreCashCSV() { downloadCSVFile(`Media_Faktory_Store_Cash_${getTodayIsoLocal()}.csv`, ["Ref #", "Date", "Branch", "Type", "Party", "Bill Ref", "Purpose", "Handled By", "Notes", "Amount"], (state.storeCash || []).map(c => [c.refNo, c.dateIso, c.branch, c.type, c.party, c.billRef, c.purpose, c.handledBy, c.notes, c.type === "CASH_IN" ? c.amount : -c.amount])); }
+    function exportStoreCashPDF() { const win = window.open("", "_blank"); if (!win) return; const rows = (state.storeCash || []).map(c => `<tr><td>${escapeHtml(c.refNo||"")}</td><td>${escapeHtml(c.dateIso||"")}</td><td>${escapeHtml(c.type||"")}</td><td>${escapeHtml(c.party||"")}</td><td style="text-align:right">${c.type==="CASH_IN"?"+":"-"}₹${formatINR(c.amount)}</td></tr>`).join(""); win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Store Cash Book</title><style>body{font-family:sans-serif;padding:24px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}</style></head><body><h2>Media Faktory — Store Cash Book</h2><table><tr><th>Ref</th><th>Date</th><th>Type</th><th>Party</th><th>Amount</th></tr>${rows}</table><script>window.onload=function(){setTimeout(function(){window.print();},250);}<\/script></body></html>`); win.document.close(); }
+    function copyStoreCashWhatsApp() { const lines = ["*Media Faktory — Store Cash Summary*", ""]; (state.storeCash || []).slice(0, 15).forEach(c => lines.push(`• *${c.refNo}* (${c.dateIso}): ${c.party} — *${c.type === "CASH_IN" ? "+" : "-"}₹${formatINR(c.amount)}*`)); copyTextToClipboard(lines.join("\n"), "Store Cash summary copied!"); }
+    function initFreelanceForm() { const dInp = document.getElementById("flDateInput"); if (dInp && !dInp.value) dInp.value = getTodayIsoLocal(); const tInp = document.getElementById("flTechInput"); if (tInp && currentUser && (currentUser.displayName === "Rijil" || currentUser.displayName === "Rinoj")) tInp.value = currentUser.displayName; }
+    function saveFreelanceWorkEntry() {
+      const tech = document.getElementById("flTechInput")?.value || "Rijil";
+      const dateIso = document.getElementById("flDateInput")?.value || getTodayIsoLocal();
+      const workType = document.getElementById("flWorkTypeInput")?.value || "Custom PC Assembly";
+      const amount = Math.max(0, parseFloat(document.getElementById("flAmountInput")?.value) || 0);
+      const branch = document.getElementById("flBranchInput")?.value || "Calicut";
+      const customerRef = (document.getElementById("flCustomerRefInput")?.value || "").trim();
+      const details = (document.getElementById("flDetailsInput")?.value || "").trim();
+      if (amount <= 0 || !details) { showToast("Enter a valid payout amount and work details!", "amber"); return; }
       const entry = { id: "fl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), dateIso, tech, branch, workType, customerRef, details, amount, status: "UNPAID", payoutBatchId: "", paymentMode: "", utrRef: "", paidDate: "", enteredBy: currentUser ? currentUser.displayName : tech, updatedAt: Date.now() };
       if (!Array.isArray(state.freelanceWork)) state.freelanceWork = [];
-      state.freelanceWork.unshift(entry);
-      persistDatabaseToStorage();
-      document.getElementById("flAmountInput").value = ""; document.getElementById("flCustRefInput").value = ""; document.getElementById("flDetailsInput").value = "";
+      state.freelanceWork.unshift(entry); persistDatabaseToStorage();
+      document.getElementById("flAmountInput").value = ""; document.getElementById("flCustomerRefInput").value = ""; document.getElementById("flDetailsInput").value = "";
       renderFreelanceLedger();
-      if (state.sheetSyncUrl) { fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertFreelanceWork", entry }) }).catch(() => {}); }
+      if (state.sheetSyncUrl) fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertFreelanceWork", entry }) }).catch(() => {});
       showToast(`Logged ₹${formatINR(amount)} freelance job for ${tech}!`, "emerald");
     }
-    function settleFreelanceTechAll(techName) {
-      const canManage = typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser();
-      if (!canManage) { showToast("Only Admin or Accounts (Athulya) can settle freelance payouts.", "amber"); return; }
+    const saveFreelanceEntry = saveFreelanceWorkEntry;
+    function openFreelanceSettlePrompt(techName) {
+      if (!(typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser())) { showToast("Only Admin or Accounts (Athulya) can settle payouts.", "amber"); return; }
       const unpaid = (state.freelanceWork || []).filter(f => f.tech === techName && f.status !== "PAID");
       if (unpaid.length === 0) { showToast(`No unpaid jobs pending for ${techName}.`, "amber"); return; }
-      const batchId = `MF-PAY-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
-      const paidDate = getTodayIsoLocal();
-      let totalPaid = 0;
-      unpaid.forEach(f => {
-        f.status = "PAID"; f.payoutBatchId = batchId; f.paymentMode = "Bank Transfer / UPI"; f.paidDate = paidDate; f.updatedAt = Date.now();
-        totalPaid += Number(f.amount) || 0;
-        if (state.sheetSyncUrl) { fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertFreelanceWork", entry: f }) }).catch(() => {}); }
-      });
+      const batchId = `MF-PAY-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`; const paidDate = getTodayIsoLocal(); let totalPaid = 0;
+      unpaid.forEach(f => { f.status = "PAID"; f.payoutBatchId = batchId; f.paymentMode = "Bank Transfer / UPI"; f.paidDate = paidDate; f.updatedAt = Date.now(); totalPaid += Number(f.amount) || 0; if (state.sheetSyncUrl) fetch(state.sheetSyncUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret: state.sheetSyncSecret, action: "upsertFreelanceWork", entry: f }) }).catch(() => {}); });
       persistDatabaseToStorage(); renderFreelanceLedger();
       copyTextToClipboard(`*Media Faktory — Freelance Payout Receipt*\n*Technician:* ${techName}\n*Batch ID:* ${batchId}\n*Jobs Settled:* ${unpaid.length}\n*Total Paid:* ₹${formatINR(totalPaid)}/-\n*Date:* ${paidDate}`, `Settled ₹${formatINR(totalPaid)} for ${techName} & copied WhatsApp receipt!`);
     }
-    function deleteFreelanceEntry(id) {
-      if (!(typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser())) return;
-      recordDeletedId(id); state.freelanceWork = (state.freelanceWork || []).filter(x => x.id !== id);
-      saveLocalOnly(); renderFreelanceLedger();
-      if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud();
-      if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("FREELANCE", id);
-      showToast("Freelance entry deleted from App, Cloud & Sheet.", "amber");
-    }
+    const settleFreelanceTechAll = openFreelanceSettlePrompt;
+    function deleteFreelanceEntry(id) { if (!(typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser())) return; recordDeletedId(id); state.freelanceWork = (state.freelanceWork || []).filter(x => x.id !== id); saveLocalOnly(); renderFreelanceLedger(); if (state.cloudSyncUrl && typeof pushDirectSnapshotToCloud === "function") pushDirectSnapshotToCloud(); if (typeof deleteRecordFromGoogleSheet === "function") deleteRecordFromGoogleSheet("FREELANCE", id); showToast("Freelance entry deleted.", "amber"); }
     function renderFreelanceLedger() {
-      const list = state.freelanceWork || [];
-      let rijilDue = 0, rinojDue = 0, paidTotal = 0;
-      list.forEach(f => {
-        const a = Number(f.amount) || 0;
-        if (f.status === "PAID") paidTotal += a;
-        else if (f.tech === "Rijil") rijilDue += a;
-        else if (f.tech === "Rinoj") rinojDue += a;
-      });
-      const sumEl = document.getElementById("flSummaryCards");
-      if (sumEl) sumEl.innerHTML = `<div class="bg-[#1e293b] border border-amber-500/40 rounded-2xl p-3.5"><div class="text-[10px] font-bold uppercase text-amber-400">⏳ Rijil Unpaid Due</div><div class="text-xl font-extrabold font-mono text-amber-300 mt-1">₹${formatINR(rijilDue)}</div></div><div class="bg-[#1e293b] border border-cyan-500/40 rounded-2xl p-3.5"><div class="text-[10px] font-bold uppercase text-cyan-400">⏳ Rinoj Unpaid Due</div><div class="text-xl font-extrabold font-mono text-cyan-300 mt-1">₹${formatINR(rinojDue)}</div></div><div class="bg-[#1e293b] border border-emerald-500/40 rounded-2xl p-3.5"><div class="text-[10px] font-bold uppercase text-emerald-400">✅ Total Settled / Paid</div><div class="text-xl font-extrabold font-mono text-white mt-1">₹${formatINR(paidTotal)}</div></div>`;
+      const list = state.freelanceWork || []; let rijilDue = 0, rijilCnt = 0, rinojDue = 0, rinojCnt = 0, paidTotal = 0;
+      list.forEach(f => { const a = Number(f.amount) || 0; if (f.status === "PAID") paidTotal += a; else if (f.tech === "Rijil") { rijilDue += a; rijilCnt++; } else if (f.tech === "Rinoj") { rinojDue += a; rinojCnt++; } });
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("flKpiRijilDue", `₹${formatINR(rijilDue)}`); setTxt("flKpiRijilCount", `${rijilCnt} unpaid jobs`); setTxt("flKpiRinojDue", `₹${formatINR(rinojDue)}`); setTxt("flKpiRinojCount", `${rinojCnt} unpaid jobs`); setTxt("flKpiPaidTotal", `₹${formatINR(paidTotal)}`); setTxt("freelanceUnpaidBadge", `₹${formatINR(rijilDue + rinojDue)} Due`);
       const canManage = typeof canManagePettyCashAdmin === "function" ? canManagePettyCashAdmin() : isAdminUser();
-      const settleWrap = document.getElementById("flSettleButtonsWrap");
-      if (settleWrap) settleWrap.innerHTML = canManage ? `${rijilDue > 0 ? `<button type="button" onclick="settleFreelanceTechAll('Rijil')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold cursor-pointer">💳 Settle Rijil (₹${formatINR(rijilDue)})</button>` : ""}${rinojDue > 0 ? `<button type="button" onclick="settleFreelanceTechAll('Rinoj')" class="px-2.5 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold cursor-pointer">💳 Settle Rinoj (₹${formatINR(rinojDue)})</button>` : ""}` : "";
-      const tFilter = document.getElementById("flFilterTech")?.value || "ALL";
-      const sFilter = document.getElementById("flFilterStatus")?.value || "UNPAID";
-      const filtered = list.filter(f => {
-        if (tFilter !== "ALL" && f.tech !== tFilter) return false;
-        if (sFilter === "UNPAID" && f.status === "PAID") return false;
-        if (sFilter === "PAID" && f.status !== "PAID") return false;
-        return true;
-      });
-      const cont = document.getElementById("flLedgerContainer");
-      if (!cont) return;
-      if (filtered.length === 0) { cont.innerHTML = `<div class="bg-[#1e293b] border border-dashed border-[#334155] rounded-2xl p-8 text-center text-xs text-slate-400">No freelance jobs match this filter.</div>`; return; }
-      cont.innerHTML = filtered.map(f => {
-        const isPaid = f.status === "PAID";
-        const delBtn = canManage ? `<button type="button" onclick="deleteFreelanceEntry('${f.id}')" class="p-1 rounded bg-[#0f172a] text-slate-400 hover:text-red-400 border border-[#334155] cursor-pointer">✕</button>` : "";
-        return `<div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-3.5 text-xs space-y-1.5"><div class="flex justify-between items-center"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">${escapeHtml(f.tech)}</span><span class="font-bold text-white">${escapeHtml(f.workType)}</span><span class="text-slate-300">— ${escapeHtml(f.details)}</span></div><span class="font-mono font-extrabold text-sm text-emerald-300">₹${formatINR(f.amount)}</span></div><div class="flex justify-between items-center text-[11px] text-slate-400"><span>${escapeHtml(f.dateIso)} • ${escapeHtml(f.branch)} ${f.customerRef ? "• Ref: " + escapeHtml(f.customerRef) : ""}</span><div class="flex items-center gap-1.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${isPaid ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${isPaid ? "✅ Paid (" + escapeHtml(f.payoutBatchId || "") + ")" : "⏳ Unpaid"}</span>${delBtn}</div></div></div>`;
-      }).join("");
+      const rjBtn = document.getElementById("flSettleRijilBtn"); const rnBtn = document.getElementById("flSettleRinojBtn");
+      if (rjBtn) rjBtn.classList.toggle("hidden", !canManage || rijilDue <= 0); if (rnBtn) rnBtn.classList.toggle("hidden", !canManage || rinojDue <= 0);
+      const tF = document.getElementById("flFilterTech")?.value || "ALL"; const sF = document.getElementById("flFilterStatus")?.value || "ALL"; const moF = document.getElementById("flFilterMonth")?.value || "";
+      const filtered = list.filter(f => (tF === "ALL" || f.tech === tF) && (sF === "ALL" || (sF === "PAID" ? f.status === "PAID" : f.status !== "PAID")) && (!moF || String(f.dateIso || "").startsWith(moF)));
+      const tbody = document.getElementById("freelanceTableBody"); if (!tbody) return;
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No freelance jobs match this filter.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map(f => { const isPaid = f.status === "PAID"; const delBtn = canManage ? `<button type="button" onclick="deleteFreelanceEntry('${f.id}')" class="p-1 rounded bg-surface text-slate-400 hover:text-red-400 border border-line cursor-pointer">✕</button>` : ""; return `<tr class="hover:bg-slate-800/40"><td class="py-2.5 px-2 whitespace-nowrap"><div class="font-bold text-cyan-300">${escapeHtml(f.tech || "")}</div><div class="text-[11.5px] text-slate-400 font-mono">${escapeHtml(f.dateIso || "")} • ${escapeHtml(f.branch || "")}</div></td><td class="py-2.5 px-2"><div class="font-semibold text-white">${escapeHtml(f.workType || "")}${f.customerRef ? ` (${escapeHtml(f.customerRef)})` : ""}</div><div class="text-[11.5px] text-slate-400">${escapeHtml(f.details || "")}</div></td><td class="py-2.5 px-2 text-right font-mono font-extrabold text-emerald-300 whitespace-nowrap">₹${formatINR(f.amount)}</td><td class="py-2.5 px-2 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11.5px] font-bold ${isPaid ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${isPaid ? "Paid (" + escapeHtml(f.payoutBatchId || "") + ")" : "Unpaid"}</span></td><td class="py-2.5 px-2 text-right whitespace-nowrap">${delBtn}</td></tr>`; }).join("");
     }
+    function exportFreelanceCSV() { downloadCSVFile(`Media_Faktory_Freelance_Payouts_${getTodayIsoLocal()}.csv`, ["Date", "Technician", "Branch", "Work Type", "Customer Ref", "Details", "Amount", "Status", "Batch ID", "Paid Date"], (state.freelanceWork || []).map(f => [f.dateIso, f.tech, f.branch, f.workType, f.customerRef, f.details, f.amount, f.status, f.payoutBatchId || "", f.paidDate || ""])); }
+    function exportFreelancePDF() { const win = window.open("", "_blank"); if (!win) return; const rows = (state.freelanceWork || []).map(f => `<tr><td>${escapeHtml(f.dateIso||"")}</td><td>${escapeHtml(f.tech||"")}</td><td>${escapeHtml(f.workType||"")} — ${escapeHtml(f.details||"")}</td><td style="text-align:right">₹${formatINR(f.amount)}</td><td>${escapeHtml(f.status||"")}</td></tr>`).join(""); win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Freelance Statement</title><style>body{font-family:sans-serif;padding:24px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}</style></head><body><h2>Media Faktory — Freelance Payout Statement</h2><table><tr><th>Date</th><th>Tech</th><th>Details</th><th>Amount</th><th>Status</th></tr>${rows}</table><script>window.onload=function(){setTimeout(function(){window.print();},250);}<\/script></body></html>`); win.document.close(); }

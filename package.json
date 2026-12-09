@@ -1,11 +1,14 @@
 {
   "name": "media-faktory-ops",
-  "version": "4.8.0",
+  "version": "5.7.0",
   "private": true,
   "description": "Media Faktory Operations & ERP Mobile App",
   "scripts": {
-    "prepare:www": "rm -rf www && mkdir -p www && cp -r index.html manifest.json service-worker.js css js www/",
-    "cap:sync": "npm run prepare:www && npx cap sync"
+    "prepare:www": "rm -rf www && mkdir -p www && cp -r index.html manifest.json service-worker.js css js fonts icons www/",
+    "cap:sync": "npm run prepare:www && npx cap sync",
+    "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.src.css -o css/app.css --minify",
+    "build:theme": "node scripts/build-theme.js css/theme.css tailwind.colors.js",
+    "build": "npm run build:theme && npm run build:css"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",
@@ -14,9 +17,11 @@
     "@capacitor/core": "^6.1.2",
     "@capacitor/ios": "^6.1.2",
     "@capacitor/share": "^6.0.1",
-    "@capacitor/status-bar": "^6.0.1"
+    "@capacitor/status-bar": "^6.0.1",
+    "@capacitor/filesystem": "^6.0.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.1.2"
+    "@capacitor/cli": "^6.1.2",
+    "tailwindcss": "3.4.17"
   }
 }
